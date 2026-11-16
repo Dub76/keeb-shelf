@@ -181,17 +181,17 @@ enum InventoryCSV {
         guard let header = rows.first else { throw InventoryCSVError.empty }
         let columns = columns(for: kind)
         let mapping: [(index: Int, column: InventoryCSVColumn)] = header.enumerated().compactMap { index, title in
-            let key = normalizedHeader(title)
-            guard let column = columns.first(where: { normalizedHeader($0.header) == key }),
+            let key = nameKey(title)
+            guard let column = columns.first(where: { nameKey($0.header) == key }),
                   column.write != nil else { return nil }
             return (index, column)
         }
-        guard mapping.contains(where: { normalizedHeader($0.column.header) == normalizedHeader("Name") }) else {
+        guard mapping.contains(where: { nameKey($0.column.header) == nameKey("Name") }) else {
             throw InventoryCSVError.missingNameColumn
         }
-        let writable = Set(columns.filter { $0.write != nil }.map { normalizedHeader($0.header) })
+        let writable = Set(columns.filter { $0.write != nil }.map { nameKey($0.header) })
         let ignored = header.filter {
-            !$0.trimmingCharacters(in: .whitespaces).isEmpty && !writable.contains(normalizedHeader($0))
+            !$0.trimmingCharacters(in: .whitespaces).isEmpty && !writable.contains(nameKey($0))
         }
 
         var knownNames = Set(InventoryQuery.items(in: snapshot, kind: kind).map { nameKey($0.name) })
@@ -243,11 +243,6 @@ enum InventoryCSV {
             errors: errors,
             ignoredColumns: ignored
         )
-    }
-
-    private static func normalizedHeader(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "de_DE"))
     }
 
     static func nameKey(_ value: String) -> String {

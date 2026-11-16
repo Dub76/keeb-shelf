@@ -31,7 +31,7 @@ struct BulkEditView: View {
             }
             .formStyle(.grouped)
 
-            if case let .failed(message) = store.editorSaveState, !isBusy {
+            if case let .failed(message) = store.editorSaveState, !isApplying {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
                     .padding(.horizontal, 16)
@@ -64,8 +64,6 @@ struct BulkEditView: View {
         }
         .frame(width: 560, height: 620)
     }
-
-    private var isBusy: Bool { isApplying }
 
     private func row(for field: BulkEditField) -> some View {
         HStack(spacing: 12) {

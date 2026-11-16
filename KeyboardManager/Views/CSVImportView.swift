@@ -38,7 +38,7 @@ struct CSVImportView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            if case let .failed(message) = store.editorSaveState, !isBusy {
+            if case let .failed(message) = store.editorSaveState, !isImporting {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red)
                     .padding(.horizontal, 16)
@@ -71,8 +71,6 @@ struct CSVImportView: View {
         }
         .frame(width: 620, height: 560)
     }
-
-    private var isBusy: Bool { isImporting }
 
     private func content(_ preview: InventoryCSVImportPreview) -> some View {
         List {
