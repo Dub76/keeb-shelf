@@ -155,6 +155,27 @@ enum InventoryReportBuilder {
                         mainPhotoID: item.mainPhotoID
                     )
                 }
+        case .pcb:
+            columns = pcbColumns(language: language)
+            let boardNames = Dictionary(uniqueKeysWithValues: snapshot.boards.map { ($0.id, $0.name) })
+            rows = snapshot.pcbs
+                .filter { positions[$0.id] != nil }
+                .sorted { positions[$0.id, default: 0] < positions[$1.id, default: 0] }
+                .map { item in
+                    row(
+                        id: item.id,
+                        values: [
+                            .text(item.name), .text(item.manufacturer), .text(item.format),
+                            .text(item.switchType), .text(item.mounting), .text(item.firmware),
+                            .text(item.connection), .text(item.features.joined(separator: ", ")),
+                            .text(item.status.title(language: language)),
+                            .text(item.mountedBoardID.flatMap { boardNames[$0] } ?? ""),
+                            .text(item.sourceShop), .url(item.sourceURL), .text(item.notes),
+                            .number(item.photoIDs.count), .date(item.updatedAt)
+                        ],
+                        mainPhotoID: item.mainPhotoID
+                    )
+                }
         }
 
         guard columns.count <= 32 else { throw InventoryReportError.tooManyColumns }
@@ -319,6 +340,26 @@ enum InventoryReportBuilder {
             localizedColumn("Material", 13, language: language),
             localizedColumn("Status", 12, pdf: true, language: language),
             localizedColumn(listTitle, 28, pdf: true, language: language),
+            localizedColumn("Keyboard", 22, pdf: true, language: language),
+            localizedColumn("Quelle", 18, language: language),
+            localizedColumn("Quell-URL", 34, language: language),
+            localizedColumn("Notizen", 34, language: language),
+            localizedColumn("Fotos", 9, language: language),
+            localizedColumn("Geändert", 19, language: language)
+        ]
+    }
+
+    private static func pcbColumns(language: String) -> [InventoryReportColumn] {
+        [
+            localizedColumn("Name", 24, pdf: true, language: language),
+            localizedColumn("Hersteller", 18, pdf: true, language: language),
+            localizedColumn("Format", 10, pdf: true, language: language),
+            localizedColumn("Typ", 8, pdf: true, language: language),
+            localizedColumn("Hotswap/Löten", 14, pdf: true, language: language),
+            localizedColumn("Firmware", 12, language: language),
+            localizedColumn("Verbindung", 12, language: language),
+            localizedColumn("Ausstattung", 34, pdf: true, language: language),
+            localizedColumn("Status", 12, pdf: true, language: language),
             localizedColumn("Keyboard", 22, pdf: true, language: language),
             localizedColumn("Quelle", 18, language: language),
             localizedColumn("Quell-URL", 34, language: language),

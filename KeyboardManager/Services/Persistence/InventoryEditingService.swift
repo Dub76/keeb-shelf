@@ -73,6 +73,8 @@ struct InventoryEditingService: Sendable {
             saveArtisanSet(draft, in: &snapshot, now: now)
         case .switchSet:
             saveSwitchSet(draft, in: &snapshot, now: now)
+        case .pcb:
+            savePCB(draft, in: &snapshot, now: now)
         }
         clearLegacyNamesForChangedRelationships(from: source, in: &snapshot, now: now)
         rememberLibraryValues(from: draft, in: &snapshot.libraryValues)
@@ -163,6 +165,12 @@ struct InventoryEditingService: Sendable {
                     snapshot.artisanSets[index].updatedAt = now
                 }
             }
+            snapshot.pcbs.indices.forEach { index in
+                if snapshot.pcbs[index].mountedBoardID == id {
+                    snapshot.pcbs[index].mountedBoardID = nil
+                    snapshot.pcbs[index].updatedAt = now
+                }
+            }
             snapshot.switchInstallations.removeAll { $0.boardID == id }
         case .keycapSet:
             let oldCount = snapshot.keycapSets.count
@@ -183,6 +191,10 @@ struct InventoryEditingService: Sendable {
             snapshot.switchSets.removeAll { $0.id == id }
             didRemove = snapshot.switchSets.count != oldCount
             snapshot.switchInstallations.removeAll { $0.switchSetID == id }
+        case .pcb:
+            let oldCount = snapshot.pcbs.count
+            snapshot.pcbs.removeAll { $0.id == id }
+            didRemove = snapshot.pcbs.count != oldCount
         }
 
         guard didRemove else { throw InventoryEditingError.missingItem }
@@ -301,7 +313,7 @@ struct InventoryEditingService: Sendable {
                     )
                 )
             }
-        case .keycapSet, .artisanSet:
+        case .keycapSet, .artisanSet, .pcb:
             break
         }
     }
@@ -433,6 +445,30 @@ struct InventoryEditingService: Sendable {
         upsert(item, in: &snapshot.artisanSets)
     }
 
+    private func savePCB(_ draft: InventoryDraft, in snapshot: inout InventorySnapshot, now: Date) {
+        let item = PCB(
+            id: draft.id,
+            name: draft.normalizedName,
+            manufacturer: draft.manufacturer.trimmed,
+            format: draft.format.trimmed,
+            switchType: draft.switchType.trimmed,
+            mounting: draft.mounting.trimmed,
+            firmware: draft.firmware.trimmed,
+            connection: draft.connection.trimmed,
+            features: draft.normalizedListEntries,
+            status: BoardStatus(rawValue: draft.status) ?? .owned,
+            sourceShop: draft.sourceShop.trimmed,
+            sourceURL: draft.sourceURL.trimmed,
+            mountedBoardID: draft.mountedBoardID,
+            notes: draft.notes,
+            photoIDs: draft.photoIDs,
+            mainPhotoID: draft.mainPhotoID,
+            createdAt: draft.createdAt,
+            updatedAt: now
+        )
+        upsert(item, in: &snapshot.pcbs)
+    }
+
     private func saveSwitchSet(_ draft: InventoryDraft, in snapshot: inout InventorySnapshot, now: Date) {
         let item = SwitchSet(
             id: draft.id,
@@ -516,6 +552,16 @@ struct InventoryEditingService: Sendable {
                 ("switchOperatingForces", draft.operatingForce),
                 ("switchBottomOutForces", draft.bottomOutForce)
             ]
+        case .pcb:
+            values = [
+                ("pcbManufacturers", draft.manufacturer),
+                ("pcbFormats", draft.format),
+                ("pcbSwitchTypes", draft.switchType),
+                ("pcbMountings", draft.mounting),
+                ("pcbFirmwares", draft.firmware),
+                ("pcbConnections", draft.connection),
+                ("pcbShops", draft.sourceShop)
+            ]
         }
 
         for (key, rawValue) in values {
@@ -558,6 +604,7 @@ private extension InventoryItemKind {
         case .keycapSet: .keycapSet
         case .artisanSet: .artisanSet
         case .switchSet: .switchSet
+        case .pcb: .pcb
         }
     }
 }

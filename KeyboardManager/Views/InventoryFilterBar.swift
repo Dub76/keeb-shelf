@@ -112,6 +112,34 @@ struct InventoryFilterBar: View {
                 }
             }
             .frame(width: 150)
+        case .pcb:
+            stringPicker(
+                title: "Hersteller",
+                allTitle: "Alle Hersteller",
+                selection: $filters.manufacturer,
+                values: InventoryQuery.values(\.manufacturer, in: items)
+            )
+            stringPicker(
+                title: "Format",
+                allTitle: "Alle Formate",
+                selection: $filters.format,
+                values: InventoryQuery.values(\.format, in: items),
+                width: 175
+            )
+            stringPicker(
+                title: "Typ",
+                allTitle: "Alle Typen",
+                selection: $filters.switchType,
+                values: InventoryQuery.values(\.switchType, in: items),
+                width: 150
+            )
+            stringPicker(
+                title: "Status",
+                allTitle: "Alle Status",
+                selection: $filters.status,
+                values: InventoryQuery.values(\.status, in: items),
+                width: 160
+            )
         }
     }
 

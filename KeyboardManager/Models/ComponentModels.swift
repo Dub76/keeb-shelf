@@ -245,3 +245,73 @@ struct SwitchInstallation: Identifiable, Codable, Hashable, Sendable {
         self.quantity = max(quantity, 0)
     }
 }
+
+/// A printed circuit board kept as its own inventory entry, separate from the
+/// free-text "PCB" field of a board.
+struct PCB: Identifiable, Codable, Hashable, Sendable {
+    /// Layout and lighting options offered as checkboxes in the editor.
+    static let featureOptions = [
+        "ANSI", "ISO", "Split Left Shift", "Split Right Shift", "Split Backspace",
+        "Regular Backspace", "Stepped Capslock", "6,25U Spacebar", "7U Spacebar",
+        "Per-Key RGB", "Underglow"
+    ]
+
+    var id: String
+    var name: String
+    var manufacturer: String
+    var format: String
+    var switchType: String
+    var mounting: String
+    var firmware: String
+    var connection: String
+    var features: [String]
+    var status: BoardStatus
+    var sourceShop: String
+    var sourceURL: String
+    var mountedBoardID: String?
+    var notes: String
+    var photoIDs: [String]
+    var mainPhotoID: String?
+    var createdAt: Date
+    var updatedAt: Date
+
+    init(
+        id: String = UUID().uuidString,
+        name: String = "",
+        manufacturer: String = "",
+        format: String = "",
+        switchType: String = "",
+        mounting: String = "",
+        firmware: String = "",
+        connection: String = "",
+        features: [String] = [],
+        status: BoardStatus = .owned,
+        sourceShop: String = "",
+        sourceURL: String = "",
+        mountedBoardID: String? = nil,
+        notes: String = "",
+        photoIDs: [String] = [],
+        mainPhotoID: String? = nil,
+        createdAt: Date = .now,
+        updatedAt: Date = .now
+    ) {
+        self.id = id
+        self.name = name
+        self.manufacturer = manufacturer
+        self.format = format
+        self.switchType = switchType
+        self.mounting = mounting
+        self.firmware = firmware
+        self.connection = connection
+        self.features = features
+        self.status = status
+        self.sourceShop = sourceShop
+        self.sourceURL = sourceURL
+        self.mountedBoardID = mountedBoardID
+        self.notes = notes
+        self.photoIDs = photoIDs
+        self.mainPhotoID = mainPhotoID
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}

@@ -51,6 +51,9 @@ struct InventoryDraft: Hashable, Sendable {
     var quantity = 0
     var installations: [String: Int] = [:]
 
+    var firmware = ""
+    var connection = ""
+
     var importedBoardText = ""
     var importedBoardAllocations: [ImportedBoardAllocation] = []
     var importSource = ""
@@ -177,6 +180,25 @@ struct InventoryDraft: Hashable, Sendable {
         )
     }
 
+    init(pcb: PCB) {
+        self.init(kind: .pcb, id: pcb.id, createdAt: pcb.createdAt)
+        name = pcb.name
+        manufacturer = pcb.manufacturer
+        format = pcb.format
+        switchType = pcb.switchType
+        mounting = pcb.mounting
+        firmware = pcb.firmware
+        connection = pcb.connection
+        listEntries = pcb.features
+        status = pcb.status.rawValue
+        sourceShop = pcb.sourceShop
+        sourceURL = pcb.sourceURL
+        mountedBoardID = pcb.mountedBoardID
+        notes = pcb.notes
+        photoIDs = pcb.photoIDs
+        mainPhotoID = pcb.mainPhotoID
+    }
+
     var normalizedListEntries: [String] {
         var seen = Set<String>()
         return listEntries.compactMap { value in
@@ -209,6 +231,9 @@ extension InventoryDraft {
         case .switchSet:
             guard let item = snapshot.switchSets.first(where: { $0.id == id }) else { return nil }
             self.init(switchSet: item, installations: snapshot.switchInstallations)
+        case .pcb:
+            guard let item = snapshot.pcbs.first(where: { $0.id == id }) else { return nil }
+            self.init(pcb: item)
         }
     }
 

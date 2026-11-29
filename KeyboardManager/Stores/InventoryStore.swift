@@ -796,6 +796,26 @@ final class InventoryStore {
         suggestions(for: "boardLayouts", defaults: ["ANSI", "ISO", "ANSI/ISO"])
     }
 
+    func pcbFormatSuggestions() -> [String] {
+        suggestions(for: "pcbFormats", defaults: libraryValues(for: "formats"))
+    }
+
+    func pcbSwitchTypeSuggestions() -> [String] {
+        suggestions(for: "pcbSwitchTypes", defaults: ["MX", "EC"])
+    }
+
+    func pcbMountingSuggestions() -> [String] {
+        suggestions(for: "pcbMountings", defaults: ["Hotswap", L10n.text("Löten")])
+    }
+
+    func pcbFirmwareSuggestions() -> [String] {
+        suggestions(for: "pcbFirmwares", defaults: ["QMK", "VIA", "VIAL", "ZMK"])
+    }
+
+    func pcbConnectionSuggestions() -> [String] {
+        suggestions(for: "pcbConnections", defaults: ["USB-C", "Tri-Mode", "Bluetooth"])
+    }
+
     private func suggestions(for key: String, defaults: [String]) -> [String] {
         var seen = Set<String>()
         return (libraryValues(for: key) + defaults).filter {
@@ -863,6 +883,7 @@ final class InventoryStore {
         case .keycapSet: .keycapSet
         case .artisanSet: .artisanSet
         case .switchSet: .switchSet
+        case .pcb: .pcb
         }
     }
 

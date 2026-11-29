@@ -5,6 +5,7 @@ enum PhotoOwnerType: String, Codable, CaseIterable, Hashable, Sendable {
     case keycapSet
     case artisanSet
     case switchSet
+    case pcb
 }
 
 struct PhotoOwner: Codable, Hashable, Sendable {

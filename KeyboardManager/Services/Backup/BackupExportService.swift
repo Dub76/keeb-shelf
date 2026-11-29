@@ -195,6 +195,7 @@ actor BackupExportService {
               counts.keycapSets <= Self.maximumItemsPerKind,
               counts.artisanSets <= Self.maximumItemsPerKind,
               counts.switchSets <= Self.maximumItemsPerKind,
+              counts.pcbs <= Self.maximumItemsPerKind,
               counts.photos <= Self.maximumPhotos else {
             throw BackupExportError.tooManyItems
         }
@@ -205,6 +206,7 @@ actor BackupExportService {
             + snapshot.keycapSets.map(\.id)
             + snapshot.artisanSets.map(\.id)
             + snapshot.switchSets.map(\.id)
+            + snapshot.pcbs.map(\.id)
             + snapshot.photos.map(\.id)
         for identifier in identifiers {
             guard !identifier.isEmpty,
@@ -424,6 +426,29 @@ actor BackupExportService {
             )
         }
 
+        let pcbs = snapshot.pcbs.sorted { $0.id < $1.id }.map {
+            V1ExportPCB(
+                id: $0.id,
+                name: $0.name,
+                manufacturer: $0.manufacturer,
+                format: $0.format,
+                switchType: $0.switchType,
+                mounting: $0.mounting,
+                firmware: $0.firmware,
+                connection: $0.connection,
+                features: $0.features,
+                status: $0.status.rawValue,
+                sourceShop: $0.sourceShop,
+                sourceUrl: $0.sourceURL,
+                mountedBoardId: $0.mountedBoardID,
+                notes: $0.notes,
+                photoIds: $0.photoIDs,
+                mainPhotoId: $0.mainPhotoID,
+                createdAt: milliseconds($0.createdAt),
+                updatedAt: milliseconds($0.updatedAt)
+            )
+        }
+
         return V1ExportManifest(
             schemaVersion: 6,
             format: "keyboard-manager-zip",
@@ -448,6 +473,7 @@ actor BackupExportService {
             keycapSets: keycapSets,
             artisanSets: artisanSets,
             switchSets: switchSets,
+            pcbs: pcbs.isEmpty ? nil : pcbs,
             photos: photos
         )
     }
@@ -516,6 +542,8 @@ private struct V1ExportManifest: Encodable {
     var keycapSets: [V1ExportKeycapSet]
     var artisanSets: [V1ExportArtisanSet]
     var switchSets: [V1ExportSwitchSet]
+    /// V2 only; left out when empty so a backup without PCBs stays V1-identical.
+    var pcbs: [V1ExportPCB]?
     var photos: [V1ExportPhoto]
 }
 
@@ -636,6 +664,27 @@ private struct V1ExportSwitchSet: Encodable {
     var importRow: Int
     var importKey: String
     var importWarnings: [String]
+    var notes: String
+    var photoIds: [String]
+    var mainPhotoId: String?
+    var createdAt: Int64
+    var updatedAt: Int64
+}
+
+private struct V1ExportPCB: Encodable {
+    var id: String
+    var name: String
+    var manufacturer: String
+    var format: String
+    var switchType: String
+    var mounting: String
+    var firmware: String
+    var connection: String
+    var features: [String]
+    var status: String
+    var sourceShop: String
+    var sourceUrl: String
+    var mountedBoardId: String?
     var notes: String
     var photoIds: [String]
     var mainPhotoId: String?

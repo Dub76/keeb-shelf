@@ -69,10 +69,10 @@ actor InventoryReportExportService {
     }
 
     private func validate(_ report: InventoryReport) throws {
-        guard !report.sections.isEmpty, report.sections.count <= 4 else {
+        guard !report.sections.isEmpty, report.sections.count <= InventoryItemKind.allCases.count else {
             throw InventoryReportError.invalidReport(
                 L10n.text(
-                    "Es müssen ein bis vier Bereiche enthalten sein.",
+                    "Es müssen ein bis fünf Bereiche enthalten sein.",
                     language: report.language
                 )
             )

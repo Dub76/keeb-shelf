@@ -81,6 +81,8 @@ struct InventoryFilters: Equatable, Sendable {
             return manufacturer.isEmpty && profile.isEmpty && status.isEmpty
         case .switchSet:
             return switchType.isEmpty && operatingForce.isEmpty && pins == nil
+        case .pcb:
+            return manufacturer.isEmpty && format.isEmpty && switchType.isEmpty && status.isEmpty
         }
     }
 }
@@ -161,6 +163,8 @@ enum InventorySort: String, CaseIterable, Identifiable, Sendable {
                 L10n.text("Profil")
             case .switchSet:
                 L10n.text("Typ")
+            case .pcb:
+                L10n.text("Format")
             }
         case .recentlyUpdated: L10n.text("Zuletzt geändert")
         case .quantityDescending: L10n.text("Menge absteigend")
@@ -169,7 +173,7 @@ enum InventorySort: String, CaseIterable, Identifiable, Sendable {
 
     static func available(for kind: InventoryItemKind) -> [InventorySort] {
         switch kind {
-        case .board, .keycapSet, .artisanSet:
+        case .board, .keycapSet, .artisanSet, .pcb:
             [.name, .manufacturer, .primaryDetail, .recentlyUpdated]
         case .switchSet:
             [.name, .primaryDetail, .quantityDescending, .recentlyUpdated]
@@ -178,7 +182,7 @@ enum InventorySort: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum InventoryQuery {
-    static let galleryKinds: [InventoryItemKind] = [.board, .keycapSet, .artisanSet]
+    static let galleryKinds: [InventoryItemKind] = [.board, .keycapSet, .artisanSet, .pcb]
 
     static func items(in snapshot: InventorySnapshot, kind: InventoryItemKind) -> [InventoryItemSummary] {
         switch kind {
@@ -259,6 +263,13 @@ enum InventoryQuery {
                         .init(label: "Plate", value: board.plate),
                         .init(label: L10n.text("Stabilisatoren"), value: board.stabilizers),
                         .init(label: L10n.text("Stab-Montage"), value: board.stabMount),
+                        .init(
+                            label: L10n.text("PCB-Eintrag"),
+                            value: snapshot.pcbs
+                                .filter { $0.mountedBoardID == board.id }
+                                .map(\.name)
+                                .joined(separator: ", ")
+                        ),
                         .init(label: L10n.text("Keycaps"), value: keycaps),
                         .init(label: L10n.text("Switches"), value: switches)
                     ],
@@ -415,6 +426,55 @@ enum InventoryQuery {
                         .init(label: L10n.text("Board"), value: mountedBoards)
                     ],
                     updatedAt: switchSet.updatedAt
+                )
+            }
+        case .pcb:
+            snapshot.pcbs.map { pcb in
+                let mountedBoard = pcb.mountedBoardID
+                    .flatMap { boardID in
+                        snapshot.boards.first(where: { $0.id == boardID })?.name
+                    }
+                    ?? ""
+                let features = pcb.features.joined(separator: ", ")
+                return InventoryItemSummary(
+                    id: pcb.id,
+                    kind: .pcb,
+                    name: pcb.name,
+                    manufacturer: pcb.manufacturer,
+                    primaryDetail: pcb.format,
+                    secondaryDetail: [pcb.switchType, pcb.mounting, pcb.connection]
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " · "),
+                    format: pcb.format,
+                    profile: "",
+                    status: pcb.status.title,
+                    switchType: pcb.switchType,
+                    operatingForce: "",
+                    pins: nil,
+                    quantity: nil,
+                    stockSummary: "",
+                    mountedBoardSummary: mountedBoard,
+                    keycapsSummary: "",
+                    switchesSummary: "",
+                    contentsSummary: features,
+                    notes: pcb.notes,
+                    sourceURL: pcb.sourceURL,
+                    photoIDs: pcb.photoIDs,
+                    mainPhotoID: pcb.mainPhotoID,
+                    externalImageURLs: [],
+                    metadata: [
+                        .init(label: L10n.text("Hersteller"), value: pcb.manufacturer),
+                        .init(label: L10n.text("Format"), value: pcb.format),
+                        .init(label: L10n.text("Typ"), value: pcb.switchType),
+                        .init(label: L10n.text("Hotswap/Löten"), value: pcb.mounting),
+                        .init(label: "Firmware", value: pcb.firmware),
+                        .init(label: L10n.text("Verbindung"), value: pcb.connection),
+                        .init(label: L10n.text("Ausstattung"), value: features),
+                        .init(label: L10n.text("Status"), value: pcb.status.title),
+                        .init(label: L10n.text("Board"), value: mountedBoard),
+                        .init(label: L10n.text("Shop"), value: pcb.sourceShop)
+                    ],
+                    updatedAt: pcb.updatedAt
                 )
             }
         }

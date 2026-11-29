@@ -37,6 +37,7 @@ struct SidebarView: View {
                 SidebarCountRow(title: "Keycap-Sets", count: store.snapshot.counts.keycapSets)
                 SidebarCountRow(title: "Artisans", count: store.snapshot.counts.artisanSets)
                 SidebarCountRow(title: "Switches", count: store.snapshot.counts.switchSets)
+                SidebarCountRow(title: "PCBs", count: store.snapshot.counts.pcbs)
                 SidebarCountRow(title: "Fotos", count: store.snapshot.counts.photos)
             }
         }

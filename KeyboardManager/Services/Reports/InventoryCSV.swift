@@ -162,6 +162,7 @@ enum InventoryCSV {
         case .keycapSet: "Keycap-Sets"
         case .artisanSet: "Artisans"
         case .switchSet: "Switches"
+        case .pcb: "PCBs"
         }
         return "Keyboard Manager \(name) \(date.formatted(dateFormat)).csv"
     }
@@ -301,6 +302,28 @@ enum InventoryCSV {
                     read: { draft, _ in draft.normalizedListEntries.joined(separator: ", ") },
                     write: { draft, value in draft.listEntries = value.components(separatedBy: ",") }
                 ),
+                text("Shop", \.sourceShop),
+                text("Quelle", \.sourceURL),
+                InventoryCSVColumn(header: "Board", read: { draft, snapshot in
+                    snapshot.boards.first { $0.id == draft.mountedBoardID }?.name ?? ""
+                }, write: nil),
+                text("Notizen", \.notes)
+            ]
+        case .pcb:
+            [
+                text("Name", \.name),
+                text("Hersteller", \.manufacturer),
+                text("Format", \.format),
+                text("Typ", \.switchType),
+                text("Hotswap/Löten", \.mounting),
+                text("Firmware", \.firmware),
+                text("Verbindung", \.connection),
+                InventoryCSVColumn(
+                    header: "Ausstattung",
+                    read: { draft, _ in draft.normalizedListEntries.joined(separator: ", ") },
+                    write: { draft, value in draft.listEntries = value.components(separatedBy: ",") }
+                ),
+                boardStatus,
                 text("Shop", \.sourceShop),
                 text("Quelle", \.sourceURL),
                 InventoryCSVColumn(header: "Board", read: { draft, snapshot in

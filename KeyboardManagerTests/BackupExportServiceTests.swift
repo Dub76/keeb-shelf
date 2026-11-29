@@ -220,6 +220,48 @@ final class BackupExportServiceTests: XCTestCase {
         }
     }
 
+    func testBackupKeepsPCBsAndOmitsThemWhenEmpty() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let pcb = PCB(
+            id: "pcb_1",
+            name: "Neo65 PCB",
+            manufacturer: "Qwertykeys",
+            format: "65%",
+            switchType: "EC",
+            mounting: "Solder",
+            firmware: "VIA",
+            connection: "USB-C",
+            features: ["ISO", "Underglow"],
+            status: .wishlist,
+            sourceShop: "Shop",
+            sourceURL: "https://example.com/pcb",
+            mountedBoardID: "board_1",
+            notes: "Notiz",
+            createdAt: date,
+            updatedAt: date
+        )
+        var withPCB = fixture.snapshot
+        withPCB.pcbs = [pcb]
+        let pcbURL = fixture.directory.appendingPathComponent("pcb.zip")
+        let plainURL = fixture.directory.appendingPathComponent("plain.zip")
+
+        let result = try await fixture.service.export(snapshot: withPCB, to: pcbURL, exportedAt: fixture.exportedAt, appVersion: "test")
+        _ = try await fixture.service.export(snapshot: fixture.snapshot, to: plainURL, exportedAt: fixture.exportedAt, appVersion: "test")
+
+        XCTAssertEqual(result.counts.pcbs, 1)
+        let restored = try await V1BackupReader().inspect(at: pcbURL)
+        XCTAssertEqual(restored.report.errorCount, 0, "Issues: \(restored.report.issues)")
+        XCTAssertEqual(restored.snapshot.pcbs, [pcb])
+
+        let archive = try Archive(url: plainURL, accessMode: .read)
+        let manifestEntry = try XCTUnwrap(archive["manifest.json"])
+        var manifest = Data()
+        _ = try archive.extract(manifestEntry) { manifest.append($0) }
+        XCTAssertFalse(String(decoding: manifest, as: UTF8.self).contains("\"pcbs\""))
+    }
+
     func testAutomaticBackupRunsDailyOnlyOnChangesAndKeepsNewest() async throws {
         let fixture = try makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }

@@ -161,12 +161,14 @@ struct V1BackupReader: Sendable {
         let v1KeycapSets = manifest.keycapSets ?? []
         let v1ArtisanSets = manifest.artisanSets ?? []
         let v1SwitchSets = manifest.switchSets ?? []
+        let v1PCBs = manifest.pcbs ?? []
         let v1Photos = manifest.photos ?? []
 
         guard v1Boards.count <= maximumItemsPerKind,
               v1KeycapSets.count <= maximumItemsPerKind,
               v1ArtisanSets.count <= maximumItemsPerKind,
               v1SwitchSets.count <= maximumItemsPerKind,
+              v1PCBs.count <= maximumItemsPerKind,
               v1Photos.count <= maximumPhotos else {
             throw V1BackupReaderError.tooManyEntries
         }
@@ -175,6 +177,7 @@ struct V1BackupReader: Sendable {
         let keycapIDs = try validatedIDs(v1KeycapSets.map(\.id), kind: "Keycap-Sets")
         let artisanIDs = try validatedIDs(v1ArtisanSets.map(\.id), kind: "Artisans")
         let switchIDs = try validatedIDs(v1SwitchSets.map(\.id), kind: "Switches")
+        let pcbIDs = try validatedIDs(v1PCBs.map(\.id), kind: "PCBs")
         let photoIDs = try validatedIDs(v1Photos.map(\.id), kind: "Fotos")
 
         var issues: [MigrationIssue] = []
@@ -189,17 +192,20 @@ struct V1BackupReader: Sendable {
         addEmptyNameIssue(v1KeycapSets.map(\.name), kind: "Keycap-Sets", code: "empty-keycap-name", to: &issues)
         addEmptyNameIssue(v1ArtisanSets.map(\.name), kind: "Artisans", code: "empty-artisan-name", to: &issues)
         addEmptyNameIssue(v1SwitchSets.map(\.name), kind: "Switches", code: "empty-switch-name", to: &issues)
+        addEmptyNameIssue(v1PCBs.map(\.name), kind: "PCBs", code: "empty-pcb-name", to: &issues)
 
         validateEntityReferences(
             boards: v1Boards,
             keycapSets: v1KeycapSets,
             artisanSets: v1ArtisanSets,
             switchSets: v1SwitchSets,
+            pcbs: v1PCBs,
             photos: v1Photos,
             boardIDs: boardIDs,
             keycapIDs: keycapIDs,
             artisanIDs: artisanIDs,
             switchIDs: switchIDs,
+            pcbIDs: pcbIDs,
             photoIDs: photoIDs,
             issues: &issues
         )
@@ -241,7 +247,8 @@ struct V1BackupReader: Sendable {
                 boardIDs: boardIDs,
                 keycapIDs: keycapIDs,
                 artisanIDs: artisanIDs,
-                switchIDs: switchIDs
+                switchIDs: switchIDs,
+                pcbIDs: pcbIDs
             ) else {
                 continue
             }
@@ -284,6 +291,7 @@ struct V1BackupReader: Sendable {
         let keycapSets = v1KeycapSets.map { mapKeycapSet($0, boardIDs: boardIDs, issues: &issues) }
         let artisanSets = v1ArtisanSets.map { mapArtisanSet($0, boardIDs: boardIDs, issues: &issues) }
         let switchSets = v1SwitchSets.map(mapSwitchSet)
+        let pcbs = v1PCBs.map { mapPCB($0, boardIDs: boardIDs, issues: &issues) }
         let switchInstallations = normalizeInstallations(
             boards: v1Boards,
             switchSets: v1SwitchSets,
@@ -316,6 +324,7 @@ struct V1BackupReader: Sendable {
             artisanSets: artisanSets,
             switchSets: switchSets,
             switchInstallations: switchInstallations,
+            pcbs: pcbs,
             photos: photoRecords
         )
 
@@ -433,7 +442,8 @@ struct V1BackupReader: Sendable {
         boardIDs: Set<String>,
         keycapIDs: Set<String>,
         artisanIDs: Set<String>,
-        switchIDs: Set<String>
+        switchIDs: Set<String>,
+        pcbIDs: Set<String>
     ) -> PhotoOwner? {
         let rawType = trimmed(photo.ownerType).nilIfEmpty ?? "board"
         let ownerID = trimmed(photo.ownerId).nilIfEmpty ?? trimmed(photo.boardId)
@@ -447,6 +457,8 @@ struct V1BackupReader: Sendable {
             return PhotoOwner(type: .artisanSet, id: ownerID)
         case "switchSet" where switchIDs.contains(ownerID):
             return PhotoOwner(type: .switchSet, id: ownerID)
+        case "pcb" where pcbIDs.contains(ownerID):
+            return PhotoOwner(type: .pcb, id: ownerID)
         default:
             return nil
         }
@@ -457,11 +469,13 @@ struct V1BackupReader: Sendable {
         keycapSets: [V1KeycapSet],
         artisanSets: [V1ArtisanSet],
         switchSets: [V1SwitchSet],
+        pcbs: [V1PCB],
         photos: [V1Photo],
         boardIDs: Set<String>,
         keycapIDs: Set<String>,
         artisanIDs: Set<String>,
         switchIDs: Set<String>,
+        pcbIDs: Set<String>,
         photoIDs: Set<String>,
         issues: inout [MigrationIssue]
     ) {
@@ -469,7 +483,8 @@ struct V1BackupReader: Sendable {
             boards.map { (.board, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
             keycapSets.map { (.keycapSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
             artisanSets.map { (.artisanSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
-            switchSets.map { (.switchSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
+            switchSets.map { (.switchSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
+            pcbs.map { (.pcb, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
 
         let missingPhotoReferences = allOwners.reduce(0) { partial, owner in
             partial + owner.2.filter { !photoIDs.contains($0) }.count
@@ -521,6 +536,8 @@ struct V1BackupReader: Sendable {
             !$0.isEmpty && !boardIDs.contains($0)
         }.count + artisanSets.compactMap(\.mountedBoardId).filter {
             !$0.isEmpty && !boardIDs.contains($0)
+        }.count + pcbs.compactMap(\.mountedBoardId).filter {
+            !$0.isEmpty && !boardIDs.contains($0)
         }.count
         addIssue(
             code: "missing-mounted-board",
@@ -531,7 +548,14 @@ struct V1BackupReader: Sendable {
         )
 
         let invalidPhotoOwners = photos.filter {
-            photoOwner(for: $0, boardIDs: boardIDs, keycapIDs: keycapIDs, artisanIDs: artisanIDs, switchIDs: switchIDs) == nil
+            photoOwner(
+                for: $0,
+                boardIDs: boardIDs,
+                keycapIDs: keycapIDs,
+                artisanIDs: artisanIDs,
+                switchIDs: switchIDs,
+                pcbIDs: pcbIDs
+            ) == nil
         }.count
         addIssue(
             code: "invalid-photo-owner",
@@ -635,6 +659,34 @@ struct V1BackupReader: Sendable {
             externalImageURLs: externalURLs,
             trelloCardID: trimmed(value.trelloCardId),
             trelloListName: trimmed(value.trelloListName),
+            createdAt: date(fromMilliseconds: value.createdAt),
+            updatedAt: date(fromMilliseconds: value.updatedAt)
+        )
+    }
+
+    private static func mapPCB(
+        _ value: V1PCB,
+        boardIDs: Set<String>,
+        issues: inout [MigrationIssue]
+    ) -> PCB {
+        let mountedBoardID = trimmed(value.mountedBoardId)
+        return PCB(
+            id: trimmed(value.id),
+            name: trimmed(value.name),
+            manufacturer: trimmed(value.manufacturer),
+            format: trimmed(value.format),
+            switchType: trimmed(value.switchType),
+            mounting: trimmed(value.mounting),
+            firmware: trimmed(value.firmware),
+            connection: trimmed(value.connection),
+            features: value.features ?? [],
+            status: BoardStatus(rawValue: trimmed(value.status)) ?? .owned,
+            sourceShop: trimmed(value.sourceShop),
+            sourceURL: safeHTTPS(value.sourceUrl, issues: &issues),
+            mountedBoardID: boardIDs.contains(mountedBoardID) ? mountedBoardID : nil,
+            notes: value.notes ?? "",
+            photoIDs: value.photoIds ?? [],
+            mainPhotoID: trimmed(value.mainPhotoId).nilIfEmpty,
             createdAt: date(fromMilliseconds: value.createdAt),
             updatedAt: date(fromMilliseconds: value.updatedAt)
         )

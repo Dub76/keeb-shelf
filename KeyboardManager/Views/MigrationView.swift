@@ -401,6 +401,9 @@ struct MigrationView: View {
                     countCard("Keycaps", report.counts.keycapSets, "square.grid.3x3.fill")
                     countCard("Artisans", report.counts.artisanSets, "sparkles")
                     countCard("Switches", report.counts.switchSets, "switch.2")
+                    if report.counts.pcbs > 0 {
+                        countCard("PCBs", report.counts.pcbs, "cpu")
+                    }
                     countCard("Fotos", report.counts.photos, "photo.stack")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -246,6 +246,35 @@ struct OverviewView: View {
                     itemRows
                 }
             )
+        case .pcb:
+            configuredTable(
+                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding, sortOrder: $columnSortOrder) {
+                    photoColumn
+                    TableColumn("PCB", value: \.name) { row in
+                        nameCell(row, detail: row.secondaryDetail)
+                    }
+                    .width(min: 130, ideal: 190)
+                    TableColumn("Hersteller", value: \.manufacturer)
+                        .width(min: 90, ideal: 130)
+                    TableColumn("Format", value: \.format)
+                        .width(min: 65, ideal: 80)
+                    TableColumn("Typ", value: \.switchType)
+                        .width(min: 50, ideal: 60)
+                    TableColumn("Status", value: \.status)
+                        .width(min: 70, ideal: 85)
+                    TableColumn("Ausstattung") { row in
+                        summaryCell(row.contentsSummary)
+                    }
+                    .width(min: 160, ideal: 280)
+                    TableColumn("Board") { row in
+                        summaryCell(row.mountedBoardSummary)
+                    }
+                    .width(min: 120, ideal: 180)
+                    photoCountColumn
+                } rows: {
+                    itemRows
+                }
+            )
         }
     }
 
@@ -427,6 +456,7 @@ struct OverviewView: View {
             CountCard(title: "Keycap-Sets", value: store.snapshot.counts.keycapSets, systemImage: "square.grid.3x3.fill")
             CountCard(title: "Artisans", value: store.snapshot.counts.artisanSets, systemImage: "sparkles")
             CountCard(title: "Switches", value: store.snapshot.counts.switchSets, systemImage: "switch.2")
+            CountCard(title: "PCBs", value: store.snapshot.counts.pcbs, systemImage: "cpu")
             CountCard(title: "Fotos", value: store.snapshot.counts.photos, systemImage: "photo.on.rectangle.angled")
         }
         .accessibilityElement(children: .contain)

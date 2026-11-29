@@ -277,7 +277,42 @@ struct CaptureView: View {
             }
         case .switchSet:
             switchTechnicalSection
+        case .pcb:
+            Section("PCB") {
+                LibraryTextField(title: "Format", text: $draft.format, values: store.pcbFormatSuggestions())
+                LibraryTextField(title: "Typ", text: $draft.switchType, values: store.pcbSwitchTypeSuggestions())
+                LibraryTextField(title: "Hotswap/Löten", text: $draft.mounting, values: store.pcbMountingSuggestions())
+                LibraryTextField(title: "Firmware", text: $draft.firmware, values: store.pcbFirmwareSuggestions())
+                LibraryTextField(title: "Verbindung", text: $draft.connection, values: store.pcbConnectionSuggestions())
+                Picker("Status", selection: $draft.status) {
+                    ForEach(BoardStatus.allCases) { status in
+                        Text(status.title).tag(status.rawValue)
+                    }
+                }
+                LibraryTextField(title: "Shop", text: $draft.sourceShop, values: store.libraryValues(for: "pcbShops"))
+                TextField("HTTPS-Quelladresse", text: $draft.sourceURL)
+                    .textContentType(.URL)
+            }
+            Section("Layout und Beleuchtung") {
+                ForEach(PCB.featureOptions, id: \.self) { option in
+                    Toggle(option, isOn: featureBinding(option))
+                }
+            }
         }
+    }
+
+    /// Adds or removes one entry of the PCB feature list.
+    private func featureBinding(_ option: String) -> Binding<Bool> {
+        Binding(
+            get: { draft.normalizedListEntries.contains(option) },
+            set: { isOn in
+                let others = draft.normalizedListEntries.filter { $0 != option }
+                draft.listEntries = isOn
+                    ? PCB.featureOptions.filter { $0 == option || others.contains($0) }
+                        + others.filter { !PCB.featureOptions.contains($0) }
+                    : others
+            }
+        )
     }
 
     private var sourceFields: some View {
@@ -337,7 +372,7 @@ struct CaptureView: View {
                     boardSwitchInstallations
                 }
             }
-        case .keycapSet, .artisanSet:
+        case .keycapSet, .artisanSet, .pcb:
             Section("Montage") {
                 Picker("Board", selection: optionalSelection($draft.mountedBoardID)) {
                     Text("Nicht montiert").tag("")
@@ -546,6 +581,15 @@ struct CaptureView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
+        case .pcb:
+            if !draft.format.isEmpty { Label(draft.format, systemImage: "rectangle.split.3x1") }
+            if !draft.switchType.isEmpty { Label(draft.switchType, systemImage: "cpu") }
+            if !draft.mounting.isEmpty { Label(draft.mounting, systemImage: "wrench.and.screwdriver") }
+            if !draft.normalizedListEntries.isEmpty {
+                Text(draft.normalizedListEntries.joined(separator: " · "))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
         case .switchSet:
             Label(draft.pins.displayName, systemImage: "switch.2")
             Label("\(draft.quantity) gesamt · \(max(draft.quantity - draft.installations.values.reduce(0, +), 0)) verfügbar", systemImage: "number")
@@ -596,6 +640,7 @@ struct CaptureView: View {
         case .keycapSet: "keycapManufacturers"
         case .artisanSet: "artisanManufacturers"
         case .switchSet: ""
+        case .pcb: "pcbManufacturers"
         }
     }
 

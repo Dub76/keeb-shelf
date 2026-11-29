@@ -284,14 +284,71 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertNil(unsafe.managedFileName)
     }
 
+    func testPCBRoundTripsThroughEditorAndFollowsItsBoard() throws {
+        let service = InventoryEditingService()
+        var boardDraft = InventoryDraft(kind: .board)
+        boardDraft.name = "Neo65"
+        var snapshot = try service.saving(boardDraft, newPhotos: [], in: .empty).snapshot
+        let boardID = try XCTUnwrap(snapshot.boards.first?.id)
+
+        var draft = InventoryDraft(kind: .pcb)
+        draft.name = " Neo65 Tri-Mode PCB "
+        draft.manufacturer = "Qwertykeys"
+        draft.format = "65%"
+        draft.switchType = "MX"
+        draft.mounting = "Hotswap"
+        draft.firmware = " VIAL "
+        draft.connection = "Tri-Mode"
+        draft.listEntries = ["ANSI", "Split Backspace", "ansi", " "]
+        draft.status = BoardStatus.ordered.rawValue
+        draft.mountedBoardID = boardID
+        snapshot = try service.saving(draft, newPhotos: [], in: snapshot).snapshot
+
+        let pcb = try XCTUnwrap(snapshot.pcbs.first)
+        XCTAssertEqual(pcb.name, "Neo65 Tri-Mode PCB")
+        XCTAssertEqual(pcb.firmware, "VIAL")
+        XCTAssertEqual(pcb.features, ["ANSI", "Split Backspace"])
+        XCTAssertEqual(pcb.status, .ordered)
+        XCTAssertEqual(snapshot.counts.pcbs, 1)
+        XCTAssertEqual(snapshot.libraryValues.valuesByKey["pcbFirmwares"], ["VIAL"])
+        XCTAssertNil(snapshot.libraryValues.valuesByKey["pcbs"], "Das Board-Feld PCB hat eine eigene Liste.")
+        XCTAssertEqual(InventoryDraft(kind: .pcb, id: pcb.id, in: snapshot)?.listEntries, pcb.features)
+
+        let boardSummary = try XCTUnwrap(InventoryQuery.items(in: snapshot, kind: .board).first)
+        XCTAssertTrue(boardSummary.metadata.contains { $0.value == "Neo65 Tri-Mode PCB" })
+        let pcbSummary = try XCTUnwrap(InventoryQuery.items(in: snapshot, kind: .pcb).first)
+        XCTAssertEqual(pcbSummary.mountedBoardSummary, "Neo65")
+        XCTAssertEqual(pcbSummary.status, BoardStatus.ordered.title)
+
+        let withoutBoard = try service.deleting(kind: .board, id: boardID, in: snapshot).snapshot
+        XCTAssertNil(withoutBoard.pcbs.first?.mountedBoardID)
+        let withoutPCB = try service.deleting(kind: .pcb, id: pcb.id, in: snapshot).snapshot
+        XCTAssertTrue(withoutPCB.pcbs.isEmpty)
+    }
+
+    func testSnapshotsSavedBeforePCBsExistedStillDecode() throws {
+        var snapshot = InventorySnapshot.empty
+        snapshot.boards = [Board(id: "board-a", name: "Alt")]
+        let data = try JSONEncoder().encode(snapshot)
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertNotNil(object.removeValue(forKey: "pcbs"))
+        let oldData = try JSONSerialization.data(withJSONObject: object)
+
+        let decoded = try JSONDecoder().decode(InventorySnapshot.self, from: oldData)
+        XCTAssertEqual(decoded.boards.map(\.name), ["Alt"])
+        XCTAssertTrue(decoded.pcbs.isEmpty)
+    }
+
     func testSnapshotCountsAllInventoryKinds() {
         var snapshot = InventorySnapshot.empty
         snapshot.boards = [Board(id: "board-a")]
         snapshot.keycapSets = [KeycapSet(id: "keycap-a")]
         snapshot.artisanSets = [ArtisanSet(id: "artisan-a")]
         snapshot.switchSets = [SwitchSet(id: "switch-a")]
+        snapshot.pcbs = [PCB(id: "pcb-a")]
 
-        XCTAssertEqual(snapshot.counts.totalItems, 4)
+        XCTAssertEqual(snapshot.counts.totalItems, 5)
+        XCTAssertEqual(snapshot.counts.value(for: .pcb), 1)
         XCTAssertEqual(snapshot.counts.value(for: .switchSet), 1)
     }
 

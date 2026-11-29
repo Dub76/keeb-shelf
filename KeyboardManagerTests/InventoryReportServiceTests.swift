@@ -64,7 +64,7 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertGreaterThan(pdfResult.byteCount, 1_000)
         XCTAssertGreaterThan(xlsxResult.byteCount, 1_000)
         let pdf = try XCTUnwrap(PDFDocument(url: pdfURL))
-        XCTAssertEqual(pdf.pageCount, 5)
+        XCTAssertEqual(pdf.pageCount, 6)
         XCTAssertTrue(pdf.page(at: 0)?.string?.contains("Bestandsbericht") == true)
         XCTAssertTrue(pdf.page(at: 4)?.string?.contains("Testswitch") == true)
 
@@ -77,7 +77,7 @@ final class InventoryReportServiceTests: XCTestCase {
             "xl/worksheets/_rels/sheet3.xml.rels",
             from: archive
         )
-        XCTAssertEqual(workbook.components(separatedBy: "<sheet ").count - 1, 5)
+        XCTAssertEqual(workbook.components(separatedBy: "<sheet ").count - 1, 6)
         XCTAssertTrue(switchSheet.contains("ySplit=\"4\""))
         XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:U5\"/>"))
         XCTAssertTrue(switchSheet.contains("<c r=\"O5\" s=\"4\"><v>90</v></c>"))

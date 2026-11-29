@@ -699,6 +699,16 @@
         }
       }
     },
+    "Ausstattung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Features"
+          }
+        }
+      }
+    },
     "Auswahl als CSV exportieren …": {
       "localizations": {
         "en": {
@@ -2455,12 +2465,12 @@
         }
       }
     },
-    "Es müssen ein bis vier Bereiche enthalten sein.": {
+    "Es müssen ein bis fünf Bereiche enthalten sein.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One to four sections must be included."
+            "value": "One to five sections must be included."
           }
         }
       }
@@ -2631,6 +2641,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset filters"
+          }
+        }
+      }
+    },
+    "Firmware": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmware"
           }
         }
       }
@@ -2981,6 +3001,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "At most one backup per day, and only when something changed. The latest 7 are kept. To restore: “V1 migration” → “Select another V1 source…” and choose the ZIP file."
+          }
+        }
+      }
+    },
+    "Hotswap/Löten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotswap/solder"
           }
         }
       }
@@ -3545,6 +3575,16 @@
         }
       }
     },
+    "Layout und Beleuchtung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout and lighting"
+          }
+        }
+      }
+    },
     "LED-Diffusor": {
       "localizations": {
         "en": {
@@ -3631,6 +3671,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Undo Deletion"
+          }
+        }
+      }
+    },
+    "Löten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solder"
           }
         }
       }
@@ -4195,12 +4245,32 @@
         }
       }
     },
+    "PCB-Eintrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCB entry"
+          }
+        }
+      }
+    },
     "PCB: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "PCB: %@"
+          }
+        }
+      }
+    },
+    "PCBs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCBs"
           }
         }
       }
@@ -5141,6 +5211,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installed (%lld) cannot exceed total inventory (%lld)."
+          }
+        }
+      }
+    },
+    "Verbindung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
           }
         }
       }

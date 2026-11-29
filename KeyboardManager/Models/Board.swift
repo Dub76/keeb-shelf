@@ -1,6 +1,6 @@
 import Foundation
 
-enum BoardStatus: String, CaseIterable, Identifiable, Hashable, Sendable {
+enum BoardStatus: String, CaseIterable, Codable, Identifiable, Hashable, Sendable {
     case owned
     case ordered
     case sold

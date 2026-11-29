@@ -5,6 +5,7 @@ enum InventoryItemKind: String, CaseIterable, Codable, Hashable, Identifiable, S
     case keycapSet
     case artisanSet
     case switchSet
+    case pcb
 
     var id: Self { self }
 
@@ -18,6 +19,7 @@ enum InventoryItemKind: String, CaseIterable, Codable, Hashable, Identifiable, S
         case .keycapSet: L10n.text("Keycap-Sets", language: language)
         case .artisanSet: L10n.text("Artisans", language: language)
         case .switchSet: L10n.text("Switches", language: language)
+        case .pcb: L10n.text("PCBs", language: language)
         }
     }
 
@@ -27,6 +29,7 @@ enum InventoryItemKind: String, CaseIterable, Codable, Hashable, Identifiable, S
         case .keycapSet: L10n.text("Keycap-Set")
         case .artisanSet: L10n.text("Artisan")
         case .switchSet: L10n.text("Switch")
+        case .pcb: "PCB"
         }
     }
 
@@ -36,6 +39,7 @@ enum InventoryItemKind: String, CaseIterable, Codable, Hashable, Identifiable, S
         case .keycapSet: "square.grid.3x3.fill"
         case .artisanSet: "sparkles"
         case .switchSet: "switch.2"
+        case .pcb: "cpu"
         }
     }
 }

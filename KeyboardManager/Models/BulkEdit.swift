@@ -37,6 +37,8 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
             [.manufacturer, .profile, .material, .status, .sourceShop]
         case .switchSet:
             [.switchType, .topHousingMaterial, .bottomHousingMaterial, .stemMaterial, .springType]
+        case .pcb:
+            [.manufacturer, .boardStatus, .format, .sourceShop]
         }
     }
 
@@ -99,6 +101,9 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case (.manufacturer, .board): "manufacturers"
         case (.manufacturer, .keycapSet): "keycapManufacturers"
         case (.manufacturer, .artisanSet): "artisanManufacturers"
+        case (.manufacturer, .pcb): "pcbManufacturers"
+        case (.format, .pcb): "pcbFormats"
+        case (.sourceShop, .pcb): "pcbShops"
         case (.format, _): "formats"
         case (.color, _): "boardColors"
         case (.weightMaterial, _): "boardWeightMaterials"

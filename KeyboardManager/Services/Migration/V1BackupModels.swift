@@ -9,7 +9,30 @@ struct V1BackupManifest: Decodable, Sendable {
     var keycapSets: [V1KeycapSet]?
     var artisanSets: [V1ArtisanSet]?
     var switchSets: [V1SwitchSet]?
+    var pcbs: [V1PCB]?
     var photos: [V1Photo]?
+}
+
+/// Written by V2 from 1.7.0 on; V1 backups have none.
+struct V1PCB: Decodable, Sendable {
+    var id: String?
+    var name: String?
+    var manufacturer: String?
+    var format: String?
+    var switchType: String?
+    var mounting: String?
+    var firmware: String?
+    var connection: String?
+    var features: [String]?
+    var status: String?
+    var sourceShop: String?
+    var sourceUrl: String?
+    var mountedBoardId: String?
+    var notes: String?
+    var photoIds: [String]?
+    var mainPhotoId: String?
+    var createdAt: Double?
+    var updatedAt: Double?
 }
 
 struct V1BackupMetadata: Decodable, Sendable {
