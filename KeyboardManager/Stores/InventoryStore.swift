@@ -788,6 +788,10 @@ final class InventoryStore {
         ])
     }
 
+    func stabMountSuggestions() -> [String] {
+        suggestions(for: "boardStabMounts", defaults: ["Clip-in", "Screw-in"])
+    }
+
     func layoutSuggestions() -> [String] {
         suggestions(for: "boardLayouts", defaults: ["ANSI", "ISO", "ANSI/ISO"])
     }

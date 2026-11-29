@@ -97,6 +97,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
     var plate: String
     var pcb: String
     var stabilizers: String
+    var stabMount: String
     var remark: String
 
     // V1 compatibility fields remain until migration has resolved relations.
@@ -128,6 +129,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         plate: String = "",
         pcb: String = "",
         stabilizers: String = "",
+        stabMount: String = "",
         remark: String = "",
         legacyKeycapsName: String = "",
         keycapSetID: String? = nil,
@@ -155,6 +157,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         self.plate = plate
         self.pcb = pcb
         self.stabilizers = stabilizers
+        self.stabMount = stabMount
         self.remark = remark
         self.legacyKeycapsName = legacyKeycapsName
         self.keycapSetID = keycapSetID
@@ -168,7 +171,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, name, manufacturer, format, color, weightMaterial, plate, pcb, stabilizers, remark
         case status, purchasePrice, purchaseDate, purchaseShop
-        case mounting, caseMaterial, layout, typingAngle, weightGrams
+        case mounting, caseMaterial, layout, typingAngle, weightGrams, stabMount
         case legacyKeycapsName, keycapSetID, legacySwitchesName
         case photoIDs, mainPhotoID, createdAt, updatedAt
     }
@@ -196,6 +199,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         plate = try container.decode(String.self, forKey: .plate)
         pcb = try container.decode(String.self, forKey: .pcb)
         stabilizers = try container.decode(String.self, forKey: .stabilizers)
+        stabMount = try container.decodeIfPresent(String.self, forKey: .stabMount) ?? ""
         remark = try container.decode(String.self, forKey: .remark)
         legacyKeycapsName = try container.decode(String.self, forKey: .legacyKeycapsName)
         keycapSetID = try container.decodeIfPresent(String.self, forKey: .keycapSetID)
@@ -226,6 +230,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         try container.encode(plate, forKey: .plate)
         try container.encode(pcb, forKey: .pcb)
         try container.encode(stabilizers, forKey: .stabilizers)
+        try container.encode(stabMount, forKey: .stabMount)
         try container.encode(remark, forKey: .remark)
         try container.encode(legacyKeycapsName, forKey: .legacyKeycapsName)
         try container.encodeIfPresent(keycapSetID, forKey: .keycapSetID)

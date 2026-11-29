@@ -14,6 +14,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
     case plate
     case pcb
     case stabilizers
+    case stabMount
     case purchaseShop
     case profile
     case material
@@ -31,7 +32,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch kind {
         case .board:
             [.manufacturer, .boardStatus, .format, .color, .weightMaterial, .layout, .mounting,
-             .caseMaterial, .typingAngle, .plate, .pcb, .stabilizers, .purchaseShop]
+             .caseMaterial, .typingAngle, .plate, .pcb, .stabilizers, .stabMount, .purchaseShop]
         case .keycapSet, .artisanSet:
             [.manufacturer, .profile, .material, .status, .sourceShop]
         case .switchSet:
@@ -53,6 +54,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .plate: L10n.text("Plate")
         case .pcb: L10n.text("PCB")
         case .stabilizers: L10n.text("Stabilisatoren")
+        case .stabMount: L10n.text("Stab-Montage")
         case .purchaseShop, .sourceShop: L10n.text("Shop")
         case .profile: L10n.text("Profil")
         case .material: L10n.text("Material")
@@ -78,6 +80,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .plate: \.plate
         case .pcb: \.pcb
         case .stabilizers: \.stabilizers
+        case .stabMount: \.stabMount
         case .purchaseShop: \.purchaseShop
         case .sourceShop: \.sourceShop
         case .profile: \.profile
@@ -105,6 +108,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case (.plate, _): "plates"
         case (.pcb, _): "pcbs"
         case (.stabilizers, _): "stabs"
+        case (.stabMount, _): "boardStabMounts"
         case (.purchaseShop, _): "boardShops"
         case (.profile, .keycapSet): "keycapProfiles"
         case (.profile, .artisanSet): "artisanProfiles"

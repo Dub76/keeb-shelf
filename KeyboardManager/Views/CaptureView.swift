@@ -250,6 +250,7 @@ struct CaptureView: View {
                 LibraryTextField(title: "Plate", text: $draft.plate, values: store.libraryValues(for: "plates"))
                 LibraryTextField(title: "PCB", text: $draft.pcb, values: store.libraryValues(for: "pcbs"))
                 LibraryTextField(title: "Stabilisatoren", text: $draft.stabilizers, values: store.libraryValues(for: "stabs"))
+                LibraryTextField(title: "Stab-Montage", text: $draft.stabMount, values: store.stabMountSuggestions())
             }
             Section("Kauf") {
                 Picker("Status", selection: $draft.status) {

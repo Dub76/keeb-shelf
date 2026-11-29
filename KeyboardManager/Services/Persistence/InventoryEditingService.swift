@@ -326,6 +326,7 @@ struct InventoryEditingService: Sendable {
             plate: draft.plate.trimmed,
             pcb: draft.pcb.trimmed,
             stabilizers: draft.stabilizers.trimmed,
+            stabMount: draft.stabMount.trimmed,
             remark: draft.notes,
             legacyKeycapsName: draft.legacyKeycapsName,
             keycapSetID: draft.keycapSetID,
@@ -484,7 +485,8 @@ struct InventoryEditingService: Sendable {
                 ("boardLayouts", draft.layout),
                 ("plates", draft.plate),
                 ("pcbs", draft.pcb),
-                ("stabs", draft.stabilizers)
+                ("stabs", draft.stabilizers),
+                ("boardStabMounts", draft.stabMount)
             ]
         case .keycapSet:
             values = [

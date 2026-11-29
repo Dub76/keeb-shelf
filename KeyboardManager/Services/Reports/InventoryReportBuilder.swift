@@ -85,7 +85,7 @@ enum InventoryReportBuilder {
                             .text(board.plate), .text(board.pcb),
                             .text(switchNames.nilIfEmpty ?? board.legacySwitchesName),
                             .text(board.keycapSetID.flatMap { keycaps[$0] } ?? board.legacyKeycapsName),
-                            .text(board.stabilizers), .number(board.photoIDs.count),
+                            .text(board.stabilizers), .text(board.stabMount), .number(board.photoIDs.count),
                             .text(board.remark), .date(board.updatedAt)
                         ],
                         mainPhotoID: board.mainPhotoID
@@ -293,6 +293,7 @@ enum InventoryReportBuilder {
             localizedColumn("Switches", 22, pdf: true, language: language),
             localizedColumn("Keycaps", 22, pdf: true, language: language),
             localizedColumn("Stabilisatoren", 18, language: language),
+            localizedColumn("Stab-Montage", 14, language: language),
             localizedColumn("Fotos", 9, language: language),
             localizedColumn("Notizen", 34, language: language),
             localizedColumn("Geändert", 19, language: language)

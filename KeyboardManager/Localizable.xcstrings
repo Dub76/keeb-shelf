@@ -4655,6 +4655,16 @@
         }
       }
     },
+    "Stab-Montage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stabilizer mount"
+          }
+        }
+      }
+    },
     "Stabilisatoren": {
       "localizations": {
         "en": {

@@ -269,6 +269,7 @@ enum InventoryCSV {
                 text("Plate", \.plate),
                 text("PCB", \.pcb),
                 text("Stabilisatoren", \.stabilizers),
+                text("Stab-Montage", \.stabMount),
                 boardStatus,
                 InventoryCSVColumn(header: "Preis (€)", read: { draft, _ in
                     BoardValueFormat.parsePrice(draft.purchasePriceText)

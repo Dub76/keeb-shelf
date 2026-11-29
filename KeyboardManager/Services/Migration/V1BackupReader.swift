@@ -562,6 +562,7 @@ struct V1BackupReader: Sendable {
             plate: trimmed(value.plate),
             pcb: trimmed(value.pcb),
             stabilizers: trimmed(value.stabs),
+            stabMount: trimmed(value.stabMount),
             remark: trimmed(value.remark),
             legacyKeycapsName: trimmed(value.keycaps),
             keycapSetID: trimmed(value.keycapSetId).nilIfEmpty,

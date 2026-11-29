@@ -46,6 +46,7 @@ const translations = {
   "Kaufdatum": "Purchase date",
   "Layout": "Layout",
   "Mounting": "Mounting",
+  "Stab-Montage": "Stabilizer mount",
   "Case-Material": "Case material",
   "Tippwinkel": "Typing angle",
   "Ohne Angabe": "Not specified",

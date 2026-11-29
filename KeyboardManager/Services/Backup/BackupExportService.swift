@@ -318,6 +318,7 @@ actor BackupExportService {
                 keycaps: board.legacyKeycapsName,
                 keycapSetId: board.keycapSetID,
                 stabs: board.stabilizers,
+                stabMount: board.stabMount.nilIfEmpty,
                 switches: board.legacySwitchesName,
                 switchSetId: switchIDs.first,
                 switchSetIds: switchIDs,
@@ -553,6 +554,7 @@ private struct V1ExportBoard: Encodable {
     var keycaps: String
     var keycapSetId: String?
     var stabs: String
+    var stabMount: String?
     var switches: String
     var switchSetId: String?
     var switchSetIds: [String]

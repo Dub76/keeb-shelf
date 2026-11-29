@@ -256,6 +256,7 @@ enum InventoryQuery {
                         .init(label: "PCB", value: board.pcb),
                         .init(label: "Plate", value: board.plate),
                         .init(label: L10n.text("Stabilisatoren"), value: board.stabilizers),
+                        .init(label: L10n.text("Stab-Montage"), value: board.stabMount),
                         .init(label: L10n.text("Keycaps"), value: keycaps),
                         .init(label: L10n.text("Switches"), value: switches)
                     ],

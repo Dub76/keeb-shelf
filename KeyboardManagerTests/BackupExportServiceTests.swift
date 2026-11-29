@@ -183,6 +183,7 @@ final class BackupExportServiceTests: XCTestCase {
         colored.boards[0].purchaseDate = Date(timeIntervalSince1970: 1_700_000_000)
         colored.boards[0].purchaseShop = "MonacoKeys"
         colored.boards[0].mounting = "Gasket"
+        colored.boards[0].stabMount = "Clip-in"
         colored.boards[0].caseMaterial = "Kupfer"
         colored.boards[0].layout = "ANSI"
         colored.boards[0].typingAngle = "7°"
@@ -202,6 +203,7 @@ final class BackupExportServiceTests: XCTestCase {
         XCTAssertEqual(restoredBoard.purchaseDate, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(restoredBoard.purchaseShop, "MonacoKeys")
         XCTAssertEqual(restoredBoard.mounting, "Gasket")
+        XCTAssertEqual(restoredBoard.stabMount, "Clip-in")
         XCTAssertEqual(restoredBoard.caseMaterial, "Kupfer")
         XCTAssertEqual(restoredBoard.layout, "ANSI")
         XCTAssertEqual(restoredBoard.typingAngle, "7°")
@@ -213,7 +215,7 @@ final class BackupExportServiceTests: XCTestCase {
         _ = try archive.extract(manifestEntry) { manifest.append($0) }
         XCTAssertFalse(String(decoding: manifest, as: UTF8.self).contains("\"color\""))
         XCTAssertFalse(String(decoding: manifest, as: UTF8.self).contains("\"weightMaterial\""))
-        for key in ["purchasePrice", "purchaseShop", "mounting", "weightGrams"] {
+        for key in ["purchasePrice", "purchaseShop", "mounting", "weightGrams", "stabMount"] {
             XCTAssertFalse(String(decoding: manifest, as: UTF8.self).contains("\"\(key)\""), key)
         }
     }
