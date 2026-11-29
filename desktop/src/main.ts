@@ -1,0 +1,533 @@
+import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { join } from "@tauri-apps/api/path";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
+import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
+import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
+
+type Item = Record<string, any>;
+
+const state = {
+  manifest: null as Manifest | null,
+  loadError: "",
+  kind: "boards" as Kind,
+  view: "table" as "table" | "gallery",
+  search: "",
+  draft: null as Item | null,
+  isNew: false,
+  dirty: false,
+  rawPrice: "",
+  rawDate: "",
+  busy: false,
+  photosDir: "",
+};
+
+const app = document.getElementById("app")!;
+const priceFormat = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+
+function esc(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function items(kind: Kind = state.kind): Item[] {
+  return (state.manifest?.[kind] as Item[] | undefined) ?? [];
+}
+
+function itemName(kind: Kind, id: string | undefined): string {
+  return items(kind).find((i) => i.id === id)?.name ?? "";
+}
+
+async function photoURL(photo: Item): Promise<string> {
+  const ext = photo.file?.split(".").pop();
+  return convertFileSrc(await join(state.photosDir, `${photo.id}.${ext}`));
+}
+
+function photosOf(item: Item): Item[] {
+  const byId = new Map(state.manifest!.photos.map((p) => [p.id, p]));
+  return (item.photoIds ?? []).map((id: string) => byId.get(id)).filter(Boolean);
+}
+
+// ---------- loading and saving ----------
+
+async function load() {
+  try {
+    state.photosDir = await invoke<string>("photos_dir");
+    state.manifest = normalize(await invoke<Manifest>("load"));
+    state.loadError = "";
+  } catch (e) {
+    // Never fall back to an empty collection: saving it would overwrite the real data.
+    state.manifest = null;
+    state.loadError = String(e);
+  }
+  render();
+}
+
+async function persist(next: Manifest): Promise<boolean> {
+  state.busy = true;
+  try {
+    normalize(next);
+    await invoke("save", { manifest: next });
+    state.manifest = next;
+    return true;
+  } catch (e) {
+    await message(`Speichern fehlgeschlagen: ${e}`, { title: "Keyboard Manager", kind: "error" });
+    return false;
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function confirmDiscard(): Promise<boolean> {
+  if (!state.dirty) return true;
+  return ask("Ungespeicherte Änderungen verwerfen?", { title: "Keyboard Manager", kind: "warning", okLabel: "Verwerfen", cancelLabel: "Abbrechen" });
+}
+
+function validate(draft: Item): string | null {
+  if (!String(draft.name ?? "").trim()) return "Name ist ein Pflichtfeld.";
+  for (const f of KINDS[state.kind].fields) {
+    const v = draft[f.key];
+    if (f.type === "url" && v && !/^https:\/\/[^\s]+$/i.test(v)) return `${f.label}: nur HTTPS-Adressen.`;
+    if (f.type === "int" && v !== undefined && (!Number.isInteger(v) || v < 0)) return `${f.label}: ganze Zahl ab 0.`;
+  }
+  if (state.kind === "boards" && state.rawPrice.trim() && parsePrice(state.rawPrice) === undefined) return "Preis ist keine gültige Zahl.";
+  if (state.kind === "boards" && state.rawDate.trim() && parseDate(state.rawDate) === undefined) return "Kaufdatum bitte als TT.MM.JJJJ.";
+  return null;
+}
+
+async function saveDraft() {
+  const draft = state.draft!;
+  if (state.kind === "boards") {
+    setOrDelete(draft, "purchasePrice", state.rawPrice.trim() ? parsePrice(state.rawPrice) : undefined);
+    setOrDelete(draft, "purchaseDate", state.rawDate.trim() ? parseDate(state.rawDate) : undefined);
+  }
+  const problem = validate(draft);
+  if (problem) return message(problem, { title: "Keyboard Manager", kind: "warning" });
+  draft.name = draft.name.trim();
+  draft.updatedAt = Date.now();
+  const next: Manifest = structuredClone(state.manifest!);
+  next[state.kind] ??= [];
+  const list = next[state.kind] as Item[];
+  const index = list.findIndex((i) => i.id === draft.id);
+  if (index >= 0) list[index] = structuredClone(draft);
+  else list.push(structuredClone(draft));
+  if (await persist(next)) {
+    state.draft = structuredClone((next[state.kind] as Item[]).find((i) => i.id === draft.id)!);
+    state.isNew = false;
+    state.dirty = false;
+  }
+  render();
+}
+
+async function deleteDraft() {
+  const draft = state.draft!;
+  if (!(await ask(`„${draft.name || KINDS[state.kind].singular}“ löschen? Das lässt sich nicht rückgängig machen.`, { title: "Keyboard Manager", kind: "warning", okLabel: "Löschen", cancelLabel: "Abbrechen" }))) return;
+  const next: Manifest = structuredClone(state.manifest!);
+  next[state.kind] = (next[state.kind] as Item[]).filter((i) => i.id !== draft.id);
+  const removedPhotos = state.manifest!.photos.filter((p) => (draft.photoIds ?? []).includes(p.id));
+  if (state.kind === "boards") {
+    for (const s of next.switchSets) s.installations = (s.installations ?? []).filter((i: Item) => i.boardId !== draft.id);
+  }
+  if (await persist(next)) {
+    // Files go only after the manifest no longer points at them.
+    for (const p of removedPhotos) await invoke("remove_photo_file", { record: p }).catch(() => {});
+    state.draft = null;
+    state.dirty = false;
+  }
+  render();
+}
+
+// ---------- photos ----------
+
+async function addPhotos() {
+  const draft = state.draft!;
+  if (state.isNew) return message("Bitte zuerst speichern, dann Fotos hinzufügen.", { title: "Keyboard Manager" });
+  const picked = await open({ multiple: true, filters: [{ name: "Bilder", extensions: ["jpg", "jpeg", "png", "webp", "gif"] }] });
+  const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+  if (!paths.length) return;
+  const next: Manifest = structuredClone(state.manifest!);
+  for (const path of paths) {
+    try {
+      next.photos.push(await invoke<Item>("add_photo", { path, ownerType: KINDS[state.kind].ownerType, ownerId: draft.id }));
+    } catch (e) {
+      await message(`${path}: ${e}`, { title: "Foto nicht übernommen", kind: "error" });
+    }
+  }
+  if (await persist(next)) syncDraftPhotos();
+  render();
+}
+
+async function removePhoto(id: string) {
+  if (!(await ask("Foto entfernen?", { title: "Keyboard Manager", kind: "warning", okLabel: "Entfernen", cancelLabel: "Abbrechen" }))) return;
+  const record = state.manifest!.photos.find((p) => p.id === id);
+  const next: Manifest = structuredClone(state.manifest!);
+  next.photos = next.photos.filter((p) => p.id !== id);
+  if (await persist(next)) {
+    if (record) await invoke("remove_photo_file", { record }).catch(() => {});
+    syncDraftPhotos();
+  }
+  render();
+}
+
+async function setMainPhoto(id: string) {
+  const next: Manifest = structuredClone(state.manifest!);
+  const owner = (next[state.kind] as Item[]).find((i) => i.id === state.draft!.id);
+  if (!owner) return;
+  owner.mainPhotoId = id;
+  if (await persist(next)) syncDraftPhotos();
+  render();
+}
+
+// Photo changes save at once; carry the saved photo fields into the open draft.
+function syncDraftPhotos() {
+  const saved = items().find((i) => i.id === state.draft?.id);
+  if (saved && state.draft) {
+    state.draft.photoIds = saved.photoIds;
+    setOrDelete(state.draft, "mainPhotoId", saved.mainPhotoId);
+  }
+}
+
+// ---------- backup ----------
+
+async function exportBackup() {
+  if (state.dirty) return message("Bitte zuerst speichern oder verwerfen.", { title: "Keyboard Manager" });
+  const dest = await save({ defaultPath: "keyboard-manager-backup.zip", filters: [{ name: "ZIP-Backup", extensions: ["zip"] }] });
+  if (!dest) return;
+  try {
+    await invoke("export_zip", { dest });
+    await message(`Backup gespeichert:\n${dest}`, { title: "Keyboard Manager" });
+  } catch (e) {
+    await message(`Backup fehlgeschlagen: ${e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+}
+
+async function importBackup() {
+  if (!(await confirmDiscard())) return;
+  const src = await open({ multiple: false, filters: [{ name: "ZIP-Backup", extensions: ["zip"] }] });
+  if (!src || Array.isArray(src)) return;
+  const ok = await ask(
+    "Der aktuelle Bestand wird durch das Backup ersetzt. Eine Kopie des bisherigen Bestands bleibt im Ordner „Backups“ des App-Datenordners.",
+    { title: "Backup importieren", kind: "warning", okLabel: "Importieren", cancelLabel: "Abbrechen" },
+  );
+  if (!ok) return;
+  try {
+    await invoke("import_zip", { src });
+    state.draft = null;
+    state.dirty = false;
+    await load();
+    const m = state.manifest!;
+    await message(
+      `Importiert: ${m.boards.length} Keyboards, ${m.keycapSets.length} Keycap-Sets, ${m.artisanSets.length} Artisans, ${m.switchSets.length} Switches, ${(m.pcbs ?? []).length} PCBs, ${m.photos.length} Fotos.`,
+      { title: "Keyboard Manager" },
+    );
+  } catch (e) {
+    await message(`Import abgebrochen, der Bestand ist unverändert: ${e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+}
+
+// ---------- rendering ----------
+
+function setOrDelete(obj: Item, key: string, value: unknown) {
+  if (value === undefined || value === null || value === "") delete obj[key];
+  else obj[key] = value;
+}
+
+function displayValue(kind: Kind, key: string, item: Item): string {
+  const field = KINDS[kind].fields.find((f) => f.key === key);
+  const v = item[key];
+  if (key === "purchasePrice") return v === undefined ? "" : priceFormat.format(v);
+  if (field?.type === "select") {
+    const value = v ?? field.omit ?? "";
+    return field.options.find(([o]) => o === value)?.[1] ?? String(value);
+  }
+  if (key === "quantity") return `${v ?? 0} (frei ${availableSwitches(item)})`;
+  return String(v ?? "");
+}
+
+function filtered(): Item[] {
+  const q = state.search.trim().toLowerCase();
+  const list = items().filter((i) => !q || Object.values(i).some((v) => typeof v === "string" && v.toLowerCase().includes(q)));
+  return list.sort((a, b) => String(a.name).localeCompare(String(b.name), "de", { sensitivity: "base" }));
+}
+
+function render() {
+  if (!state.manifest) {
+    app.innerHTML = `<div class="fatal"><h1>Bestand konnte nicht geladen werden</h1><p>${esc(state.loadError)}</p>
+      <p>Die Daten bleiben unverändert. Es wird nichts gespeichert, bis das Laden klappt.</p>
+      <button data-action="reload">Erneut laden</button></div>`;
+    return;
+  }
+  app.innerHTML = `
+    <aside class="sidebar">
+      <h1>Keyboard Manager</h1>
+      <nav>${KIND_ORDER.map((k) => `<button class="nav ${k === state.kind ? "active" : ""}" data-kind="${k}">${KINDS[k].label}<span>${items(k).length}</span></button>`).join("")}</nav>
+      <div class="sidebar-foot">
+        <button data-action="import">Backup importieren …</button>
+        <button data-action="export">Backup exportieren …</button>
+        <small>${state.manifest.photos.length} Fotos · Version 0.1.0</small>
+      </div>
+    </aside>
+    <main class="list">
+      <header>
+        <input type="search" id="search" placeholder="Suchen" value="${esc(state.search)}" />
+        <div class="segmented">
+          <button data-view="table" class="${state.view === "table" ? "active" : ""}">Tabelle</button>
+          <button data-view="gallery" class="${state.view === "gallery" ? "active" : ""}">Galerie</button>
+        </div>
+        <button class="primary" data-action="new">+ ${KINDS[state.kind].singular}</button>
+      </header>
+      <div id="items">${state.view === "table" ? renderTable() : renderGallery()}</div>
+    </main>
+    <section class="editor">${state.draft ? renderEditor() : `<p class="empty">Eintrag auswählen oder neu anlegen.</p>`}</section>`;
+  hydratePhotos();
+}
+
+function renderTable(): string {
+  const def = KINDS[state.kind];
+  const rows = filtered();
+  if (!rows.length) return `<p class="empty">Keine Einträge.</p>`;
+  const label = (key: string) => def.fields.find((f) => f.key === key)?.label ?? key;
+  return `<table><thead><tr>${def.columns.map((c) => `<th>${esc(label(c))}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map((i) => `<tr data-id="${esc(i.id)}" class="${i.id === state.draft?.id ? "selected" : ""}">${def.columns.map((c) => `<td>${esc(displayValue(state.kind, c, i))}</td>`).join("")}</tr>`).join("")}
+  </tbody></table>`;
+}
+
+function renderGallery(): string {
+  const rows = filtered();
+  if (!rows.length) return `<p class="empty">Keine Einträge.</p>`;
+  return `<div class="gallery">${rows.map((i) => {
+    const main = state.manifest!.photos.find((p) => p.id === (i.mainPhotoId ?? i.photoIds?.[0]));
+    const sub = [i.manufacturer, i.format ?? i.profile ?? i.switchType].filter(Boolean).join(" · ");
+    return `<div class="card ${i.id === state.draft?.id ? "selected" : ""}" data-id="${esc(i.id)}">
+      ${main ? `<img data-photo="${esc(main.id)}" alt="" />` : `<div class="noimg">Kein Foto</div>`}
+      <strong>${esc(i.name)}</strong><small>${esc(sub)}</small></div>`;
+  }).join("")}</div>`;
+}
+
+function suggestions(field: Field): string[] {
+  const values = new Set<string>();
+  for (const i of items()) if (typeof i[field.key] === "string" && i[field.key]) values.add(i[field.key]);
+  const list = "list" in field && field.list ? state.manifest!.lists?.[field.list] : undefined;
+  for (const v of list ?? []) values.add(v);
+  return [...values].sort((a, b) => a.localeCompare(b, "de"));
+}
+
+function boardOptions(selected: string | undefined): string {
+  return `<option value="">–</option>` + [...items("boards")]
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), "de"))
+    .map((b) => `<option value="${esc(b.id)}" ${b.id === selected ? "selected" : ""}>${esc(b.name)}</option>`).join("");
+}
+
+function renderField(f: Field, d: Item): string {
+  const id = `f-${f.key}`;
+  const v = d[f.key];
+  const attr = `id="${id}" data-key="${f.key}" data-type="${f.type}"`;
+  let input: string;
+  switch (f.type) {
+    case "text":
+    case "url": {
+      const opts = f.type === "text" ? suggestions(f) : [];
+      input = `<input ${attr} type="text" value="${esc(v)}" ${opts.length ? `list="dl-${f.key}"` : ""} />` +
+        (opts.length ? `<datalist id="dl-${f.key}">${opts.map((o) => `<option value="${esc(o)}">`).join("")}</datalist>` : "");
+      break;
+    }
+    case "textarea":
+      input = `<textarea ${attr} rows="4">${esc(v)}</textarea>`;
+      break;
+    case "lines":
+      input = `<textarea ${attr} rows="3">${esc((v ?? []).join("\n"))}</textarea>`;
+      break;
+    case "int":
+      input = `<input ${attr} type="number" min="0" step="1" value="${esc(v)}" />`;
+      break;
+    case "price":
+      input = `<input ${attr} type="text" inputmode="decimal" value="${esc(state.rawPrice)}" placeholder="z. B. 349,99" />`;
+      break;
+    case "date": {
+      // Plain text: an empty WebKit date input shows today's date in grey, which reads as a real value.
+      const text = v ? new Date(v).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+      input = `<input ${attr} type="text" value="${text}" placeholder="TT.MM.JJJJ" />`;
+      break;
+    }
+    case "select": {
+      const value = v ?? f.omit ?? "";
+      input = `<select ${attr}>${f.options.map(([o, l]) => `<option value="${esc(o)}" ${o === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      break;
+    }
+    case "bool":
+      return `<label class="check"><input ${attr} type="checkbox" ${v ? "checked" : ""} /> ${esc(f.label)}</label>`;
+    case "checks":
+      return `<fieldset><legend>${esc(f.label)}</legend>${f.options.map((o) => `<label class="check"><input type="checkbox" data-key="${f.key}" data-type="checks" value="${esc(o)}" ${(v ?? []).includes(o) ? "checked" : ""} /> ${esc(o)}</label>`).join("")}</fieldset>`;
+    case "boardRef":
+      input = `<select ${attr}>${boardOptions(v)}</select>`;
+      break;
+    case "keycapRef": {
+      const taken = new Map(items("boards").filter((b) => b.id !== d.id && b.keycapSetId).map((b) => [b.keycapSetId, b.name]));
+      input = `<select ${attr}><option value="">–</option>${[...items("keycapSets")].sort((a, b) => String(a.name).localeCompare(String(b.name), "de"))
+        .map((k) => `<option value="${esc(k.id)}" ${k.id === v ? "selected" : ""}>${esc(k.name)}${taken.has(k.id) ? ` (auf ${esc(taken.get(k.id))})` : ""}</option>`).join("")}</select>`;
+      break;
+    }
+    case "installations": {
+      const rows = (v ?? []).map((inst: Item, n: number) => `<div class="inst">
+        <select data-inst="${n}" data-part="boardId">${boardOptions(inst.boardId)}</select>
+        <input data-inst="${n}" data-part="quantity" type="number" min="0" step="1" value="${esc(inst.quantity)}" />
+        <button data-action="inst-remove" data-index="${n}" title="Entfernen">✕</button></div>`).join("");
+      return `<fieldset><legend>${esc(f.label)}</legend>${rows}
+        <button data-action="inst-add">+ Board</button><small> frei: ${availableSwitches(d)}</small></fieldset>`;
+    }
+  }
+  return `<label for="${id}">${esc(f.label)}${"required" in f && f.required ? " *" : ""}</label>${input}`;
+}
+
+function renderEditor(): string {
+  const d = state.draft!;
+  const def = KINDS[state.kind];
+  const photos = photosOf(d);
+  const mounted = state.kind === "keycapSets" && d.mountedBoardId ? `<p class="hint">Montiert auf ${esc(itemName("boards", d.mountedBoardId))} (im Keyboard ändern)</p>` : "";
+  const pcbHint = state.kind === "boards" ? items("pcbs").filter((p) => p.mountedBoardId === d.id).map((p) => `<p class="hint">PCB-Eintrag: ${esc(p.name)}</p>`).join("") : "";
+  return `
+    <header><h2>${esc(d.name || `Neu: ${def.singular}`)}${state.dirty ? " •" : ""}</h2>
+      <div class="actions">
+        ${state.isNew ? "" : `<button class="danger" data-action="delete">Löschen</button>`}
+        <button data-action="discard" ${state.dirty ? "" : "disabled"}>Verwerfen</button>
+        <button class="primary" data-action="save" ${state.dirty && !state.busy ? "" : "disabled"}>Speichern</button>
+      </div></header>
+    ${mounted}${pcbHint}
+    <form class="fields" onsubmit="return false">${def.fields.map((f) => `<div class="field ${f.type}">${renderField(f, d)}</div>`).join("")}</form>
+    <h3>Fotos</h3>
+    <div class="photos">${photos.map((p) => `<figure class="${p.id === d.mainPhotoId ? "main" : ""}">
+        <img data-photo="${esc(p.id)}" alt="${esc(p.name)}" />
+        <figcaption>
+          ${p.id === d.mainPhotoId ? "<span>Hauptfoto</span>" : `<button data-action="main-photo" data-photo-id="${esc(p.id)}">Als Hauptfoto</button>`}
+          <button data-action="remove-photo" data-photo-id="${esc(p.id)}">Entfernen</button>
+        </figcaption></figure>`).join("")}
+    </div>
+    <button data-action="add-photo">Fotos hinzufügen …</button>`;
+}
+
+async function hydratePhotos() {
+  for (const img of app.querySelectorAll<HTMLImageElement>("img[data-photo]")) {
+    const photo = state.manifest!.photos.find((p) => p.id === img.dataset.photo);
+    if (photo) img.src = await photoURL(photo);
+  }
+}
+
+// ---------- events ----------
+
+function openItem(item: Item | null, isNew = false) {
+  state.draft = item ? structuredClone(item) : null;
+  state.isNew = isNew;
+  state.dirty = isNew;
+  state.rawPrice = item?.purchasePrice !== undefined && item ? String(item.purchasePrice).replace(".", ",") : "";
+  state.rawDate = item?.purchaseDate ? new Date(item.purchaseDate).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+  render();
+  if (isNew) document.getElementById("f-name")?.focus();
+}
+
+function readInput(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
+  const d = state.draft!;
+  if (el.dataset.inst !== undefined) {
+    const inst = d.installations[Number(el.dataset.inst)];
+    inst[el.dataset.part!] = el.dataset.part === "quantity" ? Math.max(0, Math.trunc(Number(el.value) || 0)) : el.value;
+  } else {
+    const key = el.dataset.key!;
+    const field = KINDS[state.kind].fields.find((f) => f.key === key)!;
+    switch (el.dataset.type) {
+      case "int": setOrDelete(d, key, el.value === "" ? undefined : Number(el.value)); break;
+      case "price": state.rawPrice = el.value; break;
+      case "date": {
+        state.rawDate = el.value;
+        break;
+      }
+      case "bool": d[key] = (el as HTMLInputElement).checked; break;
+      case "lines": d[key] = [...new Set(el.value.split("\n").map((s) => s.trim()).filter(Boolean))]; break;
+      case "checks": {
+        const checked = [...app.querySelectorAll<HTMLInputElement>(`input[data-key="${key}"]:checked`)].map((c) => c.value);
+        d[key] = field.type === "checks" ? field.options.filter((o) => checked.includes(o)) : checked;
+        break;
+      }
+      case "select":
+        if (field.type === "select" && field.omit === el.value) delete d[key];
+        else d[key] = el.value;
+        break;
+      case "boardRef":
+      case "keycapRef": setOrDelete(d, key, el.value); break;
+      default: d[key] = el.value;
+    }
+  }
+  if (!state.dirty) {
+    state.dirty = true;
+    // Update header buttons without re-rendering the form (keeps focus and cursor).
+    for (const b of app.querySelectorAll<HTMLButtonElement>('[data-action="save"], [data-action="discard"]')) b.disabled = false;
+    const h = app.querySelector(".editor h2");
+    if (h) h.textContent += " •";
+  }
+}
+
+app.addEventListener("input", (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.id === "search") {
+    state.search = el.value;
+    document.getElementById("items")!.innerHTML = state.view === "table" ? renderTable() : renderGallery();
+    hydratePhotos();
+  } else if (state.draft && (el.dataset.key || el.dataset.inst !== undefined) && el.type !== "checkbox" && el.tagName !== "SELECT") {
+    readInput(el);
+  }
+});
+
+app.addEventListener("change", (e) => {
+  const el = e.target as HTMLInputElement;
+  if (state.draft && (el.dataset.key || el.dataset.inst !== undefined) && (el.type === "checkbox" || el.tagName === "SELECT")) {
+    readInput(el);
+    if (el.dataset.inst !== undefined) render();
+  }
+});
+
+app.addEventListener("click", async (e) => {
+  const target = e.target as HTMLElement;
+  const button = target.closest("button");
+  const row = target.closest<HTMLElement>("[data-id]");
+  if (state.busy) return;
+
+  if (button?.dataset.kind) {
+    if (button.dataset.kind === state.kind || !(await confirmDiscard())) return;
+    state.kind = button.dataset.kind as Kind;
+    state.search = "";
+    return openItem(null);
+  }
+  if (button?.dataset.view) {
+    state.view = button.dataset.view as "table" | "gallery";
+    return render();
+  }
+  if (row && !button) {
+    if (row.dataset.id === state.draft?.id || !(await confirmDiscard())) return;
+    return openItem(items().find((i) => i.id === row.dataset.id) ?? null);
+  }
+  switch (button?.dataset.action) {
+    case "reload": return load();
+    case "new": if (await confirmDiscard()) openItem(newItem(state.kind), true); return;
+    case "save": return saveDraft();
+    case "discard": return openItem(state.isNew ? null : items().find((i) => i.id === state.draft?.id) ?? null);
+    case "delete": return deleteDraft();
+    case "add-photo": return addPhotos();
+    case "remove-photo": return removePhoto(button.dataset.photoId!);
+    case "main-photo": return setMainPhoto(button.dataset.photoId!);
+    case "export": return exportBackup();
+    case "import": return importBackup();
+    case "inst-add":
+      (state.draft!.installations ??= []).push({ boardId: "", quantity: 0 });
+      state.dirty = true;
+      return render();
+    case "inst-remove":
+      state.draft!.installations.splice(Number(button.dataset.index), 1);
+      state.dirty = true;
+      return render();
+  }
+});
+
+getCurrentWindow().onCloseRequested(async (event) => {
+  if (!state.dirty) return;
+  event.preventDefault();
+  if (await confirmDiscard()) await getCurrentWindow().destroy();
+});
+
+load();

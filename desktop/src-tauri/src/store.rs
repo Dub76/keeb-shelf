@@ -1,0 +1,411 @@
+//! Storage in the schema-6 backup format shared with the macOS app.
+//!
+//! Layout below the app data directory:
+//!   Current/manifest.json, Current/photos/<id>.<ext>
+//!   Backups/before-import-<millis>/   (previous Current, kept on import)
+
+use serde_json::{json, Value};
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+// Same limits as the macOS V1BackupReader / BackupExportService.
+const MAX_ARCHIVE_BYTES: u64 = 500 * 1024 * 1024;
+const MAX_MANIFEST_BYTES: u64 = 10 * 1024 * 1024;
+const MAX_PHOTO_BYTES: u64 = 30 * 1024 * 1024;
+const MAX_PHOTO_TOTAL_BYTES: u64 = 500 * 1024 * 1024;
+const MAX_PHOTOS: usize = 50_000;
+const MAX_ITEMS_PER_KIND: usize = 10_000;
+pub const KINDS: [&str; 5] = ["boards", "keycapSets", "artisanSets", "switchSets", "pcbs"];
+
+pub fn now_ms() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+pub fn current_dir(root: &Path) -> PathBuf {
+    root.join("Current")
+}
+
+fn manifest_path(root: &Path) -> PathBuf {
+    current_dir(root).join("manifest.json")
+}
+
+pub fn photos_dir(root: &Path) -> PathBuf {
+    current_dir(root).join("photos")
+}
+
+pub fn empty_manifest() -> Value {
+    let now = now_ms();
+    json!({
+        "schemaVersion": 6,
+        "format": "keyboard-manager-zip",
+        "meta": { "version": env!("CARGO_PKG_VERSION"), "createdAt": now, "updatedAt": now, "language": "de",
+                  "note": "ZIP-Backup mit Manifest und Bilddateien." },
+        "lists": {},
+        "gallery": { "showFields": { "manufacturer": true, "format": true, "switches": true, "keycaps": false } },
+        "boards": [], "keycapSets": [], "artisanSets": [], "switchSets": [], "photos": []
+    })
+}
+
+fn is_valid_id(s: &str) -> bool {
+    !s.is_empty() && s.len() <= 128 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+/// Detects the image type from its bytes. Returns (mime, extension).
+pub fn sniff_image(data: &[u8]) -> Option<(&'static str, &'static str)> {
+    if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some(("image/jpeg", "jpg"))
+    } else if data.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        Some(("image/png", "png"))
+    } else if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
+        Some(("image/gif", "gif"))
+    } else if data.len() >= 12 && &data[0..4] == b"RIFF" && &data[8..12] == b"WEBP" {
+        Some(("image/webp", "webp"))
+    } else if data.len() >= 12 && &data[4..8] == b"ftyp" && matches!(&data[8..12], b"heic" | b"heix" | b"mif1" | b"msf1") {
+        Some(("image/heic", "heic"))
+    } else {
+        None
+    }
+}
+
+fn ext_for_mime(mime: &str) -> Option<&'static str> {
+    match mime {
+        "image/jpeg" => Some("jpg"),
+        "image/png" => Some("png"),
+        "image/gif" => Some("gif"),
+        "image/webp" => Some("webp"),
+        "image/heic" => Some("heic"),
+        _ => None,
+    }
+}
+
+/// Checks the structure both apps rely on. Unknown fields are left alone.
+pub fn validate_manifest(m: &Value) -> Result<(), String> {
+    let obj = m.as_object().ok_or("Manifest ist kein JSON-Objekt.")?;
+    if obj.get("schemaVersion").and_then(Value::as_i64) != Some(6) {
+        return Err("Nur Backups mit Schema 6 werden unterstützt.".into());
+    }
+    if let Some(f) = obj.get("format") {
+        if f.as_str() != Some("keyboard-manager-zip") {
+            return Err("Unbekanntes Backup-Format.".into());
+        }
+    }
+    for kind in KINDS {
+        match obj.get(kind) {
+            None => {}
+            Some(Value::Array(items)) => {
+                if items.len() > MAX_ITEMS_PER_KIND {
+                    return Err(format!("Zu viele Einträge in „{kind}“."));
+                }
+                for item in items {
+                    let id = item.get("id").and_then(Value::as_str).unwrap_or("");
+                    if !is_valid_id(id) {
+                        return Err(format!("Ungültige ID „{id}“ in „{kind}“."));
+                    }
+                }
+            }
+            Some(_) => return Err(format!("„{kind}“ ist keine Liste.")),
+        }
+    }
+    let photos = obj.get("photos").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
+    if photos.len() > MAX_PHOTOS {
+        return Err("Zu viele Fotos.".into());
+    }
+    for p in photos {
+        photo_file_name(p)?;
+    }
+    Ok(())
+}
+
+/// The managed file name of a photo record, `<id>.<ext>`; rejects anything else.
+fn photo_file_name(p: &Value) -> Result<String, String> {
+    let id = p.get("id").and_then(Value::as_str).unwrap_or("");
+    let mime = p.get("type").and_then(Value::as_str).unwrap_or("");
+    let ext = ext_for_mime(mime).ok_or_else(|| format!("Foto „{id}“ hat den unbekannten Typ „{mime}“."))?;
+    if !is_valid_id(id) {
+        return Err(format!("Ungültige Foto-ID „{id}“."));
+    }
+    let name = format!("{id}.{ext}");
+    if p.get("file").and_then(Value::as_str) != Some(&format!("photos/{name}")) {
+        return Err(format!("Foto „{id}“ hat keine passende Datei (eingebettete V1-Fotos werden nicht unterstützt)."));
+    }
+    Ok(name)
+}
+
+fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
+    let tmp = path.with_extension("tmp");
+    {
+        let mut f = File::create(&tmp).map_err(|e| e.to_string())?;
+        f.write_all(data).map_err(|e| e.to_string())?;
+        f.sync_all().map_err(|e| e.to_string())?;
+    }
+    fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+pub fn load(root: &Path) -> Result<Value, String> {
+    let path = manifest_path(root);
+    if !path.exists() {
+        return Ok(empty_manifest());
+    }
+    let data = fs::read(&path).map_err(|e| format!("Bestand konnte nicht gelesen werden: {e}"))?;
+    let m: Value = serde_json::from_slice(&data).map_err(|e| format!("Bestand ist beschädigt: {e}"))?;
+    validate_manifest(&m)?;
+    Ok(m)
+}
+
+pub fn save(root: &Path, mut m: Value) -> Result<(), String> {
+    validate_manifest(&m)?;
+    if let Some(meta) = m.get_mut("meta").and_then(Value::as_object_mut) {
+        meta.insert("updatedAt".into(), json!(now_ms()));
+    }
+    fs::create_dir_all(photos_dir(root)).map_err(|e| e.to_string())?;
+    let data = serde_json::to_vec_pretty(&m).map_err(|e| e.to_string())?;
+    write_atomic(&manifest_path(root), &data)
+}
+
+/// Copies an image into the photo store and returns its photo record.
+/// The caller adds the record to the manifest and saves.
+pub fn add_photo(root: &Path, src: &Path, owner_type: &str, owner_id: &str) -> Result<Value, String> {
+    if !matches!(owner_type, "board" | "keycapSet" | "artisanSet" | "switchSet" | "pcb") || !is_valid_id(owner_id) {
+        return Err("Ungültiger Eintrag für das Foto.".into());
+    }
+    let size = fs::metadata(src).map_err(|e| e.to_string())?.len();
+    if size > MAX_PHOTO_BYTES {
+        return Err("Das Foto überschreitet 30 MiB.".into());
+    }
+    let data = fs::read(src).map_err(|e| e.to_string())?;
+    let (mime, ext) = sniff_image(&data).ok_or("Kein unterstütztes Bild (JPEG, PNG, WebP, GIF).")?;
+    if mime == "image/heic" {
+        // Windows/Linux webviews cannot display HEIC.
+        return Err("HEIC-Fotos bitte vorher in JPEG umwandeln.".into());
+    }
+    let id = uuid::Uuid::new_v4().to_string();
+    fs::create_dir_all(photos_dir(root)).map_err(|e| e.to_string())?;
+    write_atomic(&photos_dir(root).join(format!("{id}.{ext}")), &data)?;
+    let name = src.file_name().and_then(|n| n.to_str()).unwrap_or("Foto").to_string();
+    let mut rec = json!({
+        "id": id, "ownerType": owner_type, "ownerId": owner_id, "name": name,
+        "type": mime, "addedAt": now_ms(), "file": format!("photos/{id}.{ext}")
+    });
+    if owner_type == "board" {
+        rec["boardId"] = json!(owner_id);
+    }
+    Ok(rec)
+}
+
+pub fn remove_photo_file(root: &Path, record: &Value) -> Result<(), String> {
+    let name = photo_file_name(record)?;
+    match fs::remove_file(photos_dir(root).join(name)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
+}
+
+pub fn export_zip(root: &Path, dest: &Path) -> Result<(), String> {
+    let m = load(root)?;
+    let mut manifest = m.clone();
+    if let Some(meta) = manifest.get_mut("meta").and_then(Value::as_object_mut) {
+        meta.insert("exportedAt".into(), json!(now_ms()));
+    }
+    let tmp = dest.with_extension("zip.partial");
+    let result = (|| {
+        let file = File::create(&tmp).map_err(|e| e.to_string())?;
+        let mut zip = zip::ZipWriter::new(file);
+        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        zip.start_file("manifest.json", opts).map_err(|e| e.to_string())?;
+        zip.write_all(&serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        for p in m.get("photos").and_then(Value::as_array).into_iter().flatten() {
+            let name = photo_file_name(p)?;
+            let data = fs::read(photos_dir(root).join(&name)).map_err(|_| format!("Fotodatei „{name}“ fehlt."))?;
+            zip.start_file(format!("photos/{name}"), stored).map_err(|e| e.to_string())?;
+            zip.write_all(&data).map_err(|e| e.to_string())?;
+        }
+        zip.finish().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())
+    })();
+    if let Err(e) = result {
+        let _ = fs::remove_file(&tmp);
+        return Err(e);
+    }
+    fs::rename(&tmp, dest).map_err(|e| e.to_string())
+}
+
+fn read_limited(entry: &mut impl Read, limit: u64) -> Result<Vec<u8>, String> {
+    let mut data = Vec::new();
+    // Reading to the end makes the zip crate verify the CRC.
+    entry.take(limit + 1).read_to_end(&mut data).map_err(|e| format!("ZIP-Eintrag beschädigt: {e}"))?;
+    if data.len() as u64 > limit {
+        return Err("ZIP-Eintrag ist zu groß.".into());
+    }
+    Ok(data)
+}
+
+/// Validates a backup completely, then replaces Current with it.
+/// The previous Current is moved to Backups/before-import-<millis>.
+pub fn import_zip(root: &Path, src: &Path) -> Result<Value, String> {
+    let size = fs::metadata(src).map_err(|e| e.to_string())?.len();
+    if size == 0 || size > MAX_ARCHIVE_BYTES {
+        return Err("Die Datei ist leer oder größer als 500 MiB.".into());
+    }
+    let mut archive = zip::ZipArchive::new(File::open(src).map_err(|e| e.to_string())?)
+        .map_err(|e| format!("Keine gültige ZIP-Datei: {e}"))?;
+    if archive.len() > MAX_PHOTOS + 1 {
+        return Err("Das Backup enthält zu viele Dateien.".into());
+    }
+
+    let manifest_data = {
+        let mut entry = archive.by_name("manifest.json").map_err(|_| "manifest.json fehlt im Backup.")?;
+        if entry.size() > MAX_MANIFEST_BYTES {
+            return Err("manifest.json ist größer als 10 MiB.".into());
+        }
+        read_limited(&mut entry, MAX_MANIFEST_BYTES)?
+    };
+    let manifest: Value = serde_json::from_slice(&manifest_data).map_err(|e| format!("manifest.json ist ungültig: {e}"))?;
+    validate_manifest(&manifest)?;
+
+    let staging = root.join(format!("import-staging-{}", now_ms()));
+    let result = (|| {
+        fs::create_dir_all(staging.join("photos")).map_err(|e| e.to_string())?;
+        let mut total = 0u64;
+        for p in manifest.get("photos").and_then(Value::as_array).into_iter().flatten() {
+            let name = photo_file_name(p)?;
+            let mut entry = archive.by_name(&format!("photos/{name}")).map_err(|_| format!("Fotodatei „{name}“ fehlt im Backup."))?;
+            let data = read_limited(&mut entry, MAX_PHOTO_BYTES)?;
+            total += data.len() as u64;
+            if total > MAX_PHOTO_TOTAL_BYTES {
+                return Err("Die Fotos überschreiten zusammen 500 MiB.".into());
+            }
+            let declared = p.get("type").and_then(Value::as_str).unwrap_or("");
+            if sniff_image(&data).map(|(mime, _)| mime) != Some(declared) {
+                return Err(format!("„{name}“ ist kein Bild vom angegebenen Typ."));
+            }
+            fs::write(staging.join("photos").join(&name), &data).map_err(|e| e.to_string())?;
+        }
+        write_atomic(&staging.join("manifest.json"), &manifest_data)?;
+
+        let current = current_dir(root);
+        if current.exists() {
+            let backups = root.join("Backups");
+            fs::create_dir_all(&backups).map_err(|e| e.to_string())?;
+            fs::rename(&current, backups.join(format!("before-import-{}", now_ms()))).map_err(|e| e.to_string())?;
+        }
+        fs::rename(&staging, &current).map_err(|e| e.to_string())
+    })();
+    if let Err(e) = result {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(e);
+    }
+    Ok(manifest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+
+    fn sample(root: &Path) -> Value {
+        let mut m = empty_manifest();
+        m["boards"] = json!([{ "id": "b1", "name": "Board", "unknownFutureField": { "keep": true } }]);
+        save(root, m).unwrap();
+        let src = root.join("in.png");
+        fs::write(&src, PNG).unwrap();
+        let rec = add_photo(root, &src, "board", "b1").unwrap();
+        let mut m = load(root).unwrap();
+        m["photos"].as_array_mut().unwrap().push(rec);
+        save(root, m).unwrap();
+        load(root).unwrap()
+    }
+
+    #[test]
+    fn roundtrip_keeps_unknown_fields_and_photos() {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let original = sample(a.path());
+        let zip = a.path().join("backup.zip");
+        export_zip(a.path(), &zip).unwrap();
+        let imported = import_zip(b.path(), &zip).unwrap();
+        assert_eq!(imported["boards"], original["boards"]);
+        assert_eq!(imported["photos"], original["photos"]);
+        let name = photo_file_name(&imported["photos"][0]).unwrap();
+        assert_eq!(fs::read(photos_dir(b.path()).join(name)).unwrap(), PNG);
+    }
+
+    #[test]
+    fn import_moves_previous_data_to_backups() {
+        let a = tempfile::tempdir().unwrap();
+        sample(a.path());
+        let zip = a.path().join("backup.zip");
+        export_zip(a.path(), &zip).unwrap();
+        import_zip(a.path(), &zip).unwrap();
+        let backups: Vec<_> = fs::read_dir(a.path().join("Backups")).unwrap().collect();
+        assert_eq!(backups.len(), 1);
+    }
+
+    fn zip_with(entries: &[(&str, &[u8])]) -> tempfile::NamedTempFile {
+        let f = tempfile::NamedTempFile::new().unwrap();
+        let mut zip = zip::ZipWriter::new(f.reopen().unwrap());
+        for (name, data) in entries {
+            zip.start_file(*name, zip::write::SimpleFileOptions::default()).unwrap();
+            zip.write_all(data).unwrap();
+        }
+        zip.finish().unwrap();
+        f
+    }
+
+    #[test]
+    fn rejects_wrong_schema_and_traversal() {
+        let root = tempfile::tempdir().unwrap();
+        let bad_schema = zip_with(&[("manifest.json", br#"{"schemaVersion":5}"#)]);
+        assert!(import_zip(root.path(), bad_schema.path()).is_err());
+
+        let traversal = br#"{"schemaVersion":6,"photos":[{"id":"../x","type":"image/png","file":"photos/../x.png"}]}"#;
+        let z = zip_with(&[("manifest.json", traversal), ("photos/../x.png", PNG)]);
+        assert!(import_zip(root.path(), z.path()).is_err());
+
+        let fake = br#"{"schemaVersion":6,"photos":[{"id":"p1","type":"image/png","file":"photos/p1.png"}]}"#;
+        let z = zip_with(&[("manifest.json", fake), ("photos/p1.png", b"not an image")]);
+        assert!(import_zip(root.path(), z.path()).is_err());
+
+        assert!(!current_dir(root.path()).exists(), "failed imports must not touch Current");
+    }
+
+    #[test]
+    fn rejects_non_image_photo() {
+        let root = tempfile::tempdir().unwrap();
+        let src = root.path().join("x.txt");
+        fs::write(&src, b"hello").unwrap();
+        assert!(add_photo(root.path(), &src, "board", "b1").is_err());
+    }
+
+    /// Run with KM_REAL_BACKUP=<zip from the macOS app> cargo test -- --ignored
+    #[test]
+    #[ignore]
+    fn real_macos_backup_roundtrips() {
+        let src = std::path::PathBuf::from(std::env::var("KM_REAL_BACKUP").unwrap());
+        let a = tempfile::tempdir().unwrap();
+        let original: Value = {
+            let mut z = zip::ZipArchive::new(File::open(&src).unwrap()).unwrap();
+            let mut e = z.by_name("manifest.json").unwrap();
+            serde_json::from_slice(&read_limited(&mut e, MAX_MANIFEST_BYTES).unwrap()).unwrap()
+        };
+        import_zip(a.path(), &src).unwrap();
+        let out = a.path().join("out.zip");
+        export_zip(a.path(), &out).unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let mut again = import_zip(b.path(), &out).unwrap();
+        again["meta"].as_object_mut().unwrap().remove("exportedAt");
+        let mut expected = original.clone();
+        expected["meta"].as_object_mut().unwrap().remove("exportedAt");
+        assert_eq!(again, expected);
+        let mut z1 = zip::ZipArchive::new(File::open(&src).unwrap()).unwrap();
+        let mut z2 = zip::ZipArchive::new(File::open(&out).unwrap()).unwrap();
+        for p in original["photos"].as_array().unwrap() {
+            let name = format!("photos/{}", photo_file_name(p).unwrap());
+            let d1 = read_limited(&mut z1.by_name(&name).unwrap(), MAX_PHOTO_BYTES).unwrap();
+            let d2 = read_limited(&mut z2.by_name(&name).unwrap(), MAX_PHOTO_BYTES).unwrap();
+            assert_eq!(d1, d2, "{name}");
+        }
+    }
+}
