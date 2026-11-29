@@ -479,12 +479,13 @@ struct V1BackupReader: Sendable {
         photoIDs: Set<String>,
         issues: inout [MigrationIssue]
     ) {
-        let allOwners: [(PhotoOwnerType, String, [String], String?)] =
-            boards.map { (.board, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
-            keycapSets.map { (.keycapSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
-            artisanSets.map { (.artisanSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
-            switchSets.map { (.switchSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) } +
-            pcbs.map { (.pcb, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
+        // Appended one kind at a time: one long `+` chain is too slow to type-check for Xcode 16.
+        var allOwners: [(PhotoOwnerType, String, [String], String?)] = []
+        allOwners += boards.map { (.board, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
+        allOwners += keycapSets.map { (.keycapSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
+        allOwners += artisanSets.map { (.artisanSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
+        allOwners += switchSets.map { (.switchSet, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
+        allOwners += pcbs.map { (.pcb, trimmed($0.id), $0.photoIds ?? [], $0.mainPhotoId) }
 
         let missingPhotoReferences = allOwners.reduce(0) { partial, owner in
             partial + owner.2.filter { !photoIDs.contains($0) }.count
