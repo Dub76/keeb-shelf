@@ -16,6 +16,7 @@ struct InventoryItemSummary: Identifiable, Hashable, Sendable {
     var color = ""
     var weightMaterial = ""
     var priceText = ""
+    var priceValue: Decimal = 0
     var profile: String
     var status: String
     var switchType: String
@@ -217,6 +218,7 @@ enum InventoryQuery {
                     color: board.color,
                     weightMaterial: board.weightMaterial,
                     priceText: board.purchasePrice.map { BoardValueFormat.displayPrice($0) } ?? "",
+                    priceValue: board.purchasePrice ?? 0,
                     profile: "",
                     status: board.status.title,
                     switchType: "",

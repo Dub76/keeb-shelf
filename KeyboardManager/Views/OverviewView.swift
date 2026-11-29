@@ -8,6 +8,8 @@ struct OverviewView: View {
     @State private var isReportExportPresented = false
     @State private var isBulkEditPresented = false
     @State private var csvImport: CSVImportRequest?
+    /// Set by clicking a column header; empty means the "Sortierung" picker decides.
+    @State private var columnSortOrder: [KeyPathComparator<InventoryItemSummary>] = []
 
     private let columns = [
         GridItem(.adaptive(minimum: 150, maximum: 230), spacing: 12)
@@ -27,6 +29,7 @@ struct OverviewView: View {
                 .pickerStyle(.segmented)
                 .onChange(of: store.selectedKind) {
                     store.selectedItemID = currentSelection
+                    columnSortOrder = []
                     normalizeSort()
                 }
 
@@ -132,26 +135,28 @@ struct OverviewView: View {
         switch store.selectedKind {
         case .board:
             configuredTable(
-                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding) {
+                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding, sortOrder: $columnSortOrder) {
                     photoColumn
-                    TableColumn("Keyboard") { row in
+                    TableColumn("Keyboard", value: \.name) { row in
                         nameCell(row, detail: row.secondaryDetail)
                     }
                     .width(min: 130, ideal: 180)
                     TableColumn("Hersteller", value: \.manufacturer)
                         .width(min: 90, ideal: 130)
                     Group {
-                        TableColumn("Format", value: \InventoryItemSummary.format)
+                        TableColumn("Format", value: \InventoryItemSummary.format, comparator: .localizedStandard)
                             .width(min: 65, ideal: 80)
-                        TableColumn("Farbe", value: \InventoryItemSummary.color)
+                        TableColumn("Farbe", value: \InventoryItemSummary.color, comparator: .localizedStandard)
                             .width(min: 60, ideal: 90)
-                        TableColumn("Gewicht-Material", value: \InventoryItemSummary.weightMaterial)
+                        TableColumn("Gewicht-Material", value: \InventoryItemSummary.weightMaterial, comparator: .localizedStandard)
                             .width(min: 110, ideal: 120)
-                        TableColumn("Status", value: \InventoryItemSummary.status)
+                        TableColumn("Status", value: \InventoryItemSummary.status, comparator: .localizedStandard)
                             .width(min: 70, ideal: 85)
-                        TableColumn("Preis", value: \InventoryItemSummary.priceText)
-                            .width(min: 60, ideal: 80)
                     }
+                    TableColumn("Preis", value: \.priceValue) { row in
+                        Text(row.priceText)
+                    }
+                    .width(min: 60, ideal: 80)
                     TableColumn("Switches") { row in
                         summaryCell(row.switchesSummary)
                     }
@@ -167,9 +172,9 @@ struct OverviewView: View {
             )
         case .keycapSet:
             configuredTable(
-                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding) {
+                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding, sortOrder: $columnSortOrder) {
                     photoColumn
-                    TableColumn("Set") { row in
+                    TableColumn("Set", value: \.name) { row in
                         nameCell(row, detail: row.secondaryDetail)
                     }
                     .width(min: 130, ideal: 190)
@@ -192,9 +197,9 @@ struct OverviewView: View {
             )
         case .artisanSet:
             configuredTable(
-                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding) {
+                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding, sortOrder: $columnSortOrder) {
                     photoColumn
-                    TableColumn("Artisan") { row in
+                    TableColumn("Artisan", value: \.name) { row in
                         nameCell(row, detail: row.secondaryDetail)
                     }
                     .width(min: 130, ideal: 190)
@@ -217,9 +222,9 @@ struct OverviewView: View {
             )
         case .switchSet:
             configuredTable(
-                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding) {
+                Table(of: InventoryItemSummary.self, selection: multiSelectionBinding, sortOrder: $columnSortOrder) {
                     photoColumn
-                    TableColumn("Name / Bezeichnung") { row in
+                    TableColumn("Name / Bezeichnung", value: \.name) { row in
                         nameCell(row, detail: row.secondaryDetail)
                     }
                     .width(min: 150, ideal: 220)
@@ -543,12 +548,13 @@ struct OverviewView: View {
     }
 
     private var filteredItems: [InventoryItemSummary] {
-        InventoryQuery.results(
+        let results = InventoryQuery.results(
             in: store.snapshot,
             kind: store.selectedKind,
             filters: currentFilters,
             sort: currentSort
         )
+        return columnSortOrder.isEmpty ? results : results.sorted(using: columnSortOrder)
     }
 
     private func normalizeSort() {
@@ -575,7 +581,10 @@ struct OverviewView: View {
     private var sortBinding: Binding<InventorySort> {
         Binding(
             get: { currentSort },
-            set: { store.overviewSortsByKind[store.selectedKind] = $0 }
+            set: {
+                columnSortOrder = []
+                store.overviewSortsByKind[store.selectedKind] = $0
+            }
         )
     }
 
