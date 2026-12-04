@@ -9,6 +9,14 @@
     "dialog:allow-save",
     "dialog:allow-ask",
     "dialog:allow-message",
-    "core:window:allow-destroy"
+    "core:window:allow-destroy",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://github.com/Dub76/keyboard-manager-new/releases/*"
+        }
+      ]
+    }
   ]
 }

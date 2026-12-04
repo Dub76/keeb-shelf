@@ -3,6 +3,8 @@ name: Desktop (Windows/Linux)
 on:
   push:
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    # A tag "desktop-vX.Y.Z" also publishes the installers as a GitHub release (see job "release").
+    tags: ["desktop-v*"]
   pull_request:
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
@@ -50,3 +52,29 @@ jobs:
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
+
+  # Never marked "latest": the macOS app reads /releases/latest and must keep seeing its own "vX.Y.Z".
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag must match the app version
+        run: test "desktop-v$(jq -r .version desktop/src-tauri/tauri.conf.json)" = "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t files < <(find dist -type f)
+          (cd dist && find . -type f -exec sha256sum {} + | sed 's#  \./.*/#  #') > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS.txt \
+            --title "Keyboard Manager Desktop ${GITHUB_REF_NAME#desktop-v}" \
+            --notes "Windows (MSI, Setup.exe) und Linux (AppImage, deb). Prüfsummen in SHA256SUMS.txt." \
+            --latest=false

@@ -3,6 +3,7 @@ import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getVersion } from "@tauri-apps/api/app";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
 import { statistics, type Bucket } from "./stats.ts";
 import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
@@ -10,6 +11,7 @@ import { applyBulk, BULK_FIELDS } from "./bulk.ts";
 import { buildReport, printHtml, reportFileName, statusLabel, xlsxEntries } from "./report.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
 import { dateTime, language, money, setLanguage, shortDate, t } from "./i18n.ts";
+import { checkDue, checkForUpdate, type Update } from "./update.ts";
 
 type Item = Record<string, any>;
 // One step of undo like the macOS app: deletion, bulk edit or CSV import. Any later save drops it.
@@ -37,7 +39,11 @@ const state = {
   bulk: { enabled: new Set<string>(), values: {} as Record<string, string> },
   photosDir: "",
   backup: { latest: null as number | null, dir: "", error: null as string | null },
+  version: "",
+  update: null as Update | null,
+  checking: false,
 };
+const LAST_CHECK_KEY = "keyboardManager.updates.lastCheck";
 
 const app = document.getElementById("app")!;
 
@@ -69,6 +75,7 @@ async function load() {
   try {
     state.photosDir = await invoke<string>("photos_dir");
     state.backup = await invoke("backup_status");
+    state.version ||= await getVersion();
     state.manifest = normalize(await invoke<Manifest>("load"));
     setLanguage(state.manifest.meta?.language);
     // A reload (backup import) replaces everything; held photo files went with the old data.
@@ -326,6 +333,25 @@ async function changeLanguage(value: string) {
   render();
 }
 
+// ---------- updates ----------
+
+// manual: the button; shows the result. Otherwise the daily check at start, which stays silent.
+async function checkUpdates(manual: boolean) {
+  if (state.checking || !state.version) return;
+  state.checking = true;
+  if (manual) render();
+  try {
+    state.update = await checkForUpdate(state.version);
+    localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
+    if (manual && !state.update) await message(t("Keyboard Manager {0} ist aktuell.", state.version), { title: "Keyboard Manager" });
+  } catch (e) {
+    if (manual) await message(t("Updateprüfung fehlgeschlagen: {0}", e instanceof Error ? e.message : String(e)), { title: "Keyboard Manager", kind: "error" });
+  } finally {
+    state.checking = false;
+  }
+  if (state.manifest) render();
+}
+
 // ---------- reports ----------
 
 async function exportXlsx() {
@@ -405,7 +431,10 @@ function render() {
         ${state.backup.error
           ? `<small class="error">${esc(t("Auto-Backup fehlgeschlagen: {0}", state.backup.error))}</small>`
           : `<small>${esc(t("Auto-Backup: {0}", state.backup.latest ? dateTime(state.backup.latest) : t("noch keins")))}</small>`}
-        <small>${t("{0} Fotos · Version {1}", state.manifest.photos.length, "0.1.0")}</small>
+        <small>${t("{0} Fotos · Version {1}", state.manifest.photos.length, esc(state.version))}</small>
+        ${state.update
+          ? `<button class="primary" data-action="open-release" title="${t("Öffnet die Release-Seite im Browser")}">${esc(t("Version {0} ist verfügbar …", state.update.version))}</button>`
+          : `<button data-action="check-updates" ${state.checking ? "disabled" : ""}>${state.checking ? t("Suche nach Updates …") : t("Nach Updates suchen")}</button>`}
       </div>
     </aside>
     ${state.page === "stats" ? renderStats() : `<main class="list">
@@ -771,6 +800,9 @@ app.addEventListener("click", async (e) => {
       return render();
     case "new": if (await confirmDiscard()) openItem(newItem(state.kind), true); return;
     case "save": return saveDraft();
+    case "check-updates": return checkUpdates(true);
+    case "open-release":
+      return openUrl(state.update!.url).catch((e) => message(String(e), { title: "Keyboard Manager", kind: "error" }));
     case "undo": return undoLast();
     case "bulk-apply": return applyBulkEdit();
     case "bulk-cancel": state.selection = []; return render();
@@ -812,4 +844,7 @@ getCurrentWindow().onCloseRequested(async (event) => {
   if (await confirmDiscard()) await getCurrentWindow().destroy();
 });
 
-load();
+load().then(() => {
+  const last = Number(localStorage.getItem(LAST_CHECK_KEY)) || null;
+  if (checkDue(last)) checkUpdates(false);
+});
