@@ -133,7 +133,7 @@ fn photo_file_name(p: &Value) -> Result<String, String> {
     Ok(name)
 }
 
-fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
+pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     let tmp = path.with_extension("tmp");
     {
         let mut f = File::create(&tmp).map_err(|e| e.to_string())?;

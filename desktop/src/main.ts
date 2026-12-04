@@ -4,6 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
 import { statistics, type Bucket } from "./stats.ts";
+import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
 
 type Item = Record<string, any>;
@@ -229,6 +230,47 @@ async function importBackup() {
   }
 }
 
+// ---------- CSV ----------
+
+async function exportCsvFile() {
+  const dest = await save({ defaultPath: csvFileName(state.kind), filters: [{ name: "CSV", extensions: ["csv"] }] });
+  if (!dest) return;
+  try {
+    await invoke("write_text_file", { path: dest, content: exportCsv(state.manifest!, state.kind) });
+  } catch (e) {
+    await message(`CSV-Export fehlgeschlagen: ${e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+}
+
+async function importCsvFile() {
+  if (!(await confirmDiscard())) return;
+  const src = await open({ multiple: false, filters: [{ name: "CSV", extensions: ["csv", "txt"] }] });
+  if (!src || Array.isArray(src)) return;
+  const label = KINDS[state.kind].label;
+  try {
+    const p = previewCsv(await invoke<string>("read_text_file", { path: src }), state.kind, state.manifest!);
+    const lines = [
+      `${p.items.length} neue ${label} werden übernommen.`,
+      p.duplicates.length ? `${p.duplicates.length} übersprungen, Name schon vorhanden: ${p.duplicates.map((d) => d.name).slice(0, 5).join(", ")}${p.duplicates.length > 5 ? " …" : ""}` : "",
+      ...p.errors.slice(0, 8).map((e) => `Zeile ${e.row}${e.name ? ` (${e.name})` : ""}: ${e.message}`),
+      p.errors.length > 8 ? `… und ${p.errors.length - 8} weitere fehlerhafte Zeilen` : "",
+      p.ignored.length ? `Nicht übernommene Spalten: ${p.ignored.join(", ")}` : "",
+    ].filter(Boolean).join("\n");
+    if (!p.items.length) return message(lines, { title: "CSV-Import", kind: "warning" });
+    if (!(await ask(lines, { title: "CSV-Import", okLabel: "Übernehmen", cancelLabel: "Abbrechen" }))) return;
+    const next: Manifest = structuredClone(state.manifest!);
+    (next[state.kind] ??= []).push(...p.items);
+    if (await persist(next)) {
+      state.page = "inventory";
+      state.draft = null;
+      state.dirty = false;
+    }
+    render();
+  } catch (e) {
+    await message(`CSV-Import abgebrochen, nichts geändert: ${e instanceof Error ? e.message : e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+}
+
 // ---------- rendering ----------
 
 function setOrDelete(obj: Item, key: string, value: unknown) {
@@ -282,6 +324,8 @@ function render() {
           <button data-view="table" class="${state.view === "table" ? "active" : ""}">Tabelle</button>
           <button data-view="gallery" class="${state.view === "gallery" ? "active" : ""}">Galerie</button>
         </div>
+        <button data-action="csv-export" title="Liste als CSV-Datei speichern">Export</button>
+        <button data-action="csv-import" title="Einträge aus einer CSV-Datei übernehmen">Import</button>
         <button class="primary" data-action="new">+ ${KINDS[state.kind].singular}</button>
       </header>
       <div id="items">${state.view === "table" ? renderTable() : renderGallery()}</div>
@@ -551,6 +595,8 @@ app.addEventListener("click", async (e) => {
     case "remove-photo": return removePhoto(button.dataset.photoId!);
     case "main-photo": return setMainPhoto(button.dataset.photoId!);
     case "export": return exportBackup();
+    case "csv-export": return exportCsvFile();
+    case "csv-import": return importCsvFile();
     case "import": return importBackup();
     case "inst-add":
       (state.draft!.installations ??= []).push({ boardId: "", quantity: 0 });

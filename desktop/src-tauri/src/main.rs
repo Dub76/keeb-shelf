@@ -54,6 +54,22 @@ fn backup_status(data: State<Data>, error: State<BackupError>) -> Result<Value, 
     })
 }
 
+/// CSV files chosen in a file dialog. 10 MiB is far above any real collection.
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if size > 10 * 1024 * 1024 {
+        return Err("Die Datei ist größer als 10 MiB.".into());
+    }
+    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    String::from_utf8(bytes).map_err(|_| "Die Datei ist kein UTF-8-Text. In Excel bitte als „CSV UTF-8“ speichern.".into())
+}
+
+#[tauri::command]
+fn write_text_file(path: String, content: String) -> Result<(), String> {
+    store::write_atomic(Path::new(&path), content.as_bytes())
+}
+
 #[tauri::command]
 fn export_zip(data: State<Data>, dest: String) -> Result<(), String> {
     with_root(&data, |r| store::export_zip(r, Path::new(&dest)))
@@ -76,7 +92,7 @@ fn main() {
             app.manage(Data(Mutex::new(root)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, backup_status, export_zip, import_zip])
+        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, backup_status, read_text_file, write_text_file, export_zip, import_zip])
         .run(tauri::generate_context!())
         .expect("error while running Keyboard Manager");
 }
