@@ -1018,8 +1018,9 @@ document.addEventListener("paste", (e) => {
   addPhotosTo(state.draft.id, files.map(fromFile));
 });
 
-// Image files copied in the Windows Explorer reach the paste event without image data, so after
-// Ctrl+V outside text fields the app asks Rust for the copied file paths (empty on other systems).
+// Image files copied in the Windows Explorer or a Linux file manager reach the paste event without
+// image data, and on Linux a copied image does not either. So after Ctrl+V outside text fields the
+// app asks Rust for the copied file paths, then (Linux) for the copied image.
 let lastImagePaste = 0;
 document.addEventListener("keydown", (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "v") return;
@@ -1029,7 +1030,10 @@ document.addEventListener("keydown", (e) => {
     if (lastImagePaste >= pressed) return;
     const paths = (await invoke<string[]>("clipboard_files").catch(() => [] as string[]))
       .filter((p) => /\.(jpe?g|png|webp|gif|heic)$/i.test(p));
-    if (paths.length && state.draft) addPhotosTo(state.draft.id, paths.map(fromPath));
+    if (!state.draft) return;
+    if (paths.length) return addPhotosTo(state.draft.id, paths.map(fromPath));
+    const png = await invoke<ArrayBuffer>("clipboard_image").catch(() => null);
+    if (png?.byteLength) addPhotosTo(state.draft.id, [fromFile(new File([png], "clipboard.png", { type: "image/png" }))]);
   }, 150);
 });
 

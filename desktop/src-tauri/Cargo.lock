@@ -2054,6 +2054,7 @@ version = "0.3.1"
 dependencies = [
  "clipboard-win",
  "crc32fast",
+ "gtk",
  "serde_json",
  "tauri",
  "tauri-build",

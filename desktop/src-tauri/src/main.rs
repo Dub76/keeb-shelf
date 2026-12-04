@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod gps;
+#[cfg(target_os = "linux")]
+mod linux_clipboard;
 mod store;
 
 use serde_json::Value;
@@ -47,14 +49,29 @@ fn add_photo_data(data: State<Data>, request: tauri::ipc::Request) -> Result<Val
     with_root(&data, |r| store::add_photo_data(r, bytes, &header("x-name"), &header("x-owner-type"), &header("x-owner-id")))
 }
 
-/// Paths of files copied in the Windows Explorer (CF_HDROP). WebView2 passes no image for them on paste.
-/// Other systems: empty; their webviews hand copied images to the paste event.
+/// Paths of files copied in the Windows Explorer (CF_HDROP) or a Linux file manager: the webview
+/// passes no image for them on paste. macOS: empty; WebKit hands copied images to the paste event.
+/// Async, so it does not run on the main thread, which the Linux clipboard needs.
 #[tauri::command]
-fn clipboard_files() -> Vec<String> {
+async fn clipboard_files(app: tauri::AppHandle) -> Vec<String> {
+    let _ = &app;
     #[cfg(windows)]
     return clipboard_win::get_clipboard(clipboard_win::formats::FileList).unwrap_or_default();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    return linux_clipboard::files(&app);
+    #[cfg(not(any(windows, target_os = "linux")))]
     Vec::new()
+}
+
+/// A copied image as PNG bytes (empty if none). Only Linux needs it: WebKitGTK's paste event
+/// carries no image data, while WebView2 and WebKit on macOS hand the image to the page.
+#[tauri::command]
+async fn clipboard_image(app: tauri::AppHandle) -> tauri::ipc::Response {
+    let _ = &app;
+    #[cfg(target_os = "linux")]
+    return tauri::ipc::Response::new(linux_clipboard::image_png(&app).unwrap_or_default());
+    #[cfg(not(target_os = "linux"))]
+    tauri::ipc::Response::new(Vec::new())
 }
 
 #[tauri::command]
@@ -155,7 +172,7 @@ fn main() {
             app.manage(Data(Mutex::new(root)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, add_photo, add_photo_data, clipboard_files, remove_photo_file, photos_dir, backup_status, set_backup_mirror, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
+        .invoke_handler(tauri::generate_handler![load, save, add_photo, add_photo_data, clipboard_files, clipboard_image, remove_photo_file, photos_dir, backup_status, set_backup_mirror, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
         .run(tauri::generate_context!())
         .expect("error while running Keyboard Manager");
 }
