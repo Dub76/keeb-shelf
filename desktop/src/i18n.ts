@@ -36,3 +36,17 @@ export function shortDate(ms: number): string {
 export function dateTime(ms: number): string {
   return new Date(ms).toLocaleString(locale(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+
+// Messages from the Rust side arrive in German; English ones are looked up in en.ts,
+// where "{0}" stands for each "{name}" placeholder of the Rust format string.
+export function translateError(message: string): string {
+  if (current !== "en") return message;
+  if (message in EN) return EN[message];
+  for (const key of Object.keys(EN)) {
+    if (!/\{\d+\}/.test(key)) continue;
+    const pattern = key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\d+)\}/g, "([\\s\\S]*?)");
+    const m = new RegExp(`^${pattern}$`).exec(message);
+    if (m) return t(key, ...m.slice(1).map(translateError));
+  }
+  return message;
+}

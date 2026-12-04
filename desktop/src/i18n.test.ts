@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { EN } from "./en.ts";
 import { KINDS, KIND_ORDER } from "./fields.ts";
-import { money, setLanguage, shortDate, t } from "./i18n.ts";
+import { money, setLanguage, shortDate, t, translateError } from "./i18n.ts";
 import { buildReport } from "./report.ts";
 import { statistics } from "./stats.ts";
 import { parseDate } from "./relations.ts";
@@ -46,4 +46,29 @@ test("switching language changes texts, numbers and dates", () => {
   }
   assert.equal(money(349.99), "349,99 €");
   assert.equal(parseDate("04/12/2026"), parseDate("04.12.2026"));
+});
+
+test("German messages from the Rust side have English entries and are translated", () => {
+  // JSON values written into the manifest ("key": "…") stay German like in the Mac app.
+  const messages = new Set<string>();
+  for (const f of ["store.rs", "main.rs"]) {
+    const code = readFileSync(new URL(`../src-tauri/src/${f}`, import.meta.url), "utf8").split("#[cfg(test)]")[0];
+    for (const m of code.matchAll(/(?<!": )"((?:[A-ZÄÖÜ„]|manifest\.json )[^"\n]*[.}])"/g)) {
+      let i = 0;
+      messages.add(m[1].replace(/\{\w+\}/g, () => `{${i++}}`));
+    }
+  }
+  assert.ok(messages.size >= 30, `only ${messages.size} messages found`);
+  assert.deepEqual([...messages].filter((k) => !(k in EN)), []);
+  try {
+    setLanguage("en");
+    assert.equal(translateError("Ungültige ID „x1“ in „boards“."), "Invalid ID “x1” in “boards”.");
+    assert.equal(translateError("manifest.json ist ungültig: expected value at line 1"), "manifest.json is invalid: expected value at line 1");
+    assert.equal(translateError("Bestand ist beschädigt: Unbekanntes Backup-Format."), "The collection is damaged: Unknown backup format.");
+    assert.equal(translateError("Zugriff verweigert (os error 13)"), "Zugriff verweigert (os error 13)");
+    setLanguage("de");
+    assert.equal(translateError("Zu viele Fotos."), "Zu viele Fotos.");
+  } finally {
+    setLanguage("de");
+  }
 });

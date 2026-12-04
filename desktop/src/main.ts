@@ -10,7 +10,11 @@ import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
 import { applyBulk, BULK_FIELDS } from "./bulk.ts";
 import { buildReport, printHtml, reportFileName, statusLabel, xlsxEntries } from "./report.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
-import { dateTime, language, money, setLanguage, shortDate, t } from "./i18n.ts";
+import { dateTime, language, money, setLanguage, shortDate, t, translateError } from "./i18n.ts";
+
+function errText(e: unknown): string {
+  return translateError(e instanceof Error ? e.message : String(e));
+}
 import { checkDue, checkForUpdate, type Update } from "./update.ts";
 
 type Item = Record<string, any>;
@@ -103,7 +107,7 @@ async function persist(next: Manifest, undo?: Omit<Undo, "previous" | "photos"> 
     for (const p of old?.photos ?? []) await invoke("remove_photo_file", { record: p }).catch(() => {});
     return true;
   } catch (e) {
-    await message(t("Speichern fehlgeschlagen: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Speichern fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
     return false;
   } finally {
     state.busy = false;
@@ -181,7 +185,7 @@ async function addPhotos() {
     try {
       next.photos.push(await invoke<Item>("add_photo", { path, ownerType: KINDS[state.kind].ownerType, ownerId: draft.id }));
     } catch (e) {
-      await message(`${path}: ${e}`, { title: t("Foto nicht übernommen"), kind: "error" });
+      await message(`${path}: ${errText(e)}`, { title: t("Foto nicht übernommen"), kind: "error" });
     }
   }
   if (await persist(next)) syncDraftPhotos();
@@ -228,7 +232,7 @@ async function exportBackup() {
     await invoke("export_zip", { dest });
     await message(t("Backup gespeichert:\n{0}", dest), { title: "Keyboard Manager" });
   } catch (e) {
-    await message(t("Backup fehlgeschlagen: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Backup fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
 }
 
@@ -253,7 +257,7 @@ async function importBackup() {
       { title: "Keyboard Manager" },
     );
   } catch (e) {
-    await message(t("Import abgebrochen, der Bestand ist unverändert: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Import abgebrochen, der Bestand ist unverändert: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
 }
 
@@ -265,7 +269,7 @@ async function exportCsvFile() {
   try {
     await invoke("write_text_file", { path: dest, content: exportCsv(state.manifest!, state.kind) });
   } catch (e) {
-    await message(t("CSV-Export fehlgeschlagen: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("CSV-Export fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
 }
 
@@ -294,7 +298,7 @@ async function importCsvFile() {
     }
     render();
   } catch (e) {
-    await message(t("CSV-Import abgebrochen, nichts geändert: {0}", e instanceof Error ? e.message : String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("CSV-Import abgebrochen, nichts geändert: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
 }
 
@@ -328,7 +332,7 @@ async function changeLanguage(value: string) {
     setLanguage(next.meta.language);
     if (state.draft) state.rawDate = state.draft.purchaseDate ? shortDate(state.draft.purchaseDate) : state.rawDate;
   } catch (e) {
-    await message(t("Speichern fehlgeschlagen: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Speichern fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
   render();
 }
@@ -345,7 +349,7 @@ async function checkUpdates(manual: boolean) {
     localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
     if (manual && !state.update) await message(t("Keyboard Manager {0} ist aktuell.", state.version), { title: "Keyboard Manager" });
   } catch (e) {
-    if (manual) await message(t("Updateprüfung fehlgeschlagen: {0}", e instanceof Error ? e.message : String(e)), { title: "Keyboard Manager", kind: "error" });
+    if (manual) await message(t("Updateprüfung fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   } finally {
     state.checking = false;
   }
@@ -362,7 +366,7 @@ async function exportXlsx() {
     await invoke("write_xlsx", { path: dest, entries: xlsxEntries(report) });
     await message(t("Bericht gespeichert:\n{0}", dest), { title: "Keyboard Manager" });
   } catch (e) {
-    await message(t("Bericht fehlgeschlagen: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Bericht fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
 }
 
@@ -377,7 +381,7 @@ async function printReport() {
     await Promise.all([...el.querySelectorAll("img")].map((img) => img.decode().catch(() => img.remove())));
     await invoke("print_report");
   } catch (e) {
-    await message(t("Drucken fehlgeschlagen: {0}", String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Drucken fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
 }
 
@@ -410,7 +414,7 @@ function filtered(): Item[] {
 
 function render() {
   if (!state.manifest) {
-    app.innerHTML = `<div class="fatal"><h1>${t("Bestand konnte nicht geladen werden")}</h1><p>${esc(state.loadError)}</p>
+    app.innerHTML = `<div class="fatal"><h1>${t("Bestand konnte nicht geladen werden")}</h1><p>${esc(translateError(state.loadError))}</p>
       <p>${t("Die Daten bleiben unverändert. Es wird nichts gespeichert, bis das Laden klappt.")}</p>
       <button data-action="reload">${t("Erneut laden")}</button></div>`;
     return;
@@ -429,7 +433,7 @@ function render() {
           <option value="de" ${language() === "de" ? "selected" : ""}>Deutsch</option>
           <option value="en" ${language() === "en" ? "selected" : ""}>English</option></select></label>
         ${state.backup.error
-          ? `<small class="error">${esc(t("Auto-Backup fehlgeschlagen: {0}", state.backup.error))}</small>`
+          ? `<small class="error">${esc(t("Auto-Backup fehlgeschlagen: {0}", translateError(state.backup.error)))}</small>`
           : `<small>${esc(t("Auto-Backup: {0}", state.backup.latest ? dateTime(state.backup.latest) : t("noch keins")))}</small>`}
         <small>${t("{0} Fotos · Version {1}", state.manifest.photos.length, esc(state.version))}</small>
         ${state.update
@@ -646,7 +650,7 @@ async function applyBulkEdit() {
     const n = state.selection.length;
     if (await persist(next, { done: t("{0} Einträge wurden gemeinsam geändert.", n), undone: t("Die Sammelbearbeitung wurde rückgängig gemacht.") })) state.selection = [];
   } catch (e) {
-    await message(t("Sammelbearbeitung abgebrochen, nichts geändert: {0}", e instanceof Error ? e.message : String(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Sammelbearbeitung abgebrochen, nichts geändert: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
   }
   render();
 }
@@ -802,7 +806,7 @@ app.addEventListener("click", async (e) => {
     case "save": return saveDraft();
     case "check-updates": return checkUpdates(true);
     case "open-release":
-      return openUrl(state.update!.url).catch((e) => message(String(e), { title: "Keyboard Manager", kind: "error" }));
+      return openUrl(state.update!.url).catch((e) => message(errText(e), { title: "Keyboard Manager", kind: "error" }));
     case "undo": return undoLast();
     case "bulk-apply": return applyBulkEdit();
     case "bulk-cancel": state.selection = []; return render();
