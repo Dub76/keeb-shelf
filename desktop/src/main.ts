@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getVersion } from "@tauri-apps/api/app";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
+import { duplicateItem, KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
 import { statistics, type Bucket } from "./stats.ts";
 import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
 import { applyBulk, BULK_FIELDS } from "./bulk.ts";
@@ -34,6 +34,8 @@ const state = {
   queries: {} as Partial<Record<Kind, Query>>,
   draft: null as Item | null,
   isNew: false,
+  // Source of an unsaved duplicate; its photos are copied when the copy is saved.
+  copyOf: null as Item | null,
   dirty: false,
   rawPrice: "",
   rawDate: "",
@@ -66,9 +68,12 @@ function itemName(kind: Kind, id: string | undefined): string {
   return items(kind).find((i) => i.id === id)?.name ?? "";
 }
 
+function photoPath(photo: Item): Promise<string> {
+  return join(state.photosDir, `${photo.id}.${photo.file?.split(".").pop()}`);
+}
+
 async function photoURL(photo: Item): Promise<string> {
-  const ext = photo.file?.split(".").pop();
-  return convertFileSrc(await join(state.photosDir, `${photo.id}.${ext}`));
+  return convertFileSrc(await photoPath(photo));
 }
 
 function photosOf(item: Item): Item[] {
@@ -145,6 +150,7 @@ async function saveDraft() {
   draft.name = draft.name.trim();
   draft.updatedAt = Date.now();
   const next: Manifest = structuredClone(state.manifest!);
+  if (state.isNew && state.copyOf) await copyPhotos(state.copyOf, draft, next);
   next[state.kind] ??= [];
   const list = next[state.kind] as Item[];
   const index = list.findIndex((i) => i.id === draft.id);
@@ -154,7 +160,36 @@ async function saveDraft() {
     state.draft = structuredClone((next[state.kind] as Item[]).find((i) => i.id === draft.id)!);
     state.isNew = false;
     state.dirty = false;
+    state.copyOf = null;
   }
+  render();
+}
+
+// Copies the photo files of the source onto the duplicate. A file that fails is reported and skipped;
+// files of a save that then fails are removed by prune_orphan_photos at the next start.
+async function copyPhotos(source: Item, draft: Item, next: Manifest) {
+  draft.photoIds = [];
+  delete draft.mainPhotoId;
+  for (const p of photosOf(source)) {
+    try {
+      const rec = await invoke<Item>("add_photo", { path: await photoPath(p), ownerType: KINDS[state.kind].ownerType, ownerId: draft.id });
+      for (const k of ["name", "width", "height"]) if (p[k] !== undefined) rec[k] = p[k];
+      next.photos.push(rec);
+      draft.photoIds.push(rec.id);
+      if (p.id === source.mainPhotoId) draft.mainPhotoId = rec.id;
+    } catch (e) {
+      await message(`${p.name ?? p.id}: ${errText(e)}`, { title: t("Foto nicht übernommen"), kind: "error" });
+    }
+  }
+  if (!draft.mainPhotoId && draft.photoIds.length) draft.mainPhotoId = draft.photoIds[0];
+}
+
+async function duplicateDraft() {
+  const source = state.draft;
+  if (!source || state.isNew || state.selection.length > 1 || !(await confirmDiscard())) return;
+  const saved = items().find((i) => i.id === source.id) ?? source;
+  openItem(duplicateItem(saved, t("{0} (Kopie)", String(saved.name ?? "").trim())), true);
+  state.copyOf = saved;
   render();
 }
 
@@ -634,7 +669,8 @@ function renderEditor(): string {
   return `
     <header><h2>${esc(d.name || t("Neu: {0}", t(def.singular)))}${state.dirty ? " •" : ""}</h2>
       <div class="actions">
-        ${state.isNew ? "" : `<button class="danger" data-action="delete">${t("Löschen")}</button>`}
+        ${state.isNew ? "" : `<button class="danger" data-action="delete">${t("Löschen")}</button>
+          <button data-action="duplicate" title="${t("Strg+D / ⌘D")}">${t("Duplizieren")}</button>`}
         <button data-action="discard" ${state.dirty ? "" : "disabled"}>${t("Verwerfen")}</button>
         <button class="primary" data-action="save" ${state.dirty && !state.busy ? "" : "disabled"}>${t("Speichern")}</button>
       </div></header>
@@ -729,6 +765,7 @@ async function hydratePhotos() {
 
 function openItem(item: Item | null, isNew = false) {
   state.selection = [];
+  state.copyOf = null;
   if (item) state.anchor = item.id;
   state.draft = item ? structuredClone(item) : null;
   state.isNew = isNew;
@@ -876,6 +913,7 @@ app.addEventListener("click", async (e) => {
     case "bulk-cancel": state.selection = []; return render();
     case "discard": return openItem(state.isNew ? null : items().find((i) => i.id === state.draft?.id) ?? null);
     case "delete": return deleteDraft();
+    case "duplicate": return duplicateDraft();
     case "add-photo": return addPhotos();
     case "remove-photo": return removePhoto(button.dataset.photoId!);
     case "main-photo": return setMainPhoto(button.dataset.photoId!);
@@ -903,6 +941,9 @@ document.addEventListener("keydown", (e) => {
     && !target.closest("input, textarea, select")) {
     e.preventDefault();
     undoLast();
+  } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "d" && state.page === "inventory" && !state.busy) {
+    e.preventDefault();
+    duplicateDraft();
   }
 });
 

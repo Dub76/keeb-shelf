@@ -165,3 +165,25 @@ export function newItem(kind: Kind): Record<string, unknown> {
   if (kind === "boards") Object.assign(base, { keycaps: "", switches: "", switchSetIds: [], switchSetQuantities: {} });
   return base;
 }
+
+// Keys a copy must not take over, like InventoryDraft.duplicated() in the macOS app: relations that exist
+// only once (keycap set on a board, mounted on, switch installations), legacy names and import metadata.
+const NOT_COPIED = [
+  "keycapSetId", "mountedBoardId", "keycaps", "switches", "switchSetIds", "switchSetQuantities", "installations",
+  "importedBoardText", "importedBoardAllocations", "importSource", "importRow", "importKey", "importWarnings",
+  "trelloCardId", "trelloListName",
+];
+
+const blank = (v: unknown) => (Array.isArray(v) ? [] : typeof v === "number" ? 0 : typeof v === "object" && v ? {} : typeof v === "boolean" ? false : "");
+
+// A new, unsaved copy with name "<name> (Kopie)". Photos are copied by the caller when the copy is saved.
+export function duplicateItem(item: Record<string, any>, copyName: string, now = Date.now()): Record<string, any> {
+  const copy = structuredClone(item);
+  Object.assign(copy, { id: crypto.randomUUID(), name: copyName, createdAt: now, updatedAt: now, photoIds: [] });
+  delete copy.mainPhotoId;
+  for (const key of NOT_COPIED) {
+    if (key === "keycapSetId" || key === "mountedBoardId") delete copy[key];
+    else if (key in copy) copy[key] = blank(copy[key]);
+  }
+  return copy;
+}
