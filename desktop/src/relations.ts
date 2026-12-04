@@ -109,7 +109,7 @@ export function parsePrice(text: string): number | undefined {
 
 // "29.11.2026" -> local noon of that day in ms (noon keeps the day stable across time zones).
 export function parseDate(text: string): number | undefined {
-  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text.trim());
+  const m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(text.trim());
   if (!m) return undefined;
   const [day, month, year] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const date = new Date(year, month - 1, day, 12);

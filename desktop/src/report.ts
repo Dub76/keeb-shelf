@@ -3,6 +3,7 @@
 
 import { KINDS, KIND_ORDER, type Kind } from "./fields.ts";
 import { availableSwitches, type Manifest } from "./relations.ts";
+import { dateTime, locale, money, t } from "./i18n.ts";
 
 type Item = Record<string, any>;
 export type Value = string | number | { date: number } | { url: string };
@@ -12,12 +13,12 @@ export interface Section { kind: Kind; title: string; columns: Column[]; rows: R
 export interface Report { createdAt: number; appVersion: string; sections: Section[] }
 
 const STATUS: Record<string, string> = { owned: "Vorhanden", ordered: "Bestellt", sold: "Verkauft", wishlist: "Wunschliste" };
-const price = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 const MAX_TEXT = 20_000;
 
 // Known status values get their German label; free text (keycaps, artisans) stays as typed.
 export function statusLabel(value: unknown): string {
-  return STATUS[String(value ?? "")] ?? String(value ?? "");
+  const label = STATUS[String(value ?? "")];
+  return label ? t(label) : String(value ?? "");
 }
 
 // "Name" or ["Name", width, pdf]; pdf columns show in the printed report.
@@ -70,7 +71,7 @@ function values(kind: Kind, i: Item, m: Manifest): Value[] {
         .map((sw) => s(sw.name)).sort().join(", ");
       return [
         s(i.name), s(i.manufacturer), s(i.format), s(i.color), s(i.weightMaterial), statusLabel(i.status ?? "owned"),
-        typeof i.purchasePrice === "number" ? price.format(i.purchasePrice) : "", date(i.purchaseDate), s(i.purchaseShop),
+        typeof i.purchasePrice === "number" ? money(i.purchasePrice) : "", date(i.purchaseDate), s(i.purchaseShop),
         s(i.layout), s(i.mounting), s(i.caseMaterial), s(i.typingAngle), num(i.weightGrams), s(i.plate), s(i.pcb),
         switches || s(i.switches), name("keycapSets", i.keycapSetId) || s(i.keycaps), s(i.stabs), s(i.stabMount),
         photos, s(i.remark), date(i.updatedAt),
@@ -89,7 +90,7 @@ function values(kind: Kind, i: Item, m: Manifest): Value[] {
       return [
         s(i.name), s(i.switchType), s(i.topHousingMaterial), s(i.bottomHousingMaterial), s(i.stemMaterial),
         s(i.springLength), s(i.springType), s(i.preTravel), s(i.totalTravel), s(i.operatingForce), s(i.bottomOutForce),
-        i.pins === "HE" ? "HE" : i.pins ? `${i.pins} PIN` : "", i.ledDiffuser ? "Ja" : "Nein", i.factoryLubed ? "Ja" : "Nein",
+        i.pins === "HE" ? "HE" : i.pins ? `${i.pins} PIN` : "", t(i.ledDiffuser ? "Ja" : "Nein"), t(i.factoryLubed ? "Ja" : "Nein"),
         Number(i.quantity) || 0, installed, availableSwitches(i),
         inst.map((x) => name("boards", x.boardId)).filter(Boolean).sort().join(", "), s(i.notes), photos, date(i.updatedAt),
       ];
@@ -106,8 +107,8 @@ function values(kind: Kind, i: Item, m: Manifest): Value[] {
 export function buildReport(m: Manifest, kinds: Kind[] = KIND_ORDER, createdAt = Date.now(), appVersion = ""): Report {
   const sections = kinds.map((kind) => ({
     kind,
-    title: KINDS[kind].label,
-    columns: COLUMNS[kind],
+    title: t(KINDS[kind].label),
+    columns: COLUMNS[kind].map((c) => ({ ...c, title: t(c.title) })),
     rows: [...((m[kind] as Item[] | undefined) ?? [])].sort(byName).map((i) => ({
       id: s(i.id),
       values: values(kind, i, m).map((v) => (typeof v === "string" && v.length > MAX_TEXT ? v.slice(0, MAX_TEXT) : v)),
@@ -126,11 +127,7 @@ export function display(v: Value): string {
   if (typeof v === "number") return String(v);
   if (typeof v === "string") return v;
   if ("url" in v) return v.url;
-  return new Date(v.date).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
-}
-
-function dateTime(ms: number): string {
-  return new Date(ms).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(v.date).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
 // ---------- XLSX ----------
@@ -170,20 +167,20 @@ function sheet(widths: number[], rows: string[], merges: string[], extra = "", f
     + (links.length ? `<hyperlinks>${links.map(([ref, id]) => `<hyperlink ref="${ref}" r:id="${id}"/>`).join("")}</hyperlinks>` : "")
     + '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
     + '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
-    + "<headerFooter><oddFooter>&amp;LKeyboard Manager&amp;RSeite &amp;P / &amp;N</oddFooter></headerFooter></worksheet>";
+    + "<headerFooter><oddFooter>&amp;LKeyboard Manager&amp;R" + xmlEscape(t("Seite")) + " &amp;P / &amp;N</oddFooter></headerFooter></worksheet>";
 }
 
 function summarySheet(r: Report): string {
   const total = r.sections.reduce((n, sec) => n + sec.rows.length, 0);
   const rows = [
-    row(1, [str("A1", "Keyboard Manager Bestand", 1)]),
-    row(2, [str("A2", "Übersicht des exportierten Bestands", 2)]),
-    row(4, [str("A4", "Erstellt", 3), str("B4", dateTime(r.createdAt), 4)]),
+    row(1, [str("A1", t("Keyboard Manager Bestand"), 1)]),
+    row(2, [str("A2", t("Übersicht des exportierten Bestands"), 2)]),
+    row(4, [str("A4", t("Erstellt"), 3), str("B4", dateTime(r.createdAt), 4)]),
     row(5, [str("A5", "App-Version", 3), str("B5", r.appVersion, 5)]),
-    row(6, [str("A6", "Umfang", 3), str("B6", r.sections.length === 1 ? r.sections[0].title : "Alle Bereiche", 4)]),
-    row(8, [str("A8", "Bereich", 3), str("B8", "Einträge", 3)]),
+    row(6, [str("A6", t("Umfang"), 3), str("B6", r.sections.length === 1 ? r.sections[0].title : t("Alle Bereiche"), 4)]),
+    row(8, [str("A8", t("Bereich"), 3), str("B8", t("Einträge"), 3)]),
     ...r.sections.map((sec, i) => row(9 + i, [str(`A${9 + i}`, sec.title, i % 2 ? 5 : 4), numCell(`B${9 + i}`, sec.rows.length, 8)])),
-    row(10 + r.sections.length, [str(`A${10 + r.sections.length}`, "Gesamt", 3), numCell(`B${10 + r.sections.length}`, total, 3)]),
+    row(10 + r.sections.length, [str(`A${10 + r.sections.length}`, t("Gesamt"), 3), numCell(`B${10 + r.sections.length}`, total, 3)]),
   ];
   return sheet([24, 18, 40], rows, ["A1:C1", "A2:C2"]);
 }
@@ -192,7 +189,7 @@ function sectionSheet(sec: Section): { xml: string; links: string[] } {
   const last = columnName(sec.columns.length);
   const rows = [
     row(1, [str("A1", sec.title, 1)]),
-    row(2, [str("A2", `${sec.rows.length} Einträge`, 2)]),
+    row(2, [str("A2", t("{0} Einträge", sec.rows.length), 2)]),
     row(4, sec.columns.map((c, i) => str(`${columnName(i + 1)}4`, c.title, 3))),
   ];
   const links: [string, string][] = [];
@@ -261,7 +258,7 @@ export function xlsxEntries(r: Report): [string, string][] {
     ["docProps/app.xml", `${HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Keyboard Manager</Application><Sheets>${n}</Sheets></Properties>`],
     ["docProps/core.xml", `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Keyboard Manager Bestand</dc:title><dc:creator>Keyboard Manager</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date(r.createdAt).toISOString().replace(/\.\d+Z$/, "Z")}</dcterms:created></cp:coreProperties>`],
     ["xl/workbook.xml", `${HEAD}<workbook ${NS}><bookViews><workbookView/></bookViews><sheets>`
-      + ["Übersicht", ...r.sections.map((sec) => sec.title)].map((name, i) => `<sheet name="${xmlEscape(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")
+      + [t("Übersicht"), ...r.sections.map((sec) => sec.title)].map((name, i) => `<sheet name="${xmlEscape(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")
       + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
     ["xl/_rels/workbook.xml.rels", rels([
       ...range.map((i) => `<Relationship Id="rId${i}" Type="${REL}/worksheet" Target="worksheets/sheet${i}.xml"/>`),
@@ -286,22 +283,22 @@ const MAX_IMAGES = 200;
 export function printHtml(r: Report, photoSrc: (photoId: string) => string | undefined): string {
   const total = r.sections.reduce((n, sec) => n + sec.rows.length, 0);
   let images = 0;
-  const cover = `<section class="cover"><header><h1>Keyboard Manager</h1><p>Bestandsbericht</p></header>
-    <dl><dt>Erstellt</dt><dd>${xmlEscape(dateTime(r.createdAt))}</dd><dt>App-Version</dt><dd>${xmlEscape(r.appVersion)}</dd>
-    <dt>Umfang</dt><dd>${r.sections.length === 1 ? xmlEscape(r.sections[0].title) : "Alle Bereiche"}</dd></dl>
-    <p class="total">${total} Einträge</p>
+  const cover = `<section class="cover"><header><h1>Keyboard Manager</h1><p>${t("Bestandsbericht")}</p></header>
+    <dl><dt>${t("Erstellt")}</dt><dd>${xmlEscape(dateTime(r.createdAt))}</dd><dt>App-Version</dt><dd>${xmlEscape(r.appVersion)}</dd>
+    <dt>${t("Umfang")}</dt><dd>${r.sections.length === 1 ? xmlEscape(r.sections[0].title) : t("Alle Bereiche")}</dd></dl>
+    <p class="total">${t("{0} Einträge", total)}</p>
     <ul>${r.sections.map((sec) => `<li>${xmlEscape(sec.title)}: ${sec.rows.length}</li>`).join("")}</ul></section>`;
   const sections = r.sections.map((sec) => {
     const shown = sec.columns.map((c, i) => ({ ...c, i })).filter((c) => c.pdf);
     const sum = shown.reduce((n, c) => n + c.width, 0);
-    const head = `<tr><th class="photo">Foto</th>${shown.map((c) => `<th style="width:${((c.width / sum) * 100).toFixed(1)}%">${xmlEscape(c.title)}</th>`).join("")}</tr>`;
+    const head = `<tr><th class="photo">${t("Foto")}</th>${shown.map((c) => `<th style="width:${((c.width / sum) * 100).toFixed(1)}%">${xmlEscape(c.title)}</th>`).join("")}</tr>`;
     const body = sec.rows.map((row) => {
       const src = row.mainPhotoId && images < MAX_IMAGES ? photoSrc(row.mainPhotoId) : undefined;
       if (src) images++;
       return `<tr><td class="photo">${src ? `<img src="${xmlEscape(src)}" alt="">` : ""}</td>${shown.map((c) => `<td>${xmlEscape(display(row.values[c.i]))}</td>`).join("")}</tr>`;
     }).join("");
-    return `<section class="report-section"><h2>${xmlEscape(sec.title)}</h2><p class="meta">${sec.rows.length} Einträge</p>
-      ${sec.rows.length ? `<table><thead>${head}</thead><tbody>${body}</tbody></table>` : `<p class="meta">Keine Einträge in diesem Bereich.</p>`}</section>`;
+    return `<section class="report-section"><h2>${xmlEscape(sec.title)}</h2><p class="meta">${t("{0} Einträge", sec.rows.length)}</p>
+      ${sec.rows.length ? `<table><thead>${head}</thead><tbody>${body}</tbody></table>` : `<p class="meta">${t("Keine Einträge in diesem Bereich.")}</p>`}</section>`;
   }).join("");
   return cover + sections;
 }

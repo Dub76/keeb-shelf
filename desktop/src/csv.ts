@@ -4,6 +4,7 @@
 
 import { newItem, type Kind } from "./fields.ts";
 import { parseDate, parsePrice } from "./relations.ts";
+import { t } from "./i18n.ts";
 
 type Item = Record<string, any>;
 type Manifest = Record<string, any>;
@@ -60,7 +61,7 @@ export function nameKey(value: string): string {
 }
 
 class InvalidValue extends Error {
-  constructor(column: string, value: string) { super(`„${value}“ ist kein gültiger Wert für „${column}“.`); }
+  constructor(column: string, value: string) { super(t("„{0}“ ist kein gültiger Wert für „{1}“.", value, column)); }
 }
 
 interface Column { header: string; read: (item: Item, m: Manifest) => string; write?: (item: Item, value: string) => void }
@@ -249,13 +250,13 @@ export interface Preview { items: Item[]; duplicates: RowIssue[]; errors: RowIss
 /// so importing the same file twice creates no duplicates.
 export function previewCsv(textContent: string, kind: Kind, m: Manifest): Preview {
   const rows = decode(textContent);
-  if (!rows.length) throw new Error("Die CSV-Datei enthält keine Zeilen.");
+  if (!rows.length) throw new Error(t("Die CSV-Datei enthält keine Zeilen."));
   const cols = columns(kind);
   const mapping = rows[0].flatMap((title, index) => {
     const col = cols.find((c) => c.write && nameKey(c.header) === nameKey(title));
     return col ? [{ index, col }] : [];
   });
-  if (!mapping.some(({ col }) => col.header === "Name")) throw new Error("In der ersten Zeile fehlt die Spalte „Name“.");
+  if (!mapping.some(({ col }) => col.header === "Name")) throw new Error(t("In der ersten Zeile fehlt die Spalte „Name“."));
   const writable = new Set(cols.filter((c) => c.write).map((c) => nameKey(c.header)));
   const ignored = rows[0].filter((t) => t.trim() && !writable.has(nameKey(t)));
 
@@ -272,9 +273,9 @@ export function previewCsv(textContent: string, kind: Kind, m: Manifest): Previe
     }
     const name = String(item.name).trim();
     item.name = name;
-    if (!name) return void result.errors.push({ row: rowNumber, name: "", message: "Name ist ein Pflichtfeld." });
+    if (!name) return void result.errors.push({ row: rowNumber, name: "", message: t("Name ist ein Pflichtfeld.") });
     if (known.has(nameKey(name))) {
-      return void result.duplicates.push({ row: rowNumber, name, message: "Ein Eintrag mit diesem Namen ist schon vorhanden." });
+      return void result.duplicates.push({ row: rowNumber, name, message: t("Ein Eintrag mit diesem Namen ist schon vorhanden.") });
     }
     known.add(nameKey(name));
     result.items.push(item);

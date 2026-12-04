@@ -3,6 +3,7 @@
 
 import { KINDS, type Kind } from "./fields.ts";
 import type { Manifest } from "./relations.ts";
+import { t } from "./i18n.ts";
 
 type Item = Record<string, any>;
 
@@ -19,12 +20,12 @@ export function applyBulk(m: Manifest, kind: Kind, ids: string[], changes: Recor
   const next: Manifest = structuredClone(m);
   const wanted = new Set(ids);
   const list = ((next[kind] as Item[] | undefined) ?? []).filter((i) => wanted.has(i.id));
-  if (list.length !== wanted.size) throw new Error("Ein ausgewählter Eintrag existiert nicht mehr.");
+  if (list.length !== wanted.size) throw new Error(t("Ein ausgewählter Eintrag existiert nicht mehr."));
   for (const [key, raw] of Object.entries(changes)) {
-    if (!BULK_FIELDS[kind].includes(key)) throw new Error(`Feld „${key}“ kann nicht gemeinsam bearbeitet werden.`);
+    if (!BULK_FIELDS[kind].includes(key)) throw new Error(t("Feld „{0}“ kann nicht gemeinsam bearbeitet werden.", key));
     const field = KINDS[kind].fields.find((f) => f.key === key)!;
     const value = raw.trim();
-    if (field.type === "select" && !field.options.some(([o]) => o === value)) throw new Error(`Ungültiger Wert für ${field.label}: ${value}`);
+    if (field.type === "select" && !field.options.some(([o]) => o === value)) throw new Error(t("Ungültiger Wert für {0}: {1}", t(field.label), value));
     for (const item of list) {
       // Owned boards leave "status" out, like the macOS export.
       if (field.type === "select" && field.omit === value) delete item[key];

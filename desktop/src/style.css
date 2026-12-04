@@ -114,3 +114,5 @@ legend { color: var(--muted); font-size: 12px; }
   .report-section img { width: 38px; height: 34px; object-fit: cover; border-radius: 3px; display: block; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.lang { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; padding: 0 6px; }
+.lang select { width: auto; flex: 1; }
