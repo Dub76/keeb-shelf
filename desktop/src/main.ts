@@ -526,7 +526,7 @@ function renderEditor(): string {
 function renderBulk(): string {
   const def = KINDS[state.kind];
   const { enabled, values } = state.bulk;
-  const names = items().filter((i) => state.selection.includes(i.id)).map((i) => i.name);
+  const names = items().filter((i) => state.selection.includes(i.id)).map((i) => String(i.name)).sort((a, b) => a.localeCompare(b, "de"));
   const rows = BULK_FIELDS[state.kind].map((key) => {
     const f = def.fields.find((x) => x.key === key)!;
     const on = enabled.has(key);
