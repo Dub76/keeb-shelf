@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod gps;
 mod store;
 
 use serde_json::Value;
@@ -12,6 +13,9 @@ struct Data(Mutex<PathBuf>);
 
 /// Outcome of the automatic backup at startup: an error message or None.
 struct BackupError(Option<String>);
+
+/// Outcome of the last copy to the second backup location.
+struct MirrorError(Mutex<Option<String>>);
 
 fn with_root<T>(data: &State<Data>, f: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
     let root = data.0.lock().map_err(|_| "Interner Sperrfehler.".to_string())?;
@@ -33,6 +37,16 @@ fn add_photo(data: State<Data>, path: String, owner_type: String, owner_id: Stri
     with_root(&data, |r| store::add_photo(r, Path::new(&path), &owner_type, &owner_id))
 }
 
+/// Image bytes pasted from the clipboard, sent as raw body; owner and name come as headers.
+#[tauri::command]
+fn add_photo_data(data: State<Data>, request: tauri::ipc::Request) -> Result<Value, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Ungültiger Eintrag für das Foto.".into());
+    };
+    let header = |k: &str| request.headers().get(k).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    with_root(&data, |r| store::add_photo_data(r, bytes, &header("x-name"), &header("x-owner-type"), &header("x-owner-id")))
+}
+
 #[tauri::command]
 fn remove_photo_file(data: State<Data>, record: Value) -> Result<(), String> {
     with_root(&data, |r| store::remove_photo_file(r, &record))
@@ -44,14 +58,28 @@ fn photos_dir(data: State<Data>) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn backup_status(data: State<Data>, error: State<BackupError>) -> Result<Value, String> {
+fn backup_status(data: State<Data>, error: State<BackupError>, mirror: State<MirrorError>) -> Result<Value, String> {
+    let mirror_error = mirror.0.lock().map_err(|_| "Interner Sperrfehler.".to_string())?.clone();
     with_root(&data, |r| {
         Ok(serde_json::json!({
             "latest": store::auto_backups(r).first().map(|(ms, _)| *ms),
             "dir": store::auto_backups_dir(r),
             "error": error.0,
+            "mirror": store::backup_mirror(r),
+            "mirrorError": mirror_error,
         }))
     })
+}
+
+/// Sets or clears the second backup location and copies the automatic backups there right away.
+#[tauri::command]
+fn set_backup_mirror(data: State<Data>, error: State<BackupError>, mirror: State<MirrorError>, path: Option<String>) -> Result<Value, String> {
+    let result = with_root(&data, |r| {
+        store::set_backup_mirror(r, path.as_deref().map(Path::new))?;
+        store::sync_backup_mirror(r)
+    });
+    *mirror.0.lock().map_err(|_| "Interner Sperrfehler.".to_string())? = result.err();
+    backup_status(data, error, mirror)
 }
 
 /// CSV files chosen in a file dialog. 10 MiB is far above any real collection.
@@ -93,6 +121,15 @@ fn import_zip(data: State<Data>, src: String) -> Result<Value, String> {
 
 fn main() {
     tauri::Builder::default()
+        // First plugin, as its docs ask: a second start only brings the running window to the front,
+        // so two instances never write the same data (like the macOS app).
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
@@ -102,11 +139,13 @@ fn main() {
             let error = store::auto_backup(&root, store::now_ms()).err();
             // After the backup, so a backup still has every file; failures only leave extra files.
             let _ = store::prune_orphan_photos(&root);
+            let mirror_error = store::sync_backup_mirror(&root).err();
             app.manage(BackupError(error));
+            app.manage(MirrorError(Mutex::new(mirror_error)));
             app.manage(Data(Mutex::new(root)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, backup_status, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
+        .invoke_handler(tauri::generate_handler![load, save, add_photo, add_photo_data, remove_photo_file, photos_dir, backup_status, set_backup_mirror, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
         .run(tauri::generate_context!())
         .expect("error while running Keyboard Manager");
 }

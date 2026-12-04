@@ -123,3 +123,5 @@ legend { color: var(--muted); font-size: 12px; }
 }
 .lang { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; padding: 0 6px; }
 .lang select { width: auto; flex: 1; }
+.drop-target { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--sel); }
+button.link { background: none; border: none; padding: 0 2px; color: var(--accent); cursor: pointer; font: inherit; }

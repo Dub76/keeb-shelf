@@ -182,14 +182,23 @@ pub fn save(root: &Path, mut m: Value) -> Result<(), String> {
 /// Copies an image into the photo store and returns its photo record.
 /// The caller adds the record to the manifest and saves.
 pub fn add_photo(root: &Path, src: &Path, owner_type: &str, owner_id: &str) -> Result<Value, String> {
-    if !matches!(owner_type, "board" | "keycapSet" | "artisanSet" | "switchSet" | "pcb") || !is_valid_id(owner_id) {
-        return Err("Ungültiger Eintrag für das Foto.".into());
-    }
     let size = fs::metadata(src).map_err(|e| e.to_string())?.len();
     if size > MAX_PHOTO_BYTES {
         return Err("Das Foto überschreitet 30 MiB.".into());
     }
     let data = fs::read(src).map_err(|e| e.to_string())?;
+    let name = src.file_name().and_then(|n| n.to_str()).unwrap_or("Foto");
+    add_photo_data(root, &data, name, owner_type, owner_id)
+}
+
+/// Like add_photo for image bytes (pasted from the clipboard). GPS data is removed, as in the macOS app.
+pub fn add_photo_data(root: &Path, data: &[u8], name: &str, owner_type: &str, owner_id: &str) -> Result<Value, String> {
+    if !matches!(owner_type, "board" | "keycapSet" | "artisanSet" | "switchSet" | "pcb") || !is_valid_id(owner_id) {
+        return Err("Ungültiger Eintrag für das Foto.".into());
+    }
+    if data.len() as u64 > MAX_PHOTO_BYTES {
+        return Err("Das Foto überschreitet 30 MiB.".into());
+    }
     let (mime, ext) = sniff_image(&data).ok_or("Kein unterstütztes Bild (JPEG, PNG, WebP, GIF).")?;
     if mime == "image/heic" {
         // Windows/Linux webviews cannot display HEIC.
@@ -197,8 +206,7 @@ pub fn add_photo(root: &Path, src: &Path, owner_type: &str, owner_id: &str) -> R
     }
     let id = uuid::Uuid::new_v4().to_string();
     fs::create_dir_all(photos_dir(root)).map_err(|e| e.to_string())?;
-    write_atomic(&photos_dir(root).join(format!("{id}.{ext}")), &data)?;
-    let name = src.file_name().and_then(|n| n.to_str()).unwrap_or("Foto").to_string();
+    write_atomic(&photos_dir(root).join(format!("{id}.{ext}")), &crate::gps::strip_gps(data))?;
     let mut rec = json!({
         "id": id, "ownerType": owner_type, "ownerId": owner_id, "name": name,
         "type": mime, "addedAt": now_ms(), "file": format!("photos/{id}.{ext}")
@@ -348,7 +356,11 @@ pub fn auto_backups_dir(root: &Path) -> PathBuf {
 
 /// Automatic backups as (created millis, path), newest first.
 pub fn auto_backups(root: &Path) -> Vec<(i64, PathBuf)> {
-    let mut list: Vec<(i64, PathBuf)> = fs::read_dir(auto_backups_dir(root))
+    backups_in(&auto_backups_dir(root))
+}
+
+fn backups_in(dir: &Path) -> Vec<(i64, PathBuf)> {
+    let mut list: Vec<(i64, PathBuf)> = fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
@@ -390,6 +402,59 @@ pub fn auto_backup(root: &Path, now: i64) -> Result<bool, String> {
         let _ = fs::remove_file(old);
     }
     Ok(true)
+}
+
+// ---------- second backup location (like the macOS app's "Zweiter Speicherort") ----------
+// The folder is a setting of this computer, so it lives next to the data, not in the manifest.
+
+fn settings_path(root: &Path) -> PathBuf {
+    root.join("settings.json")
+}
+
+pub fn backup_mirror(root: &Path) -> Option<PathBuf> {
+    let data = fs::read(settings_path(root)).ok()?;
+    let v: Value = serde_json::from_slice(&data).ok()?;
+    v.get("backupMirror").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from)
+}
+
+pub fn set_backup_mirror(root: &Path, dir: Option<&Path>) -> Result<(), String> {
+    let mut v: Value = fs::read(settings_path(root)).ok().and_then(|d| serde_json::from_slice(&d).ok()).unwrap_or_else(|| json!({}));
+    if !v.is_object() {
+        v = json!({});
+    }
+    v["backupMirror"] = dir.map_or(Value::Null, |d| json!(d.to_string_lossy()));
+    write_atomic(&settings_path(root), &serde_json::to_vec_pretty(&v).map_err(|e| e.to_string())?)
+}
+
+/// Copies automatic backups missing in the mirror folder there and keeps the newest 7 in it.
+/// Returns how many were copied. Other files in the folder are left alone.
+pub fn sync_backup_mirror(root: &Path) -> Result<usize, String> {
+    let Some(mirror) = backup_mirror(root) else { return Ok(0) };
+    if !mirror.is_dir() {
+        let path = mirror.display();
+        return Err(format!("Der zweite Speicherort ist nicht erreichbar: {path}"));
+    }
+    if fs::canonicalize(&mirror).ok() == fs::canonicalize(auto_backups_dir(root)).ok() {
+        return Ok(0);
+    }
+    let mut copied = 0;
+    for (_, src) in auto_backups(root).into_iter().take(AUTO_BACKUPS_KEPT) {
+        let target = mirror.join(src.file_name().unwrap_or_default());
+        if target.exists() {
+            continue;
+        }
+        let partial = mirror.join(format!(".{}.partial", target.file_name().unwrap_or_default().to_string_lossy()));
+        let result = fs::copy(&src, &partial).and_then(|_| fs::rename(&partial, &target));
+        if let Err(e) = result {
+            let _ = fs::remove_file(&partial);
+            return Err(e.to_string());
+        }
+        copied += 1;
+    }
+    for (_, old) in backups_in(&mirror).into_iter().skip(AUTO_BACKUPS_KEPT) {
+        let _ = fs::remove_file(old);
+    }
+    Ok(copied)
 }
 
 #[cfg(test)]
@@ -537,6 +602,52 @@ mod tests {
         let kept = photo_file_name(&m["photos"][0]).unwrap();
         assert!(photos_dir(dir.path()).join(kept).exists());
         assert!(!photos_dir(dir.path()).join("held.png").exists());
+    }
+
+    #[test]
+    fn backup_mirror_copies_missing_and_keeps_seven() {
+        let root = tempfile::tempdir().unwrap();
+        let mirror = tempfile::tempdir().unwrap();
+        let r = root.path();
+        sample(r);
+        assert_eq!(sync_backup_mirror(r).unwrap(), 0, "no mirror set");
+        set_backup_mirror(r, Some(mirror.path())).unwrap();
+        assert_eq!(backup_mirror(r).as_deref(), Some(mirror.path()));
+        fs::write(mirror.path().join("notes.txt"), "mine").unwrap();
+        for ms in [1, 2] {
+            fs::create_dir_all(auto_backups_dir(r)).unwrap();
+            fs::write(auto_backups_dir(r).join(format!("auto-{ms}.zip")), "zip").unwrap();
+        }
+        assert_eq!(sync_backup_mirror(r).unwrap(), 2);
+        assert_eq!(sync_backup_mirror(r).unwrap(), 0, "already there");
+        for ms in 10..20 {
+            fs::write(mirror.path().join(format!("auto-{ms}.zip")), "old").unwrap();
+        }
+        sync_backup_mirror(r).unwrap();
+        let left: Vec<i64> = backups_in(mirror.path()).into_iter().map(|(ms, _)| ms).collect();
+        assert_eq!(left, vec![19, 18, 17, 16, 15, 14, 13]);
+        assert!(mirror.path().join("notes.txt").exists());
+        set_backup_mirror(r, Some(&mirror.path().join("gone"))).unwrap();
+        assert!(sync_backup_mirror(r).unwrap_err().contains("nicht erreichbar"));
+        set_backup_mirror(r, None).unwrap();
+        assert_eq!(backup_mirror(r), None);
+    }
+
+    #[test]
+    fn photos_lose_gps_when_added() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        let tiff = b"II*\0\x08\0\0\0\x01\0\x25\x88\x04\0\x01\0\0\0\x1a\0\0\0\0\0\0\0\x01\0\x02\0\x05\0\x01\0\0\0\x2c\0\0\0\0\0\0\0\xa1\xb2\xc3\xd4\xa1\xb2\xc3\xd4";
+        let mut jpg = vec![0xFF, 0xD8, 0xFF, 0xE1];
+        jpg.extend(((tiff.len() + 8) as u16).to_be_bytes());
+        jpg.extend(b"Exif\0\0");
+        jpg.extend(tiff);
+        jpg.extend([0xFF, 0xDA, 0, 2, 0xFF, 0xD9]);
+        let rec = add_photo_data(r, &jpg, "paste.jpg", "board", "b1").unwrap();
+        let stored = fs::read(r.join("Current").join(rec["file"].as_str().unwrap())).unwrap();
+        assert_eq!(stored.len(), jpg.len());
+        assert!(!stored.windows(4).any(|w| w == [0xa1, 0xb2, 0xc3, 0xd4]));
+        assert_eq!(rec["name"], "paste.jpg");
     }
 
     #[test]

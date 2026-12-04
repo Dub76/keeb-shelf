@@ -1,6 +1,7 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getVersion } from "@tauri-apps/api/app";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -47,7 +48,7 @@ const state = {
   anchor: "",
   bulk: { enabled: new Set<string>(), values: {} as Record<string, string> },
   photosDir: "",
-  backup: { latest: null as number | null, dir: "", error: null as string | null },
+  backup: { latest: null as number | null, dir: "", error: null as string | null, mirror: null as string | null, mirrorError: null as string | null },
   version: "",
   update: null as Update | null,
   checking: false,
@@ -212,21 +213,71 @@ async function deleteDraft() {
 
 // ---------- photos ----------
 
+// One image to add: a file (dialog, drag & drop) or bytes from the clipboard.
+interface PhotoSource { label: string; add: (ownerType: string, ownerId: string) => Promise<Item> }
+
+const fromPath = (path: string): PhotoSource => ({ label: path, add: (ownerType, ownerId) => invoke<Item>("add_photo", { path, ownerType, ownerId }) });
+
+const fromFile = (file: File): PhotoSource => ({
+  label: file.name || t("Zwischenablage"),
+  add: async (ownerType, ownerId) => invoke<Item>("add_photo_data", new Uint8Array(await file.arrayBuffer()), {
+    // Header values must be ASCII; the name is only a label.
+    headers: { "x-name": (file.name || "clipboard.png").replace(/[^\x20-\x7E]/g, "_"), "x-owner-type": ownerType, "x-owner-id": ownerId },
+  }),
+});
+
+// Adds photos to a saved entry of the current kind (the open one or one dropped onto in the list).
+async function addPhotosTo(ownerId: string, sources: PhotoSource[]) {
+  if (!sources.length || state.busy) return;
+  if (state.isNew && state.draft?.id === ownerId) return message(t("Bitte zuerst speichern, dann Fotos hinzufügen."), { title: "Keyboard Manager" });
+  if (!items().some((i) => i.id === ownerId)) return;
+  const next: Manifest = structuredClone(state.manifest!);
+  let added = 0;
+  for (const source of sources) {
+    try {
+      next.photos.push(await source.add(KINDS[state.kind].ownerType, ownerId));
+      added++;
+    } catch (e) {
+      await message(`${source.label}: ${errText(e)}`, { title: t("Foto nicht übernommen"), kind: "error" });
+    }
+  }
+  if (added && (await persist(next))) {
+    syncDraftPhotos();
+    state.notice = t("{0} Foto(s) zu „{1}“ hinzugefügt.", added, itemName(state.kind, ownerId));
+  }
+  render();
+}
+
 async function addPhotos() {
-  const draft = state.draft!;
   if (state.isNew) return message(t("Bitte zuerst speichern, dann Fotos hinzufügen."), { title: "Keyboard Manager" });
   const picked = await open({ multiple: true, filters: [{ name: t("Bilder"), extensions: ["jpg", "jpeg", "png", "webp", "gif"] }] });
   const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
-  if (!paths.length) return;
-  const next: Manifest = structuredClone(state.manifest!);
-  for (const path of paths) {
-    try {
-      next.photos.push(await invoke<Item>("add_photo", { path, ownerType: KINDS[state.kind].ownerType, ownerId: draft.id }));
-    } catch (e) {
-      await message(`${path}: ${errText(e)}`, { title: t("Foto nicht übernommen"), kind: "error" });
-    }
+  return addPhotosTo(state.draft!.id, paths.map(fromPath));
+}
+
+// Drop target under a point: a row or card of the list, or the editor of the open entry.
+function dropTarget(el: Element | null): { el: HTMLElement; id: string } | null {
+  if (!el || state.page !== "inventory") return null;
+  const row = el.closest<HTMLElement>("#items [data-id]");
+  if (row) return { el: row, id: row.dataset.id! };
+  const editor = el.closest<HTMLElement>(".editor");
+  if (editor && state.draft && state.selection.length < 2) return { el: editor, id: state.draft.id };
+  return null;
+}
+
+function markDrop(el: HTMLElement | null) {
+  for (const old of app.querySelectorAll(".drop-target")) if (old !== el) old.classList.remove("drop-target");
+  el?.classList.add("drop-target");
+}
+
+async function setBackupMirror(choose: boolean) {
+  const path = choose ? await open({ directory: true, title: t("Zweiter Speicherort für Backups") }) : null;
+  if (choose && !path) return;
+  try {
+    state.backup = await invoke("set_backup_mirror", { path });
+  } catch (e) {
+    await message(errText(e), { title: "Keyboard Manager", kind: "error" });
   }
-  if (await persist(next)) syncDraftPhotos();
   render();
 }
 
@@ -507,6 +558,9 @@ function render() {
         ${state.backup.error
           ? `<small class="error">${esc(t("Auto-Backup fehlgeschlagen: {0}", translateError(state.backup.error)))}</small>`
           : `<small>${esc(t("Auto-Backup: {0}", state.backup.latest ? dateTime(state.backup.latest) : t("noch keins")))}</small>`}
+        <small title="${esc(state.backup.mirror ?? "")}">${esc(t("Zweiter Speicherort: {0}", state.backup.mirror ? state.backup.mirror.split(/[\\/]/).filter(Boolean).pop() ?? state.backup.mirror : t("Keiner")))}
+          <button class="link" data-action="mirror" title="${t("Kopiert jedes automatische Backup zusätzlich dorthin, zum Beispiel in einen Cloud-Ordner oder auf eine externe Festplatte.")}">${t("Ordner wählen …")}</button>${state.backup.mirror ? ` <button class="link" data-action="mirror-off">${t("Entfernen")}</button>` : ""}</small>
+        ${state.backup.mirrorError ? `<small class="error">${esc(translateError(state.backup.mirrorError))}</small>` : ""}
         <small>${t("{0} Fotos · Version {1}", state.manifest.photos.length, esc(state.version))}</small>
         ${state.update
           ? `<button class="primary" data-action="open-release" title="${t("Öffnet die Release-Seite im Browser")}">${esc(t("Version {0} ist verfügbar …", state.update.version))}</button>`
@@ -684,7 +738,8 @@ function renderEditor(): string {
           <button data-action="remove-photo" data-photo-id="${esc(p.id)}">${t("Entfernen")}</button>
         </figcaption></figure>`).join("")}
     </div>
-    <button data-action="add-photo">${t("Fotos hinzufügen …")}</button>`;
+    <button data-action="add-photo">${t("Fotos hinzufügen …")}</button>
+    <p class="hint">${t("Bilder auch hierher oder auf einen Eintrag der Liste ziehen, oder mit Strg+V / ⌘V einfügen.")}</p>`;
 }
 
 function renderBulk(): string {
@@ -915,6 +970,8 @@ app.addEventListener("click", async (e) => {
     case "delete": return deleteDraft();
     case "duplicate": return duplicateDraft();
     case "add-photo": return addPhotos();
+    case "mirror": return setBackupMirror(true);
+    case "mirror-off": return setBackupMirror(false);
     case "remove-photo": return removePhoto(button.dataset.photoId!);
     case "main-photo": return setMainPhoto(button.dataset.photoId!);
     case "export": return exportBackup();
@@ -947,12 +1004,40 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// Pasting an image (Ctrl/Cmd+V outside text fields) adds it to the open entry.
+document.addEventListener("paste", (e) => {
+  if ((e.target as HTMLElement).closest?.("input, textarea, select") || state.page !== "inventory" || !state.draft || state.selection.length > 1) return;
+  const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+  if (!files.length) return;
+  e.preventDefault();
+  addPhotosTo(state.draft.id, files.map(fromFile));
+});
+
+// On macOS the drop position counts from the top of the webview frame, which includes the title bar
+// (Tauri 2 / wry 0.57: frame 900 px, page 868 px). The difference is 0 where the page fills the frame.
+let dropOffsetY = 0;
+async function measureDropOffset() {
+  const [size, scale] = await Promise.all([getCurrentWebview().size(), getCurrentWindow().scaleFactor()]);
+  dropOffsetY = Math.max(0, size.height / scale - window.innerHeight);
+}
+
+// Files dragged from Explorer/Finder/file manager onto a list entry or the open entry.
+getCurrentWebview().onDragDropEvent(({ payload: p }) => {
+  if (p.type === "leave") return markDrop(null);
+  if (p.type === "enter") measureDropOffset();
+  const target = dropTarget(document.elementFromPoint(p.position.x / devicePixelRatio, p.position.y / devicePixelRatio - dropOffsetY));
+  if (p.type !== "drop") return markDrop(target?.el ?? null);
+  markDrop(null);
+  if (target) addPhotosTo(target.id, p.paths.map(fromPath));
+});
+
 getCurrentWindow().onCloseRequested(async (event) => {
   if (!state.dirty) return;
   event.preventDefault();
   if (await confirmDiscard()) await getCurrentWindow().destroy();
 });
 
+measureDropOffset();
 load().then(() => {
   const last = Number(localStorage.getItem(LAST_CHECK_KEY)) || null;
   if (checkDue(last)) checkUpdates(false);
