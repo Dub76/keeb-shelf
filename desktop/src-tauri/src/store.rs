@@ -143,6 +143,21 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
+/// Writes a ZIP package of text entries (used for XLSX reports), deflated, atomically.
+pub fn write_text_zip(dest: &Path, entries: &[(String, String)]) -> Result<(), String> {
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    for (name, text) in entries {
+        if name.starts_with('/') || name.split('/').any(|part| part == ".." || part.is_empty()) {
+            return Err(format!("Ungültiger Pfad im Paket: {name}"));
+        }
+        zip.start_file(name.as_str(), opts).map_err(|e| e.to_string())?;
+        zip.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    let bytes = zip.finish().map_err(|e| e.to_string())?.into_inner();
+    write_atomic(dest, &bytes)
+}
+
 pub fn load(root: &Path) -> Result<Value, String> {
     let path = manifest_path(root);
     if !path.exists() {
@@ -471,6 +486,19 @@ mod tests {
     fn export_from_env() {
         let root = std::path::PathBuf::from(std::env::var("KM_EXPORT_ROOT").unwrap());
         export_zip(&root, Path::new(&std::env::var("KM_EXPORT_OUT").unwrap())).unwrap();
+    }
+
+    #[test]
+    fn text_zip_roundtrips_and_rejects_traversal() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("r.xlsx");
+        let entries = vec![("[Content_Types].xml".to_string(), "<a>ä</a>".to_string()), ("xl/workbook.xml".into(), "<b/>".into())];
+        write_text_zip(&dest, &entries).unwrap();
+        let mut zip = zip::ZipArchive::new(File::open(&dest).unwrap()).unwrap();
+        let mut text = String::new();
+        zip.by_name("[Content_Types].xml").unwrap().read_to_string(&mut text).unwrap();
+        assert_eq!(text, "<a>ä</a>");
+        assert!(write_text_zip(&dest, &[("../x".into(), String::new())]).is_err());
     }
 
     #[test]

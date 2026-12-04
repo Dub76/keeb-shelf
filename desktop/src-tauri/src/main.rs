@@ -71,6 +71,17 @@ fn write_text_file(path: String, content: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn write_xlsx(path: String, entries: Vec<(String, String)>) -> Result<(), String> {
+    store::write_text_zip(Path::new(&path), &entries)
+}
+
+/// Opens the system print dialog; the page's print stylesheet shows only the report.
+#[tauri::command]
+fn print_report(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn export_zip(data: State<Data>, dest: String) -> Result<(), String> {
     with_root(&data, |r| store::export_zip(r, Path::new(&dest)))
 }
@@ -92,7 +103,7 @@ fn main() {
             app.manage(Data(Mutex::new(root)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, backup_status, read_text_file, write_text_file, export_zip, import_zip])
+        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, backup_status, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
         .run(tauri::generate_context!())
         .expect("error while running Keyboard Manager");
 }

@@ -1,10 +1,12 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getVersion } from "@tauri-apps/api/app";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
 import { statistics, type Bucket } from "./stats.ts";
 import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
+import { buildReport, printHtml, reportFileName, statusLabel, xlsxEntries } from "./report.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
 
 type Item = Record<string, any>;
@@ -271,6 +273,35 @@ async function importCsvFile() {
   }
 }
 
+// ---------- reports ----------
+
+async function exportXlsx() {
+  const dest = await save({ defaultPath: reportFileName("xlsx"), filters: [{ name: "Excel-Arbeitsmappe", extensions: ["xlsx"] }] });
+  if (!dest) return;
+  try {
+    const report = buildReport(state.manifest!, KIND_ORDER, Date.now(), await getVersion());
+    await invoke("write_xlsx", { path: dest, entries: xlsxEntries(report) });
+    await message(`Bericht gespeichert:\n${dest}`, { title: "Keyboard Manager" });
+  } catch (e) {
+    await message(`Bericht fehlgeschlagen: ${e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+}
+
+// The print dialog also saves PDFs ("Microsoft Print to PDF", "In Datei drucken").
+async function printReport() {
+  const el = document.getElementById("print")!;
+  try {
+    const urls = new Map<string, string>();
+    for (const p of state.manifest!.photos) urls.set(p.id, await photoURL(p));
+    el.innerHTML = printHtml(buildReport(state.manifest!, KIND_ORDER, Date.now(), await getVersion()), (id) => urls.get(id));
+    // Wait for the photos, otherwise the print preview can show empty boxes.
+    await Promise.all([...el.querySelectorAll("img")].map((img) => img.decode().catch(() => img.remove())));
+    await invoke("print_report");
+  } catch (e) {
+    await message(`Drucken fehlgeschlagen: ${e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+}
+
 // ---------- rendering ----------
 
 function setOrDelete(obj: Item, key: string, value: unknown) {
@@ -286,6 +317,7 @@ function displayValue(kind: Kind, key: string, item: Item): string {
     const value = v ?? field.omit ?? "";
     return field.options.find(([o]) => o === value)?.[1] ?? String(value);
   }
+  if (key === "status") return statusLabel(v);
   if (key === "quantity") return `${v ?? 0} (frei ${availableSwitches(item)})`;
   return String(v ?? "");
 }
@@ -311,6 +343,8 @@ function render() {
       <div class="sidebar-foot">
         <button data-action="import">Backup importieren …</button>
         <button data-action="export">Backup exportieren …</button>
+        <button data-action="report-xlsx" title="Alle Bereiche als Excel-Arbeitsmappe">Bericht als Excel …</button>
+        <button data-action="report-print" title="Alle Bereiche drucken oder als PDF sichern">Bericht drucken / PDF …</button>
         ${state.backup.error
           ? `<small class="error">Auto-Backup fehlgeschlagen: ${esc(state.backup.error)}</small>`
           : `<small>Auto-Backup: ${state.backup.latest ? esc(new Date(state.backup.latest).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })) : "noch keins"}</small>`}
@@ -596,6 +630,8 @@ app.addEventListener("click", async (e) => {
     case "main-photo": return setMainPhoto(button.dataset.photoId!);
     case "export": return exportBackup();
     case "csv-export": return exportCsvFile();
+    case "report-xlsx": return exportXlsx();
+    case "report-print": return printReport();
     case "csv-import": return importCsvFile();
     case "import": return importBackup();
     case "inst-add":
