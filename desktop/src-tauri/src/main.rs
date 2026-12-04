@@ -99,6 +99,8 @@ fn main() {
             std::fs::create_dir_all(&root)?;
             // A failed backup must not keep the app from starting; the sidebar shows the error.
             let error = store::auto_backup(&root, store::now_ms()).err();
+            // After the backup, so a backup still has every file; failures only leave extra files.
+            let _ = store::prune_orphan_photos(&root);
             app.manage(BackupError(error));
             app.manage(Data(Mutex::new(root)));
             Ok(())

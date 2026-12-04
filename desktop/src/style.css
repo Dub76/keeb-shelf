@@ -32,6 +32,7 @@ input[type="checkbox"] { width: auto; }
 .list header { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
 .list header input { flex: 1; }
 #items { overflow: auto; flex: 1; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--sel); border-bottom: 1px solid var(--line); }
 .segmented { display: flex; }
 .segmented button { border-radius: 0; }
 .segmented button:first-child { border-radius: 6px 0 0 6px; }

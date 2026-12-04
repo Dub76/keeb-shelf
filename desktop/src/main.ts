@@ -11,6 +11,9 @@ import { buildReport, printHtml, reportFileName, statusLabel, xlsxEntries } from
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
 
 type Item = Record<string, any>;
+// One step of undo like the macOS app: deletion, bulk edit or CSV import. Any later save drops it.
+// Photo files of a deleted entry stay on disk until then (startup prunes leftovers).
+interface Undo { done: string; undone: string; previous: Manifest; photos: Item[] }
 
 const state = {
   manifest: null as Manifest | null,
@@ -25,6 +28,8 @@ const state = {
   rawPrice: "",
   rawDate: "",
   busy: false,
+  undo: null as Undo | null,
+  notice: "",
   // Multi-selection for bulk edit (two or more ids); anchor is the last clicked row for Shift ranges.
   selection: [] as string[],
   anchor: "",
@@ -65,6 +70,9 @@ async function load() {
     state.photosDir = await invoke<string>("photos_dir");
     state.backup = await invoke("backup_status");
     state.manifest = normalize(await invoke<Manifest>("load"));
+    // A reload (backup import) replaces everything; held photo files went with the old data.
+    state.undo = null;
+    state.notice = "";
     state.loadError = "";
   } catch (e) {
     // Never fall back to an empty collection: saving it would overwrite the real data.
@@ -74,12 +82,17 @@ async function load() {
   render();
 }
 
-async function persist(next: Manifest): Promise<boolean> {
+async function persist(next: Manifest, undo?: Omit<Undo, "previous" | "photos"> & { photos?: Item[] }): Promise<boolean> {
   state.busy = true;
   try {
     normalize(next);
     await invoke("save", { manifest: next });
+    const old = state.undo;
+    state.undo = undo ? { ...undo, photos: undo.photos ?? [], previous: state.manifest! } : null;
+    state.notice = undo?.done ?? "";
     state.manifest = next;
+    // Files go only after the manifest no longer points at them.
+    for (const p of old?.photos ?? []) await invoke("remove_photo_file", { record: p }).catch(() => {});
     return true;
   } catch (e) {
     await message(`Speichern fehlgeschlagen: ${e}`, { title: "Keyboard Manager", kind: "error" });
@@ -132,16 +145,15 @@ async function saveDraft() {
 
 async function deleteDraft() {
   const draft = state.draft!;
-  if (!(await ask(`„${draft.name || KINDS[state.kind].singular}“ löschen? Das lässt sich nicht rückgängig machen.`, { title: "Keyboard Manager", kind: "warning", okLabel: "Löschen", cancelLabel: "Abbrechen" }))) return;
+  if (!(await ask(`„${draft.name || KINDS[state.kind].singular}“ löschen? Rückgängig machen geht bis zur nächsten Änderung.`, { title: "Keyboard Manager", kind: "warning", okLabel: "Löschen", cancelLabel: "Abbrechen" }))) return;
   const next: Manifest = structuredClone(state.manifest!);
   next[state.kind] = (next[state.kind] as Item[]).filter((i) => i.id !== draft.id);
   const removedPhotos = state.manifest!.photos.filter((p) => (draft.photoIds ?? []).includes(p.id));
   if (state.kind === "boards") {
     for (const s of next.switchSets) s.installations = (s.installations ?? []).filter((i: Item) => i.boardId !== draft.id);
   }
-  if (await persist(next)) {
-    // Files go only after the manifest no longer points at them.
-    for (const p of removedPhotos) await invoke("remove_photo_file", { record: p }).catch(() => {});
+  const label = draft.name || KINDS[state.kind].singular;
+  if (await persist(next, { done: `„${label}“ wurde gelöscht.`, undone: `„${label}“ wurde wiederhergestellt.`, photos: removedPhotos })) {
     state.draft = null;
     state.dirty = false;
   }
@@ -267,7 +279,7 @@ async function importCsvFile() {
     if (!(await ask(lines, { title: "CSV-Import", okLabel: "Übernehmen", cancelLabel: "Abbrechen" }))) return;
     const next: Manifest = structuredClone(state.manifest!);
     (next[state.kind] ??= []).push(...p.items);
-    if (await persist(next)) {
+    if (await persist(next, { done: `${p.items.length} Einträge wurden aus CSV importiert.`, undone: "Der CSV-Import wurde rückgängig gemacht." })) {
       state.page = "inventory";
       state.draft = null;
       state.dirty = false;
@@ -276,6 +288,23 @@ async function importCsvFile() {
   } catch (e) {
     await message(`CSV-Import abgebrochen, nichts geändert: ${e instanceof Error ? e.message : e}`, { title: "Keyboard Manager", kind: "error" });
   }
+}
+
+// ---------- undo ----------
+
+async function undoLast() {
+  const u = state.undo;
+  if (!u || state.busy || !(await confirmDiscard())) return;
+  state.undo = null; // keeps persist from deleting the photo files being restored
+  if (await persist(u.previous)) {
+    state.notice = u.undone;
+    state.selection = [];
+    state.draft = null;
+    state.dirty = false;
+  } else {
+    state.undo = u;
+  }
+  render();
 }
 
 // ---------- reports ----------
@@ -367,6 +396,7 @@ function render() {
         <button data-action="csv-import" title="Einträge aus einer CSV-Datei übernehmen">Import</button>
         <button class="primary" data-action="new">+ ${KINDS[state.kind].singular}</button>
       </header>
+      ${state.undo || state.notice ? `<div class="notice" role="status">${esc(state.notice)}${state.undo ? ` <button data-action="undo" title="Strg+Z / ⌘Z">Rückgängig</button>` : ""}</div>` : ""}
       <div id="items">${state.view === "table" ? renderTable() : renderGallery()}</div>
     </main>
     <section class="editor">${state.selection.length > 1 ? renderBulk() : state.draft ? renderEditor() : `<p class="empty">Eintrag auswählen oder neu anlegen.<br><small>Mehrere mit Strg-/⌘- oder Umschalt-Klick wählen, um sie gemeinsam zu bearbeiten.</small></p>`}</section>`}`;
@@ -562,7 +592,8 @@ async function applyBulkEdit() {
   }
   try {
     const next = applyBulk(state.manifest!, state.kind, state.selection, changes);
-    if (await persist(next)) state.selection = [];
+    const n = state.selection.length;
+    if (await persist(next, { done: `${n} Einträge wurden gemeinsam geändert.`, undone: "Die Sammelbearbeitung wurde rückgängig gemacht." })) state.selection = [];
   } catch (e) {
     await message(`Sammelbearbeitung abgebrochen, nichts geändert: ${e instanceof Error ? e.message : e}`, { title: "Keyboard Manager", kind: "error" });
   }
@@ -716,6 +747,7 @@ app.addEventListener("click", async (e) => {
       return render();
     case "new": if (await confirmDiscard()) openItem(newItem(state.kind), true); return;
     case "save": return saveDraft();
+    case "undo": return undoLast();
     case "bulk-apply": return applyBulkEdit();
     case "bulk-cancel": state.selection = []; return render();
     case "discard": return openItem(state.isNew ? null : items().find((i) => i.id === state.draft?.id) ?? null);
@@ -737,6 +769,16 @@ app.addEventListener("click", async (e) => {
       state.draft!.installations.splice(Number(button.dataset.index), 1);
       state.dirty = true;
       return render();
+  }
+});
+
+// Ctrl/Cmd+Z undoes the last deletion, bulk edit or CSV import; text fields keep their own undo.
+document.addEventListener("keydown", (e) => {
+  const target = e.target as HTMLElement;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z" && state.undo
+    && !target.closest("input, textarea, select")) {
+    e.preventDefault();
+    undoLast();
   }
 });
 

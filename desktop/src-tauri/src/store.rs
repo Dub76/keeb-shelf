@@ -209,6 +209,29 @@ pub fn add_photo(root: &Path, src: &Path, owner_type: &str, owner_id: &str) -> R
     Ok(rec)
 }
 
+/// Deletes photo files the saved manifest no longer lists: photos of a deletion that was
+/// not undone before the app closed, or files left by a crash between copy and save.
+/// Does nothing unless the manifest exists and every photo record is valid.
+pub fn prune_orphan_photos(root: &Path) -> Result<usize, String> {
+    if !manifest_path(root).exists() {
+        return Ok(0);
+    }
+    let m = load(root)?;
+    let mut keep = std::collections::HashSet::new();
+    for p in m.get("photos").and_then(Value::as_array).into_iter().flatten() {
+        keep.insert(photo_file_name(p)?);
+    }
+    let Ok(entries) = fs::read_dir(photos_dir(root)) else { return Ok(0) };
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if entry.path().is_file() && !keep.contains(&name) && fs::remove_file(entry.path()).is_ok() {
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
 pub fn remove_photo_file(root: &Path, record: &Value) -> Result<(), String> {
     let name = photo_file_name(record)?;
     match fs::remove_file(photos_dir(root).join(name)) {
@@ -499,6 +522,21 @@ mod tests {
         zip.by_name("[Content_Types].xml").unwrap().read_to_string(&mut text).unwrap();
         assert_eq!(text, "<a>ä</a>");
         assert!(write_text_zip(&dest, &[("../x".into(), String::new())]).is_err());
+    }
+
+    #[test]
+    fn prunes_only_unlisted_photo_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("fresh");
+        fs::create_dir_all(photos_dir(&fresh)).unwrap();
+        fs::write(photos_dir(&fresh).join("x.png"), PNG).unwrap();
+        assert_eq!(prune_orphan_photos(&fresh).unwrap(), 0, "no manifest: keep everything");
+        let m = sample(dir.path());
+        fs::write(photos_dir(dir.path()).join("held.png"), PNG).unwrap();
+        assert_eq!(prune_orphan_photos(dir.path()).unwrap(), 1);
+        let kept = photo_file_name(&m["photos"][0]).unwrap();
+        assert!(photos_dir(dir.path()).join(kept).exists());
+        assert!(!photos_dir(dir.path()).join("held.png").exists());
     }
 
     #[test]
