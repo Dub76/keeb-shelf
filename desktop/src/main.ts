@@ -3,6 +3,7 @@ import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
+import { statistics, type Bucket } from "./stats.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
 
 type Item = Record<string, any>;
@@ -11,6 +12,7 @@ const state = {
   manifest: null as Manifest | null,
   loadError: "",
   kind: "boards" as Kind,
+  page: "inventory" as "inventory" | "stats",
   view: "table" as "table" | "gallery",
   search: "",
   draft: null as Item | null,
@@ -262,7 +264,8 @@ function render() {
   app.innerHTML = `
     <aside class="sidebar">
       <h1>Keyboard Manager</h1>
-      <nav>${KIND_ORDER.map((k) => `<button class="nav ${k === state.kind ? "active" : ""}" data-kind="${k}">${KINDS[k].label}<span>${items(k).length}</span></button>`).join("")}</nav>
+      <nav>${KIND_ORDER.map((k) => `<button class="nav ${state.page === "inventory" && k === state.kind ? "active" : ""}" data-kind="${k}">${KINDS[k].label}<span>${items(k).length}</span></button>`).join("")}
+        <button class="nav ${state.page === "stats" ? "active" : ""}" data-action="stats">Statistik</button></nav>
       <div class="sidebar-foot">
         <button data-action="import">Backup importieren …</button>
         <button data-action="export">Backup exportieren …</button>
@@ -272,7 +275,7 @@ function render() {
         <small>${state.manifest.photos.length} Fotos · Version 0.1.0</small>
       </div>
     </aside>
-    <main class="list">
+    ${state.page === "stats" ? renderStats() : `<main class="list">
       <header>
         <input type="search" id="search" placeholder="Suchen" value="${esc(state.search)}" />
         <div class="segmented">
@@ -283,8 +286,31 @@ function render() {
       </header>
       <div id="items">${state.view === "table" ? renderTable() : renderGallery()}</div>
     </main>
-    <section class="editor">${state.draft ? renderEditor() : `<p class="empty">Eintrag auswählen oder neu anlegen.</p>`}</section>`;
+    <section class="editor">${state.draft ? renderEditor() : `<p class="empty">Eintrag auswählen oder neu anlegen.</p>`}</section>`}`;
   hydratePhotos();
+}
+
+function renderStats(): string {
+  const boards = items("boards");
+  if (!boards.length) return `<main class="stats"><p class="empty">Sobald Keyboards erfasst sind, erscheinen hier die Kennzahlen.</p></main>`;
+  const s = statistics(boards);
+  const tile = (title: string, value: string, detail = "") =>
+    `<div class="tile"><small>${esc(title)}</small><strong>${esc(value)}</strong><small>${esc(detail) || "&nbsp;"}</small></div>`;
+  const breakdown = (title: string, list: Bucket[]) => {
+    const max = Math.max(1, ...list.map((b) => b.count));
+    return `<section class="breakdown"><h3>${esc(title)}</h3>${list.length ? list.map((b) => `<div class="bar-row">
+      <span>${esc(b.label)}</span><span class="bar"><span style="width:${(b.count / max) * 100}%"></span></span><span>${b.count}</span></div>`).join("") : `<p class="empty">Keine Daten</p>`}</section>`;
+  };
+  return `<main class="stats">
+    <div class="tiles">
+      ${tile("Sammlungswert", priceFormat.format(s.collectionValue), s.unpricedBoardCount ? `${s.unpricedBoardCount} ohne Preis` : "")}
+      ${tile("Keyboards in der Sammlung", String(s.collectionBoardCount))}
+      ${tile("Durchschnittspreis", s.averagePrice === undefined ? "–" : priceFormat.format(s.averagePrice))}
+    </div>
+    <p class="hint">Wert und Auswertungen zählen vorhandene und bestellte Keyboards. Verkaufte und Wunschliste erscheinen nur beim Status.</p>
+    <div class="breakdowns">
+      ${breakdown("Status", s.byStatus)}${breakdown("Hersteller", s.byManufacturer)}${breakdown("Format", s.byFormat)}${breakdown("Farbe", s.byColor)}${breakdown("Gewicht-Material", s.byWeightMaterial)}
+    </div></main>`;
 }
 
 function renderTable(): string {
@@ -495,7 +521,8 @@ app.addEventListener("click", async (e) => {
   if (state.busy) return;
 
   if (button?.dataset.kind) {
-    if (button.dataset.kind === state.kind || !(await confirmDiscard())) return;
+    if ((state.page === "inventory" && button.dataset.kind === state.kind) || !(await confirmDiscard())) return;
+    state.page = "inventory";
     state.kind = button.dataset.kind as Kind;
     state.search = "";
     return openItem(null);
@@ -510,6 +537,12 @@ app.addEventListener("click", async (e) => {
   }
   switch (button?.dataset.action) {
     case "reload": return load();
+    case "stats":
+      if (state.page === "stats" || !(await confirmDiscard())) return;
+      state.page = "stats";
+      state.draft = null;
+      state.dirty = false;
+      return render();
     case "new": if (await confirmDiscard()) openItem(newItem(state.kind), true); return;
     case "save": return saveDraft();
     case "discard": return openItem(state.isNew ? null : items().find((i) => i.id === state.draft?.id) ?? null);

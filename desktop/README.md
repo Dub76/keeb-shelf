@@ -15,7 +15,7 @@ npm run tauri dev
 ## Tests
 
 ```bash
-node --test src/relations.test.ts
+node --test src/*.test.ts
 cd src-tauri && cargo test
 # Rundlauf mit einem echten macOS-Backup:
 KM_REAL_BACKUP=/pfad/zum/backup.zip cargo test -- --ignored

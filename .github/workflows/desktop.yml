@@ -35,7 +35,7 @@ jobs:
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: npm ci
       - name: Frontend tests
-        run: node --test src/relations.test.ts
+        run: node --test src/*.test.ts
       - name: Rust tests
         working-directory: desktop/src-tauri
         run: cargo test
