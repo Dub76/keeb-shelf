@@ -25,7 +25,7 @@ struct SettingsView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
 
-            LabeledContent("Datenhaltung", value: "SQLite · lokal")
+            dataFolderSection
             LabeledContent("Migrationsmodus", value: "Nur lesende V1-Quelle")
 
             if store.automaticBackupsDirectoryURL != nil {
@@ -69,6 +69,75 @@ struct SettingsView: View {
             await store.refreshAutomaticBackupStatus()
         }
         .navigationTitle("Allgemein")
+    }
+
+    private var dataFolderSection: some View {
+        Section("Datenordner") {
+            LabeledContent("Ort") {
+                Text(dataFolder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(dataFolder.path)
+            }
+            HStack {
+                Button("Ordner wählen …") {
+                    chooseDataFolder()
+                }
+                if dataFolder.path != MigrationStorageLayout.localDefault.rootURL.path {
+                    Button("Lokal speichern") {
+                        switchDataFolder(to: MigrationStorageLayout.localDefault.rootURL)
+                    }
+                }
+                Button("Im Finder zeigen") {
+                    NSWorkspace.shared.activateFileViewerSelecting([dataFolder])
+                }
+            }
+            Text("Für zwei Macs einen Ordner in iCloud Drive wählen. Die App immer nur auf einem Mac gleichzeitig geöffnet haben und vor dem Wechsel warten, bis iCloud synchronisiert hat.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var dataFolder: URL {
+        MigrationStorageLayout.default.rootURL
+    }
+
+    private func chooseDataFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = L10n.text("Auswählen")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        switchDataFolder(to: url)
+    }
+
+    /// Switching needs a restart: every service resolved the folder at launch.
+    private func switchDataFolder(to url: URL) {
+        let confirm = NSAlert()
+        confirm.messageText = L10n.text("Datenordner wechseln?")
+        let parks = DataFolderSwitch.parksOldCollection(leaving: .default)
+        switch (DataFolderSwitch.containsCollection(url), parks) {
+        case (true, true):
+            confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.")
+        case (false, true):
+            confirm.informativeText = L10n.text("Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.")
+        case (true, false):
+            confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.")
+        case (false, false):
+            confirm.informativeText = L10n.text("Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.")
+        }
+        confirm.addButton(withTitle: L10n.text("Wechseln und beenden"))
+        confirm.addButton(withTitle: L10n.text("Abbrechen"))
+        guard confirm.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try DataFolderSwitch.perform(from: .default, to: url)
+            DataFolderSwitch.remember(url)
+            NSApplication.shared.terminate(nil)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
     }
 
     private var automaticBackupSection: some View {

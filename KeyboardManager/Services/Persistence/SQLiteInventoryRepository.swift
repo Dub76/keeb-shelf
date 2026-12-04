@@ -185,7 +185,9 @@ actor SQLiteInventoryRepository: InventoryRepository {
 
     private static func configure(_ database: OpaquePointer) throws {
         try execute("PRAGMA foreign_keys = ON;", in: database)
-        try execute("PRAGMA journal_mode = WAL;", in: database)
+        // DELETE keeps the database a single file between writes. With WAL,
+        // iCloud Drive could sync `-wal`/`-shm` apart from the main file.
+        try execute("PRAGMA journal_mode = DELETE;", in: database)
         try execute("PRAGMA synchronous = FULL;", in: database)
         try execute("PRAGMA busy_timeout = 5000;", in: database)
     }

@@ -113,6 +113,106 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertTrue(second.acquire())
     }
 
+    func testDataFolderSwitchCopiesCollectionAndParksOldCopy() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let local = MigrationStorageLayout(rootURL: base.appendingPathComponent("Local"))
+        let cloud = base.appendingPathComponent("Cloud")
+        try FileManager.default.createDirectory(at: local.currentPhotosDirectoryURL, withIntermediateDirectories: true)
+        try Data("db".utf8).write(to: local.currentDatabaseURL)
+        try Data("photo".utf8).write(to: local.currentPhotosDirectoryURL.appendingPathComponent("a.jpg"))
+
+        XCTAssertThrowsError(try DataFolderSwitch.perform(from: local, to: local.rootURL)) {
+            XCTAssertEqual($0 as? DataFolderSwitchError, .sameFolder)
+        }
+        XCTAssertThrowsError(try DataFolderSwitch.perform(from: local, to: local.currentDirectoryURL)) {
+            XCTAssertEqual($0 as? DataFolderSwitchError, .insideCurrentFolder)
+        }
+
+        try DataFolderSwitch.perform(from: local, to: cloud, parkOldCollection: true, now: Date(timeIntervalSince1970: 42))
+
+        let target = MigrationStorageLayout(rootURL: cloud)
+        XCTAssertEqual(try Data(contentsOf: target.currentDatabaseURL), Data("db".utf8))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: target.currentPhotosDirectoryURL.appendingPathComponent("a.jpg").path
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: local.currentDirectoryURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: local.backupsRootURL.appendingPathComponent("Current-before-folder-switch-42/inventory.sqlite").path
+        ))
+    }
+
+    func testDataFolderSwitchKeepsCollectionAlreadyInTarget() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let local = MigrationStorageLayout(rootURL: base.appendingPathComponent("Local"))
+        let cloud = MigrationStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
+        for (layout, content) in [(local, "local"), (cloud, "cloud")] {
+            try FileManager.default.createDirectory(at: layout.currentDirectoryURL, withIntermediateDirectories: true)
+            try Data(content.utf8).write(to: layout.currentDatabaseURL)
+        }
+
+        try DataFolderSwitch.perform(from: local, to: cloud.rootURL, parkOldCollection: true)
+
+        XCTAssertEqual(try Data(contentsOf: cloud.currentDatabaseURL), Data("cloud".utf8))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: local.currentDirectoryURL.path))
+    }
+
+    func testLeavingSharedFolderKeepsItsCollectionForTheOtherMac() throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let cloud = MigrationStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
+        let local = base.appendingPathComponent("Local")
+        try FileManager.default.createDirectory(at: cloud.currentDirectoryURL, withIntermediateDirectories: true)
+        try Data("cloud".utf8).write(to: cloud.currentDatabaseURL)
+
+        XCTAssertFalse(DataFolderSwitch.parksOldCollection(leaving: cloud))
+        try DataFolderSwitch.perform(from: cloud, to: local)
+
+        XCTAssertEqual(try Data(contentsOf: cloud.currentDatabaseURL), Data("cloud".utf8))
+        XCTAssertEqual(
+            try Data(contentsOf: MigrationStorageLayout(rootURL: local).currentDatabaseURL),
+            Data("cloud".utf8)
+        )
+        XCTAssertTrue(DataFolderSwitch.parksOldCollection(leaving: .localDefault))
+    }
+
+    func testDataFolderOwnershipWarnsOnlyAboutOtherMacs() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyboardManagerOwner-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suites = ["a", "b"].map { "KeyboardManagerOwnerTests.\($0).\(UUID().uuidString)" }
+        defer { suites.forEach { UserDefaults.standard.removePersistentDomain(forName: $0) } }
+        let macA = DataFolderOwnership(rootURL: root, defaults: UserDefaults(suiteName: suites[0])!, name: "A")
+        let macB = DataFolderOwnership(rootURL: root, defaults: UserDefaults(suiteName: suites[1])!, name: "B")
+
+        XCTAssertNil(macB.otherHolder())
+        macA.claim()
+        XCTAssertNil(macA.otherHolder(), "Own note, e.g. after a crash, does not warn.")
+        XCTAssertEqual(macB.otherHolder()?.name, "A")
+        macB.release()
+        XCTAssertEqual(macB.otherHolder()?.name, "A", "B must not remove A's note.")
+        macA.release()
+        XCTAssertNil(macB.otherHolder())
+    }
+
+    func testRepositoryLeavesNoWALFileAfterSaving() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyboardManagerJournal-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appendingPathComponent("inventory.sqlite")
+        let repository = SQLiteInventoryRepository(databaseURL: url)
+
+        try await repository.saveSnapshot(.empty)
+        _ = try await repository.loadSnapshot()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + "-wal"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + "-shm"))
+    }
+
     func testPriceAndGramsParsing() {
         let cases: [(String, Decimal?)] = [
             ("349,99", Decimal(string: "349.99")),

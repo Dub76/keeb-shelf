@@ -9,7 +9,18 @@ struct MigrationStorageLayout: Hashable, Sendable {
         self.rootURL = rootURL.standardizedFileURL
     }
 
+    /// Path of a data folder the user chose instead of Application Support,
+    /// e.g. in iCloud Drive to share the collection between two Macs.
+    static let dataFolderPathKey = "dataFolderPath"
+
     static var `default`: MigrationStorageLayout {
+        if let path = UserDefaults.standard.string(forKey: dataFolderPathKey), !path.isEmpty {
+            return MigrationStorageLayout(rootURL: URL(fileURLWithPath: path, isDirectory: true))
+        }
+        return localDefault
+    }
+
+    static var localDefault: MigrationStorageLayout {
         let applicationSupport = FileManager.default.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
@@ -97,5 +108,147 @@ final class InstanceLock: @unchecked Sendable {
         guard descriptor >= 0 else { return }
         close(descriptor)
         descriptor = -1
+    }
+}
+
+enum DataFolderSwitchError: LocalizedError, Equatable {
+    case sameFolder
+    case insideCurrentFolder
+    case unfinishedFolder
+
+    var errorDescription: String? {
+        switch self {
+        case .sameFolder:
+            L10n.text("Dieser Ordner wird bereits verwendet.")
+        case .insideCurrentFolder:
+            L10n.text("Der neue Datenordner darf nicht im bisherigen Datenordner liegen.")
+        case .unfinishedFolder:
+            L10n.text("Der Ordner enthält einen Ordner „Current“ ohne Datenbank. Bitte einen anderen oder leeren Ordner wählen.")
+        }
+    }
+}
+
+/// Moves the app to another data folder. Takes effect after a restart,
+/// because every service resolves `MigrationStorageLayout.default` once.
+enum DataFolderSwitch {
+    static func containsCollection(_ rootURL: URL) -> Bool {
+        FileManager.default.fileExists(
+            atPath: MigrationStorageLayout(rootURL: rootURL).currentDatabaseURL.path
+        )
+    }
+
+    /// Only the local folder's `Current` is parked when leaving it. A shared
+    /// folder (iCloud Drive) keeps its collection for the other Mac.
+    static func parksOldCollection(leaving current: MigrationStorageLayout) -> Bool {
+        current.rootURL.resolvingSymlinksInPath().path
+            == MigrationStorageLayout.localDefault.rootURL.resolvingSymlinksInPath().path
+    }
+
+    /// A collection already in `targetRoot` is used as is (the second Mac);
+    /// otherwise the current one is copied there. Leaving the local folder,
+    /// its `Current` folder is then parked in its `Backups` folder, so
+    /// switching back later never picks up an outdated collection.
+    static func perform(
+        from current: MigrationStorageLayout,
+        to targetRoot: URL,
+        parkOldCollection: Bool? = nil,
+        fileManager: FileManager = .default,
+        now: Date = .now
+    ) throws {
+        let target = MigrationStorageLayout(rootURL: targetRoot.resolvingSymlinksInPath())
+        let currentRoot = current.rootURL.resolvingSymlinksInPath()
+        guard target.rootURL.path != currentRoot.path else {
+            throw DataFolderSwitchError.sameFolder
+        }
+        guard !target.rootURL.path.hasPrefix(currentRoot.path + "/") else {
+            throw DataFolderSwitchError.insideCurrentFolder
+        }
+        let hasCurrentData = fileManager.fileExists(atPath: current.currentDirectoryURL.path)
+        if !containsCollection(target.rootURL) {
+            guard !fileManager.fileExists(atPath: target.currentDirectoryURL.path) else {
+                throw DataFolderSwitchError.unfinishedFolder
+            }
+            try fileManager.createDirectory(at: target.rootURL, withIntermediateDirectories: true)
+            if hasCurrentData {
+                do {
+                    try fileManager.copyItem(at: current.currentDirectoryURL, to: target.currentDirectoryURL)
+                } catch {
+                    try? fileManager.removeItem(at: target.currentDirectoryURL)
+                    throw error
+                }
+            }
+        }
+        if hasCurrentData, parkOldCollection ?? parksOldCollection(leaving: current) {
+            try fileManager.createDirectory(at: current.backupsRootURL, withIntermediateDirectories: true)
+            try fileManager.moveItem(
+                at: current.currentDirectoryURL,
+                to: current.backupsRootURL.appendingPathComponent(
+                    "Current-before-folder-switch-\(Int(now.timeIntervalSince1970))",
+                    isDirectory: true
+                )
+            )
+        }
+    }
+
+    static func remember(_ rootURL: URL, defaults: UserDefaults = .standard) {
+        if rootURL.standardizedFileURL.path == MigrationStorageLayout.localDefault.rootURL.path {
+            defaults.removeObject(forKey: MigrationStorageLayout.dataFolderPathKey)
+        } else {
+            defaults.set(rootURL.standardizedFileURL.path, forKey: MigrationStorageLayout.dataFolderPathKey)
+        }
+    }
+}
+
+/// Notes in the data folder which Mac has it open. `InstanceLock` only works
+/// on one Mac; this note travels with a shared folder (iCloud Drive) to the
+/// other Mac. It only warns, because iCloud delivers it with a delay.
+struct DataFolderOwnership {
+    struct Holder: Codable, Equatable {
+        var deviceID: String
+        var name: String
+        var since: Date
+    }
+
+    static let deviceIDKey = "dataFolderDeviceID"
+
+    let fileURL: URL
+    let me: Holder
+
+    init(rootURL: URL, defaults: UserDefaults = .standard, name: String? = nil, now: Date = .now) {
+        fileURL = rootURL.appendingPathComponent("in-use.json")
+        let deviceID = defaults.string(forKey: Self.deviceIDKey) ?? {
+            let id = UUID().uuidString
+            defaults.set(id, forKey: Self.deviceIDKey)
+            return id
+        }()
+        me = Holder(
+            deviceID: deviceID,
+            name: name ?? Host.current().localizedName ?? "Mac",
+            since: now
+        )
+    }
+
+    /// The other Mac that has the folder open, if any. A note left by this
+    /// Mac (after a crash) does not count.
+    func otherHolder() -> Holder? {
+        guard let data = try? Data(contentsOf: fileURL),
+              let holder = try? JSONDecoder().decode(Holder.self, from: data),
+              holder.deviceID != me.deviceID else { return nil }
+        return holder
+    }
+
+    func claim() {
+        try? FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try? JSONEncoder().encode(me).write(to: fileURL, options: .atomic)
+    }
+
+    func release() {
+        guard let data = try? Data(contentsOf: fileURL),
+              let holder = try? JSONDecoder().decode(Holder.self, from: data),
+              holder.deviceID == me.deviceID else { return }
+        try? FileManager.default.removeItem(at: fileURL)
     }
 }

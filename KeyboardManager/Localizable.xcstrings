@@ -829,6 +829,16 @@
         }
       }
     },
+    "Beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        }
+      }
+    },
     "Beim Start wird höchstens einmal täglich nach stabilen GitHub-Releases gesucht.": {
       "localizations": {
         "en": {
@@ -1435,6 +1445,26 @@
         }
       }
     },
+    "Datenordner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data folder"
+          }
+        }
+      }
+    },
+    "Datenordner wechseln?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change data folder?"
+          }
+        }
+      }
+    },
     "Dekodierte Bildabmessungen weichen von V1-Metadaten ab.": {
       "localizations": {
         "en": {
@@ -1651,6 +1681,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "The name is required."
+          }
+        }
+      }
+    },
+    "Der neue Datenordner darf nicht im bisherigen Datenordner liegen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new data folder must not be inside the current data folder."
+          }
+        }
+      }
+    },
+    "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder already contains a collection. It will be used from now on. This Mac's previous collection is moved to the “Backups” folder. Keyboard Manager then quits."
+          }
+        }
+      }
+    },
+    "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder already contains a collection. It will be used from now on. The collection in the previous folder stays there unchanged. Keyboard Manager then quits."
+          }
+        }
+      }
+    },
+    "Der Ordner enthält einen Ordner „Current“ ohne Datenbank. Bitte einen anderen oder leeren Ordner wählen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder contains a “Current” folder without a database. Please choose another or an empty folder."
           }
         }
       }
@@ -1915,12 +1985,42 @@
         }
       }
     },
+    "Die Sammlung ist auf „%@“ geöffnet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The collection is open on “%@”."
+          }
+        }
+      }
+    },
     "Die Sammlung wird auf den Stand vom %@ zurückgesetzt. Der aktuelle Stand wird vorher in den Ordner „Backups“ verschoben.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The collection will be reset to the state of %@. The current state is first moved to the “Backups” folder."
+          }
+        }
+      }
+    },
+    "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The collection is copied to the folder and stored there from now on. The previous copy is moved to the “Backups” folder. Keyboard Manager then quits."
+          }
+        }
+      }
+    },
+    "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The collection is copied to the folder and stored there from now on. The collection in the previous folder stays there unchanged. Keyboard Manager then quits."
           }
         }
       }
@@ -2101,6 +2201,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "These imported image addresses are not contacted automatically."
+          }
+        }
+      }
+    },
+    "Dieser Ordner wird bereits verwendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder is already in use."
           }
         }
       }
@@ -2791,6 +2901,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "For “%@”, %lld of %lld switches would be installed."
+          }
+        }
+      }
+    },
+    "Für zwei Macs einen Ordner in iCloud Drive wählen. Die App immer nur auf einem Mac gleichzeitig geöffnet haben und vor dem Wechsel warten, bis iCloud synchronisiert hat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To use two Macs, choose a folder in iCloud Drive. Keep the app open on only one Mac at a time, and wait for iCloud to sync before switching."
           }
         }
       }
@@ -3645,6 +3765,16 @@
         }
       }
     },
+    "Lokal speichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Store locally"
+          }
+        }
+      }
+    },
     "Lokale Fotos": {
       "localizations": {
         "en": {
@@ -4225,6 +4355,16 @@
         }
       }
     },
+    "Ort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        }
+      }
+    },
     "Passe Suche oder Filter an.": {
       "localizations": {
         "en": {
@@ -4585,6 +4725,16 @@
         }
       }
     },
+    "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keyboard Manager auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since %@. If both Macs work at the same time, changes are lost. Quit Keyboard Manager on the other Mac and wait for iCloud to sync. If the app crashed there, you can open anyway."
+          }
+        }
+      }
+    },
     "Seite %lld": {
       "localizations": {
         "en": {
@@ -4911,6 +5061,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Top housing"
+          }
+        }
+      }
+    },
+    "Trotzdem öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open anyway"
           }
         }
       }
@@ -5331,6 +5491,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Select a V1 ZIP (schema 3–6), an older full JSON backup, or the V1 data folder containing keyboard-manager.sqlite and photos/. Quit V1 before a direct SQLite check. The source remains unchanged."
+          }
+        }
+      }
+    },
+    "Wechseln und beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change and quit"
           }
         }
       }

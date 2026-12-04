@@ -563,6 +563,23 @@ const translations = {
   "Wird angelegt": "Will be created",
   "Fehler (werden nicht importiert)": "Errors (not imported)",
   "Übersprungen": "Skipped",
+  "Datenordner": "Data folder",
+  "Ort": "Location",
+  "Lokal speichern": "Store locally",
+  "Für zwei Macs einen Ordner in iCloud Drive wählen. Die App immer nur auf einem Mac gleichzeitig geöffnet haben und vor dem Wechsel warten, bis iCloud synchronisiert hat.": "To use two Macs, choose a folder in iCloud Drive. Keep the app open on only one Mac at a time, and wait for iCloud to sync before switching.",
+  "Datenordner wechseln?": "Change data folder?",
+  "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.": "The folder already contains a collection. It will be used from now on. This Mac's previous collection is moved to the “Backups” folder. Keyboard Manager then quits.",
+  "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.": "The collection is copied to the folder and stored there from now on. The previous copy is moved to the “Backups” folder. Keyboard Manager then quits.",
+  "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.": "The folder already contains a collection. It will be used from now on. The collection in the previous folder stays there unchanged. Keyboard Manager then quits.",
+  "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.": "The collection is copied to the folder and stored there from now on. The collection in the previous folder stays there unchanged. Keyboard Manager then quits.",
+  "Wechseln und beenden": "Change and quit",
+  "Dieser Ordner wird bereits verwendet.": "This folder is already in use.",
+  "Der neue Datenordner darf nicht im bisherigen Datenordner liegen.": "The new data folder must not be inside the current data folder.",
+  "Der Ordner enthält einen Ordner „Current“ ohne Datenbank. Bitte einen anderen oder leeren Ordner wählen.": "The folder contains a “Current” folder without a database. Please choose another or an empty folder.",
+  "Die Sammlung ist auf „%@“ geöffnet.": "The collection is open on “%@”.",
+  "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keyboard Manager auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.": "Since %@. If both Macs work at the same time, changes are lost. Quit Keyboard Manager on the other Mac and wait for iCloud to sync. If the app crashed there, you can open anyway.",
+  "Beenden": "Quit",
+  "Trotzdem öffnen": "Open anyway",
   "Zeile %lld%@": "Row %lld%@"
 };
 

@@ -27,6 +27,9 @@ struct KeyboardManagerApp: App {
                 RunningInstance.handOver()
             }
             RunningInstance.lock = lock
+            if environment["KEYBOARD_MANAGER_UI_TEST_ROOT"]?.isEmpty ?? true {
+                RunningInstance.claimDataFolder()
+            }
         }
         if let testRoot = environment["KEYBOARD_MANAGER_UI_TEST_ROOT"], !testRoot.isEmpty {
             let suiteName = "de.r3d42.KeyboardManagerV2.uitests"
@@ -187,6 +190,39 @@ struct KeyboardManagerApp: App {
 @MainActor
 enum RunningInstance {
     static var lock: InstanceLock?
+    private static var ownership: DataFolderOwnership?
+    private static var terminationObserver: NSObjectProtocol?
+
+    /// Warns when another Mac has the shared data folder open, then marks it
+    /// as used by this Mac until the app quits.
+    static func claimDataFolder() {
+        let ownership = DataFolderOwnership(rootURL: MigrationStorageLayout.default.rootURL)
+        if let other = ownership.otherHolder() {
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = L10n.text("Die Sammlung ist auf „%@“ geöffnet.", arguments: other.name)
+            alert.informativeText = L10n.text(
+                "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keyboard Manager auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.",
+                arguments: other.since.formatted(date: .abbreviated, time: .shortened)
+            )
+            alert.addButton(withTitle: L10n.text("Beenden"))
+            alert.addButton(withTitle: L10n.text("Trotzdem öffnen"))
+            if alert.runModal() == .alertFirstButtonReturn {
+                exit(0)
+            }
+        }
+        ownership.claim()
+        self.ownership = ownership
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: nil
+        ) { _ in
+            MainActor.assumeIsolated {
+                RunningInstance.ownership?.release()
+            }
+        }
+    }
 
     static func handOver() -> Never {
         let others = NSRunningApplication
