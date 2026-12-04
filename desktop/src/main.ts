@@ -10,6 +10,7 @@ import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
 import { applyBulk, BULK_FIELDS } from "./bulk.ts";
 import { buildReport, printHtml, reportFileName, statusLabel, xlsxEntries } from "./report.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
+import { emptyQuery, FILTERS, filterValues, activeFilters, query, sorts, type Query, type Sort } from "./query.ts";
 import { dateTime, language, money, setLanguage, shortDate, t, translateError } from "./i18n.ts";
 
 function errText(e: unknown): string {
@@ -29,6 +30,8 @@ const state = {
   page: "inventory" as "inventory" | "stats",
   view: "table" as "table" | "gallery",
   search: "",
+  // Filters and sort order per kind, kept while the app runs (like the macOS overview).
+  queries: {} as Partial<Record<Kind, Query>>,
   draft: null as Item | null,
   isNew: false,
   dirty: false,
@@ -406,10 +409,44 @@ function displayValue(kind: Kind, key: string, item: Item): string {
   return String(v ?? "");
 }
 
+function currentQuery(): Query {
+  return { ...(state.queries[state.kind] ??= emptyQuery()), search: state.search };
+}
+
+// Text shown for a stored value, so filters and column sorting follow what the user sees.
+function labelFor(key: string, v: string): string {
+  const field = KINDS[state.kind].fields.find((f) => f.key === key);
+  if (field?.type === "select") {
+    const label = field.options.find(([o]) => o === v)?.[1];
+    return label === undefined ? v : t(label);
+  }
+  return key === "status" ? statusLabel(v) : v;
+}
+
 function filtered(): Item[] {
-  const q = state.search.trim().toLowerCase();
-  const list = items().filter((i) => !q || Object.values(i).some((v) => typeof v === "string" && v.toLowerCase().includes(q)));
-  return list.sort((a, b) => String(a.name).localeCompare(String(b.name), language(), { sensitivity: "base" }));
+  return query(state.kind, items(), currentQuery(), labelFor);
+}
+
+function renderFilters(): string {
+  const q = currentQuery();
+  const all = items();
+  const selects = FILTERS[state.kind].map((f) => {
+    const values = filterValues(state.kind, f.key, all);
+    const chosen = q.filters[f.key] ?? "";
+    if (chosen && !values.includes(chosen)) values.unshift(chosen);
+    return `<select data-filter="${f.key}" title="${esc(t(f.label))}" class="${chosen ? "active" : ""}"><option value="">${esc(t(f.all))}</option>${values
+      .map((v) => `<option value="${esc(v)}" ${v === chosen ? "selected" : ""}>${esc(labelFor(f.key, v))}</option>`).join("")}</select>`;
+  }).join("");
+  const sortSelect = `<label>${t("Sortierung")} <select id="sort" ${q.column ? `title="${esc(t("Sortiert nach Spalte"))}"` : ""}>${q.column ? `<option value="" selected>${esc(t("Spalte"))}</option>` : ""}${sorts(state.kind)
+    .map(([v, l]) => `<option value="${v}" ${!q.column && q.sort === v ? "selected" : ""}>${esc(t(l))}</option>`).join("")}</select></label>`;
+  return `<div class="filters">${selects}${sortSelect}${activeFilters(q) ? `<button data-action="reset-filters">${t("Filter zurücksetzen")}</button>` : ""}<small id="count">${esc(t("{0} von {1}", filtered().length, all.length))}</small></div>`;
+}
+
+function refreshList() {
+  document.getElementById("items")!.innerHTML = state.view === "table" ? renderTable() : renderGallery();
+  const count = document.getElementById("count");
+  if (count) count.textContent = t("{0} von {1}", filtered().length, items().length);
+  hydratePhotos();
 }
 
 function render() {
@@ -452,6 +489,7 @@ function render() {
         <button data-action="csv-import" title="${t("Einträge aus einer CSV-Datei übernehmen")}">${t("Import")}</button>
         <button class="primary" data-action="new">+ ${esc(t(KINDS[state.kind].singular))}</button>
       </header>
+      ${renderFilters()}
       ${state.undo || state.notice ? `<div class="notice" role="status">${esc(state.notice)}${state.undo ? ` <button data-action="undo" title="${t("Strg+Z / ⌘Z")}">${t("Rückgängig")}</button>` : ""}</div>` : ""}
       <div id="items">${state.view === "table" ? renderTable() : renderGallery()}</div>
     </main>
@@ -491,7 +529,12 @@ function renderTable(): string {
   const rows = filtered();
   if (!rows.length) return `<p class="empty">${t("Keine Einträge.")}</p>`;
   const label = (key: string) => t(def.fields.find((f) => f.key === key)?.label ?? key);
-  return `<table><thead><tr>${def.columns.map((c) => `<th>${esc(label(c))}</th>`).join("")}</tr></thead><tbody>
+  const col = currentQuery().column;
+  const head = (c: string) => {
+    const mark = col?.key === c ? (col.desc ? " ▼" : " ▲") : "";
+    return `<th data-sort="${c}" title="${t("Nach dieser Spalte sortieren")}" ${mark ? `aria-sort="${col!.desc ? "descending" : "ascending"}"` : ""}>${esc(label(c))}${mark}</th>`;
+  };
+  return `<table><thead><tr>${def.columns.map(head).join("")}</tr></thead><tbody>
     ${rows.map((i) => `<tr data-id="${esc(i.id)}" class="${isSelected(i.id) ? "selected" : ""}">${def.columns.map((c) => `<td>${esc(displayValue(state.kind, c, i))}</td>`).join("")}</tr>`).join("")}
   </tbody></table>`;
 }
@@ -741,8 +784,7 @@ app.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "search") {
     state.search = el.value;
-    document.getElementById("items")!.innerHTML = state.view === "table" ? renderTable() : renderGallery();
-    hydratePhotos();
+    refreshList();
   } else if (el.dataset.bulk) {
     state.bulk.values[el.dataset.bulk] = el.value;
   } else if (state.draft && (el.dataset.key || el.dataset.inst !== undefined) && el.type !== "checkbox" && el.tagName !== "SELECT") {
@@ -761,6 +803,12 @@ app.addEventListener("change", (e) => {
     return;
   }
   if (el.id === "language") return void changeLanguage(el.value);
+  if (el.dataset.filter || el.id === "sort") {
+    const q = (state.queries[state.kind] ??= emptyQuery());
+    if (el.dataset.filter) q.filters[el.dataset.filter] = el.value;
+    else if (el.value) { q.sort = el.value as Sort; q.column = null; }
+    return render();
+  }
   if (el.dataset.bulk) state.bulk.values[el.dataset.bulk] = el.value;
   if (state.draft && (el.dataset.key || el.dataset.inst !== undefined) && (el.type === "checkbox" || el.tagName === "SELECT")) {
     readInput(el);
@@ -779,7 +827,17 @@ app.addEventListener("click", async (e) => {
     state.page = "inventory";
     state.kind = button.dataset.kind as Kind;
     state.search = "";
+    // Like the macOS app: filters stay per kind, a column sort ends when the kind changes.
+    const q = state.queries[state.kind];
+    if (q) q.column = null;
     return openItem(null);
+  }
+  const th = target.closest<HTMLElement>("th[data-sort]");
+  if (th) {
+    const q = (state.queries[state.kind] ??= emptyQuery());
+    const key = th.dataset.sort!;
+    q.column = { key, desc: q.column?.key === key ? !q.column.desc : false };
+    return render();
   }
   if (button?.dataset.view) {
     state.view = button.dataset.view as "table" | "gallery";
@@ -795,6 +853,12 @@ app.addEventListener("click", async (e) => {
   }
   switch (button?.dataset.action) {
     case "reload": return load();
+    case "reset-filters": {
+      const q = (state.queries[state.kind] ??= emptyQuery());
+      q.filters = {};
+      state.search = "";
+      return render();
+    }
     case "stats":
       if (state.page === "stats" || !(await confirmDiscard())) return;
       state.page = "stats";

@@ -31,6 +31,13 @@ input[type="checkbox"] { width: auto; }
 .list { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
 .list header { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
 .list header input { flex: 1; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.filters select { max-width: 170px; }
+.filters label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.filters select.active { border-color: var(--accent); }
+.filters small { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+th[data-sort] { cursor: pointer; user-select: none; }
+th[data-sort]:hover { text-decoration: underline; }
 #items { overflow: auto; flex: 1; }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--sel); border-bottom: 1px solid var(--line); }
 .segmented { display: flex; }

@@ -5,6 +5,7 @@ import { EN } from "./en.ts";
 import { KINDS, KIND_ORDER } from "./fields.ts";
 import { money, setLanguage, shortDate, t, translateError } from "./i18n.ts";
 import { buildReport } from "./report.ts";
+import { FILTERS, sorts } from "./query.ts";
 import { statistics } from "./stats.ts";
 import { parseDate } from "./relations.ts";
 
@@ -22,6 +23,10 @@ test("every UI text has an English entry with the same placeholders", () => {
       keys.add(f.label);
       if (f.type === "select") for (const [, l] of f.options) keys.add(l);
     }
+  }
+  for (const k of KIND_ORDER) {
+    for (const f of FILTERS[k]) keys.add(f.label).add(f.all);
+    for (const [, l] of sorts(k)) keys.add(l);
   }
   const empty = { boards: [], keycapSets: [], artisanSets: [], switchSets: [], pcbs: [], photos: [] };
   for (const s of buildReport(empty).sections) for (const c of s.columns) keys.add(c.title);
