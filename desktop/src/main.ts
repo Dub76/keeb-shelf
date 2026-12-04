@@ -6,6 +6,7 @@ import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { KINDS, KIND_ORDER, newItem, type Field, type Kind } from "./fields.ts";
 import { statistics, type Bucket } from "./stats.ts";
 import { csvFileName, exportCsv, previewCsv } from "./csv.ts";
+import { applyBulk, BULK_FIELDS } from "./bulk.ts";
 import { buildReport, printHtml, reportFileName, statusLabel, xlsxEntries } from "./report.ts";
 import { availableSwitches, normalize, parseDate, parsePrice, type Manifest } from "./relations.ts";
 
@@ -24,6 +25,10 @@ const state = {
   rawPrice: "",
   rawDate: "",
   busy: false,
+  // Multi-selection for bulk edit (two or more ids); anchor is the last clicked row for Shift ranges.
+  selection: [] as string[],
+  anchor: "",
+  bulk: { enabled: new Set<string>(), values: {} as Record<string, string> },
   photosDir: "",
   backup: { latest: null as number | null, dir: "", error: null as string | null },
 };
@@ -364,7 +369,7 @@ function render() {
       </header>
       <div id="items">${state.view === "table" ? renderTable() : renderGallery()}</div>
     </main>
-    <section class="editor">${state.draft ? renderEditor() : `<p class="empty">Eintrag auswählen oder neu anlegen.</p>`}</section>`}`;
+    <section class="editor">${state.selection.length > 1 ? renderBulk() : state.draft ? renderEditor() : `<p class="empty">Eintrag auswählen oder neu anlegen.<br><small>Mehrere mit Strg-/⌘- oder Umschalt-Klick wählen, um sie gemeinsam zu bearbeiten.</small></p>`}</section>`}`;
   hydratePhotos();
 }
 
@@ -391,13 +396,17 @@ function renderStats(): string {
     </div></main>`;
 }
 
+function isSelected(id: string): boolean {
+  return state.selection.length ? state.selection.includes(id) : id === state.draft?.id;
+}
+
 function renderTable(): string {
   const def = KINDS[state.kind];
   const rows = filtered();
   if (!rows.length) return `<p class="empty">Keine Einträge.</p>`;
   const label = (key: string) => def.fields.find((f) => f.key === key)?.label ?? key;
   return `<table><thead><tr>${def.columns.map((c) => `<th>${esc(label(c))}</th>`).join("")}</tr></thead><tbody>
-    ${rows.map((i) => `<tr data-id="${esc(i.id)}" class="${i.id === state.draft?.id ? "selected" : ""}">${def.columns.map((c) => `<td>${esc(displayValue(state.kind, c, i))}</td>`).join("")}</tr>`).join("")}
+    ${rows.map((i) => `<tr data-id="${esc(i.id)}" class="${isSelected(i.id) ? "selected" : ""}">${def.columns.map((c) => `<td>${esc(displayValue(state.kind, c, i))}</td>`).join("")}</tr>`).join("")}
   </tbody></table>`;
 }
 
@@ -407,7 +416,7 @@ function renderGallery(): string {
   return `<div class="gallery">${rows.map((i) => {
     const main = state.manifest!.photos.find((p) => p.id === (i.mainPhotoId ?? i.photoIds?.[0]));
     const sub = [i.manufacturer, i.format ?? i.profile ?? i.switchType].filter(Boolean).join(" · ");
-    return `<div class="card ${i.id === state.draft?.id ? "selected" : ""}" data-id="${esc(i.id)}">
+    return `<div class="card ${isSelected(i.id) ? "selected" : ""}" data-id="${esc(i.id)}">
       ${main ? `<img data-photo="${esc(main.id)}" alt="" />` : `<div class="noimg">Kein Foto</div>`}
       <strong>${esc(i.name)}</strong><small>${esc(sub)}</small></div>`;
   }).join("")}</div>`;
@@ -514,6 +523,72 @@ function renderEditor(): string {
     <button data-action="add-photo">Fotos hinzufügen …</button>`;
 }
 
+function renderBulk(): string {
+  const def = KINDS[state.kind];
+  const { enabled, values } = state.bulk;
+  const names = items().filter((i) => state.selection.includes(i.id)).map((i) => i.name);
+  const rows = BULK_FIELDS[state.kind].map((key) => {
+    const f = def.fields.find((x) => x.key === key)!;
+    const on = enabled.has(key);
+    const attr = `data-bulk="${key}" ${on ? "" : "disabled"} aria-label="${esc(f.label)}"`;
+    let input: string;
+    if (f.type === "select") {
+      const value = values[key] ?? f.options[0][0];
+      input = `<select ${attr}>${f.options.map(([o, l]) => `<option value="${esc(o)}" ${o === value ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    } else {
+      const opts = suggestions(f);
+      input = `<input type="text" ${attr} value="${esc(values[key] ?? "")}" placeholder="Neuer Wert" ${opts.length ? `list="bl-${key}"` : ""} />`
+        + (opts.length ? `<datalist id="bl-${key}">${opts.map((o) => `<option value="${esc(o)}">`).join("")}</datalist>` : "");
+    }
+    return `<label class="check"><input type="checkbox" data-bulk-toggle="${key}" ${on ? "checked" : ""} /> ${esc(f.label)}</label>${input}`;
+  }).join("");
+  return `
+    <header><h2>${state.selection.length} ${esc(def.label)} gemeinsam bearbeiten</h2>
+      <div class="actions">
+        <button data-action="bulk-cancel">Abbrechen</button>
+        <button class="primary" data-action="bulk-apply" ${enabled.size && !state.busy ? "" : "disabled"}>${state.selection.length} Einträge ändern</button>
+      </div></header>
+    <p class="hint">Nur angehakte Felder werden geändert. Ein angehaktes leeres Feld wird bei allen Einträgen geleert.</p>
+    <form class="bulk" onsubmit="return false">${rows}</form>
+    <p class="hint">${esc(names.join(", "))}</p>`;
+}
+
+async function applyBulkEdit() {
+  const { enabled, values } = state.bulk;
+  const changes: Record<string, string> = {};
+  for (const key of enabled) {
+    const f = KINDS[state.kind].fields.find((x) => x.key === key)!;
+    changes[key] = values[key] ?? (f.type === "select" ? f.options[0][0] : "");
+  }
+  try {
+    const next = applyBulk(state.manifest!, state.kind, state.selection, changes);
+    if (await persist(next)) state.selection = [];
+  } catch (e) {
+    await message(`Sammelbearbeitung abgebrochen, nichts geändert: ${e instanceof Error ? e.message : e}`, { title: "Keyboard Manager", kind: "error" });
+  }
+  render();
+}
+
+// Ctrl/Cmd toggles a row, Shift selects the range from the last clicked row.
+async function extendSelection(id: string, range: boolean) {
+  if (state.selection.length < 2 && !(await confirmDiscard())) return;
+  let sel = state.selection.length ? [...state.selection] : state.draft && !state.isNew ? [state.draft.id] : [];
+  if (range && state.anchor) {
+    const order = filtered().map((i) => i.id);
+    const [a, b] = [order.indexOf(state.anchor), order.indexOf(id)].sort((x, y) => x - y);
+    if (a >= 0) sel = [...new Set([...sel, ...order.slice(a, b + 1)])];
+  } else {
+    sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id];
+  }
+  state.anchor = id;
+  if (sel.length === 1) return openItem(items().find((i) => i.id === sel[0]) ?? null);
+  state.selection = sel;
+  state.bulk = { enabled: new Set(), values: {} };
+  state.draft = null;
+  state.dirty = false;
+  render();
+}
+
 async function hydratePhotos() {
   for (const img of app.querySelectorAll<HTMLImageElement>("img[data-photo]")) {
     const photo = state.manifest!.photos.find((p) => p.id === img.dataset.photo);
@@ -524,6 +599,8 @@ async function hydratePhotos() {
 // ---------- events ----------
 
 function openItem(item: Item | null, isNew = false) {
+  state.selection = [];
+  if (item) state.anchor = item.id;
   state.draft = item ? structuredClone(item) : null;
   state.isNew = isNew;
   state.dirty = isNew;
@@ -579,6 +656,8 @@ app.addEventListener("input", (e) => {
     state.search = el.value;
     document.getElementById("items")!.innerHTML = state.view === "table" ? renderTable() : renderGallery();
     hydratePhotos();
+  } else if (el.dataset.bulk) {
+    state.bulk.values[el.dataset.bulk] = el.value;
   } else if (state.draft && (el.dataset.key || el.dataset.inst !== undefined) && el.type !== "checkbox" && el.tagName !== "SELECT") {
     readInput(el);
   }
@@ -586,6 +665,15 @@ app.addEventListener("input", (e) => {
 
 app.addEventListener("change", (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.dataset.bulkToggle) {
+    const key = el.dataset.bulkToggle;
+    if (el.checked) state.bulk.enabled.add(key);
+    else state.bulk.enabled.delete(key);
+    render();
+    if (el.checked) app.querySelector<HTMLElement>(`[data-bulk="${key}"]`)?.focus();
+    return;
+  }
+  if (el.dataset.bulk) state.bulk.values[el.dataset.bulk] = el.value;
   if (state.draft && (el.dataset.key || el.dataset.inst !== undefined) && (el.type === "checkbox" || el.tagName === "SELECT")) {
     readInput(el);
     if (el.dataset.inst !== undefined) render();
@@ -609,7 +697,11 @@ app.addEventListener("click", async (e) => {
     state.view = button.dataset.view as "table" | "gallery";
     return render();
   }
+  if (row && !button && ((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey || (e as MouseEvent).shiftKey)) {
+    return extendSelection(row.dataset.id!, (e as MouseEvent).shiftKey);
+  }
   if (row && !button) {
+    if (state.selection.length) return openItem(items().find((i) => i.id === row.dataset.id) ?? null);
     if (row.dataset.id === state.draft?.id || !(await confirmDiscard())) return;
     return openItem(items().find((i) => i.id === row.dataset.id) ?? null);
   }
@@ -619,10 +711,13 @@ app.addEventListener("click", async (e) => {
       if (state.page === "stats" || !(await confirmDiscard())) return;
       state.page = "stats";
       state.draft = null;
+      state.selection = [];
       state.dirty = false;
       return render();
     case "new": if (await confirmDiscard()) openItem(newItem(state.kind), true); return;
     case "save": return saveDraft();
+    case "bulk-apply": return applyBulkEdit();
+    case "bulk-cancel": state.selection = []; return render();
     case "discard": return openItem(state.isNew ? null : items().find((i) => i.id === state.draft?.id) ?? null);
     case "delete": return deleteDraft();
     case "add-photo": return addPhotos();

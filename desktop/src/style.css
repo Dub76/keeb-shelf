@@ -54,6 +54,9 @@ tr.selected, .card.selected { background: var(--sel); }
 .editor h2 { font-size: 17px; margin: 0; overflow: hidden; text-overflow: ellipsis; }
 .actions { display: flex; gap: 6px; flex-shrink: 0; }
 .hint { color: var(--muted); margin: 0 0 6px; }
+.bulk { display: grid; grid-template-columns: 170px 1fr; gap: 8px 12px; align-items: center; margin: 8px 0; }
+.bulk input:disabled, .bulk select:disabled { opacity: .5; }
+#items tr, .card { user-select: none; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .field label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
 .field.textarea, .field.lines, .field.checks, .field.installations { grid-column: 1 / -1; }
