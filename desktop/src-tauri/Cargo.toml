@@ -17,5 +17,9 @@ tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 crc32fast = "1"
 
+# Reads files copied in Explorer (Ctrl+C), which the webview does not hand over on paste.
+[target.'cfg(windows)'.dependencies]
+clipboard-win = "5"
+
 [dev-dependencies]
 tempfile = "3"

@@ -1014,7 +1014,23 @@ document.addEventListener("paste", (e) => {
   if (!files.length) return;
   if ((e.target as HTMLElement).closest?.("input, textarea") && e.clipboardData.types.includes("text/plain")) return;
   e.preventDefault();
+  lastImagePaste = Date.now();
   addPhotosTo(state.draft.id, files.map(fromFile));
+});
+
+// Image files copied in the Windows Explorer reach the paste event without image data, so after
+// Ctrl+V outside text fields the app asks Rust for the copied file paths (empty on other systems).
+let lastImagePaste = 0;
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "v") return;
+  if ((e.target as HTMLElement).closest("input, textarea, select") || state.page !== "inventory" || !state.draft || state.selection.length > 1) return;
+  const pressed = Date.now();
+  setTimeout(async () => {
+    if (lastImagePaste >= pressed) return;
+    const paths = (await invoke<string[]>("clipboard_files").catch(() => [] as string[]))
+      .filter((p) => /\.(jpe?g|png|webp|gif|heic)$/i.test(p));
+    if (paths.length && state.draft) addPhotosTo(state.draft.id, paths.map(fromPath));
+  }, 150);
 });
 
 // Files dragged from Explorer/Finder/file manager onto a list entry or the open entry. Plain HTML

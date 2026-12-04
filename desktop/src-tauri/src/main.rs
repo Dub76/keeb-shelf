@@ -47,6 +47,16 @@ fn add_photo_data(data: State<Data>, request: tauri::ipc::Request) -> Result<Val
     with_root(&data, |r| store::add_photo_data(r, bytes, &header("x-name"), &header("x-owner-type"), &header("x-owner-id")))
 }
 
+/// Paths of files copied in the Windows Explorer (CF_HDROP). WebView2 passes no image for them on paste.
+/// Other systems: empty; their webviews hand copied images to the paste event.
+#[tauri::command]
+fn clipboard_files() -> Vec<String> {
+    #[cfg(windows)]
+    return clipboard_win::get_clipboard(clipboard_win::formats::FileList).unwrap_or_default();
+    #[cfg(not(windows))]
+    Vec::new()
+}
+
 #[tauri::command]
 fn remove_photo_file(data: State<Data>, record: Value) -> Result<(), String> {
     with_root(&data, |r| store::remove_photo_file(r, &record))
@@ -145,7 +155,7 @@ fn main() {
             app.manage(Data(Mutex::new(root)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, add_photo, add_photo_data, remove_photo_file, photos_dir, backup_status, set_backup_mirror, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
+        .invoke_handler(tauri::generate_handler![load, save, add_photo, add_photo_data, clipboard_files, remove_photo_file, photos_dir, backup_status, set_backup_mirror, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
         .run(tauri::generate_context!())
         .expect("error while running Keyboard Manager");
 }
