@@ -299,6 +299,61 @@ pub fn import_zip(root: &Path, src: &Path) -> Result<Value, String> {
     Ok(manifest)
 }
 
+// ---------- automatic backups (like the macOS app: at most daily, keep 7) ----------
+
+pub const AUTO_BACKUPS_KEPT: usize = 7;
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
+pub fn auto_backups_dir(root: &Path) -> PathBuf {
+    root.join("Backups").join("Automatic")
+}
+
+/// Automatic backups as (created millis, path), newest first.
+pub fn auto_backups(root: &Path) -> Vec<(i64, PathBuf)> {
+    let mut list: Vec<(i64, PathBuf)> = fs::read_dir(auto_backups_dir(root))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let ms = name.strip_prefix("auto-")?.strip_suffix(".zip")?.parse().ok()?;
+            Some((ms, e.path()))
+        })
+        .collect();
+    list.sort_by(|a, b| b.0.cmp(&a.0));
+    list
+}
+
+fn manifest_in_zip(path: &Path) -> Result<Value, String> {
+    let mut zip = zip::ZipArchive::new(File::open(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let mut entry = zip.by_name("manifest.json").map_err(|e| e.to_string())?;
+    let mut m: Value = serde_json::from_slice(&read_limited(&mut entry, MAX_MANIFEST_BYTES)?).map_err(|e| e.to_string())?;
+    if let Some(meta) = m.get_mut("meta").and_then(Value::as_object_mut) {
+        meta.remove("exportedAt");
+    }
+    Ok(m)
+}
+
+/// Writes a backup when the newest one is a day old and the data changed since.
+/// Returns whether a backup was written.
+pub fn auto_backup(root: &Path, now: i64) -> Result<bool, String> {
+    if !manifest_path(root).exists() {
+        return Ok(false);
+    }
+    let existing = auto_backups(root);
+    if let Some((newest, path)) = existing.first() {
+        if now - newest < DAY_MS || manifest_in_zip(path).ok() == Some(load(root)?) {
+            return Ok(false);
+        }
+    }
+    fs::create_dir_all(auto_backups_dir(root)).map_err(|e| e.to_string())?;
+    export_zip(root, &auto_backups_dir(root).join(format!("auto-{now}.zip")))?;
+    for (_, old) in auto_backups(root).into_iter().skip(AUTO_BACKUPS_KEPT) {
+        let _ = fs::remove_file(old);
+    }
+    Ok(true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -416,5 +471,28 @@ mod tests {
     fn export_from_env() {
         let root = std::path::PathBuf::from(std::env::var("KM_EXPORT_ROOT").unwrap());
         export_zip(&root, Path::new(&std::env::var("KM_EXPORT_OUT").unwrap())).unwrap();
+    }
+
+    #[test]
+    fn auto_backup_daily_only_when_changed_and_keeps_seven() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        assert!(!auto_backup(r, 0).unwrap(), "no data, no backup");
+        sample(r);
+        assert!(auto_backup(r, DAY_MS).unwrap());
+        assert!(!auto_backup(r, DAY_MS + 1000).unwrap(), "less than a day");
+        assert!(!auto_backup(r, 3 * DAY_MS).unwrap(), "unchanged data");
+        for day in 4..14 {
+            let mut m = load(r).unwrap();
+            m["boards"][0]["name"] = json!(format!("Board {day}"));
+            save(r, m).unwrap();
+            assert!(auto_backup(r, day * DAY_MS).unwrap());
+        }
+        let list = auto_backups(r);
+        assert_eq!(list.len(), AUTO_BACKUPS_KEPT);
+        assert_eq!(list[0].0, 13 * DAY_MS);
+        // A kept backup restores like any other.
+        let other = tempfile::tempdir().unwrap();
+        assert_eq!(import_zip(other.path(), &list[0].1).unwrap()["boards"][0]["name"], "Board 13");
     }
 }

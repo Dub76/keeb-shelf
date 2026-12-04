@@ -26,6 +26,7 @@ input[type="checkbox"] { width: auto; }
 .nav span { color: var(--muted); }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .sidebar-foot small { color: var(--muted); padding: 0 6px; }
+.sidebar-foot small.error { color: var(--danger); }
 
 .list { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); }
 .list header { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }

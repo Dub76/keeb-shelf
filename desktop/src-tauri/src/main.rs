@@ -10,6 +10,9 @@ use tauri::{Manager, State};
 /// One lock for every command that touches the data directory.
 struct Data(Mutex<PathBuf>);
 
+/// Outcome of the automatic backup at startup: an error message or None.
+struct BackupError(Option<String>);
+
 fn with_root<T>(data: &State<Data>, f: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
     let root = data.0.lock().map_err(|_| "Interner Sperrfehler.".to_string())?;
     f(&root)
@@ -41,6 +44,17 @@ fn photos_dir(data: State<Data>) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn backup_status(data: State<Data>, error: State<BackupError>) -> Result<Value, String> {
+    with_root(&data, |r| {
+        Ok(serde_json::json!({
+            "latest": store::auto_backups(r).first().map(|(ms, _)| *ms),
+            "dir": store::auto_backups_dir(r),
+            "error": error.0,
+        }))
+    })
+}
+
+#[tauri::command]
 fn export_zip(data: State<Data>, dest: String) -> Result<(), String> {
     with_root(&data, |r| store::export_zip(r, Path::new(&dest)))
 }
@@ -56,10 +70,13 @@ fn main() {
         .setup(|app| {
             let root = app.path().app_data_dir()?;
             std::fs::create_dir_all(&root)?;
+            // A failed backup must not keep the app from starting; the sidebar shows the error.
+            let error = store::auto_backup(&root, store::now_ms()).err();
+            app.manage(BackupError(error));
             app.manage(Data(Mutex::new(root)));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, export_zip, import_zip])
+        .invoke_handler(tauri::generate_handler![load, save, add_photo, remove_photo_file, photos_dir, backup_status, export_zip, import_zip])
         .run(tauri::generate_context!())
         .expect("error while running Keyboard Manager");
 }

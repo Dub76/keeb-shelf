@@ -20,6 +20,7 @@ const state = {
   rawDate: "",
   busy: false,
   photosDir: "",
+  backup: { latest: null as number | null, dir: "", error: null as string | null },
 };
 
 const app = document.getElementById("app")!;
@@ -52,6 +53,7 @@ function photosOf(item: Item): Item[] {
 async function load() {
   try {
     state.photosDir = await invoke<string>("photos_dir");
+    state.backup = await invoke("backup_status");
     state.manifest = normalize(await invoke<Manifest>("load"));
     state.loadError = "";
   } catch (e) {
@@ -202,7 +204,8 @@ async function exportBackup() {
 
 async function importBackup() {
   if (!(await confirmDiscard())) return;
-  const src = await open({ multiple: false, filters: [{ name: "ZIP-Backup", extensions: ["zip"] }] });
+  // Start in the automatic backups, the usual source for a restore.
+  const src = await open({ multiple: false, defaultPath: state.backup.dir || undefined, filters: [{ name: "ZIP-Backup", extensions: ["zip"] }] });
   if (!src || Array.isArray(src)) return;
   const ok = await ask(
     "Der aktuelle Bestand wird durch das Backup ersetzt. Eine Kopie des bisherigen Bestands bleibt im Ordner „Backups“ des App-Datenordners.",
@@ -263,6 +266,9 @@ function render() {
       <div class="sidebar-foot">
         <button data-action="import">Backup importieren …</button>
         <button data-action="export">Backup exportieren …</button>
+        ${state.backup.error
+          ? `<small class="error">Auto-Backup fehlgeschlagen: ${esc(state.backup.error)}</small>`
+          : `<small>Auto-Backup: ${state.backup.latest ? esc(new Date(state.backup.latest).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })) : "noch keins"}</small>`}
         <small>${state.manifest.photos.length} Fotos · Version 0.1.0</small>
       </div>
     </aside>
