@@ -5,6 +5,8 @@ on:
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
     # A tag "desktop-vX.Y.Z" also publishes the installers as a GitHub release (see job "release").
     tags: ["desktop-v*"]
+    # Needed next to "tags": with tags alone, branch pushes would not run the workflow.
+    branches: ["**"]
   pull_request:
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
