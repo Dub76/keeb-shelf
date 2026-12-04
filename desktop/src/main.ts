@@ -1,7 +1,6 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { join } from "@tauri-apps/api/path";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getVersion } from "@tauri-apps/api/app";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -1004,31 +1003,43 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Pasting an image (Ctrl/Cmd+V outside text fields) adds it to the open entry.
+// Pasting an image (Ctrl/Cmd+V) adds it to the open entry. In a text field only when the clipboard
+// holds no text, so pasting text keeps working.
 document.addEventListener("paste", (e) => {
-  if ((e.target as HTMLElement).closest?.("input, textarea, select") || state.page !== "inventory" || !state.draft || state.selection.length > 1) return;
-  const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+  if (state.page !== "inventory" || !state.draft || state.selection.length > 1 || !e.clipboardData) return;
+  const files = [...e.clipboardData.items]
+    .filter((i) => i.kind === "file" && i.type.startsWith("image/"))
+    .map((i) => i.getAsFile())
+    .filter((f): f is File => f !== null);
   if (!files.length) return;
+  if ((e.target as HTMLElement).closest?.("input, textarea") && e.clipboardData.types.includes("text/plain")) return;
   e.preventDefault();
   addPhotosTo(state.draft.id, files.map(fromFile));
 });
 
-// On macOS the drop position counts from the top of the webview frame, which includes the title bar
-// (Tauri 2 / wry 0.57: frame 900 px, page 868 px). The difference is 0 where the page fills the frame.
-let dropOffsetY = 0;
-async function measureDropOffset() {
-  const [size, scale] = await Promise.all([getCurrentWebview().size(), getCurrentWindow().scaleFactor()]);
-  dropOffsetY = Math.max(0, size.height / scale - window.innerHeight);
-}
+// Files dragged from Explorer/Finder/file manager onto a list entry or the open entry. Plain HTML
+// drag & drop (Tauri's own handler is off: dragDropEnabled in tauri.conf.json), so the target is the
+// element under the pointer on every platform, without converting window coordinates.
+const draggingFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
 
-// Files dragged from Explorer/Finder/file manager onto a list entry or the open entry.
-getCurrentWebview().onDragDropEvent(({ payload: p }) => {
-  if (p.type === "leave") return markDrop(null);
-  if (p.type === "enter") measureDropOffset();
-  const target = dropTarget(document.elementFromPoint(p.position.x / devicePixelRatio, p.position.y / devicePixelRatio - dropOffsetY));
-  if (p.type !== "drop") return markDrop(target?.el ?? null);
+window.addEventListener("dragover", (e) => {
+  if (!draggingFiles(e)) return;
+  e.preventDefault(); // otherwise the webview would open the file
+  const target = dropTarget(e.target as Element);
+  e.dataTransfer!.dropEffect = target ? "copy" : "none";
+  markDrop(target?.el ?? null);
+});
+
+window.addEventListener("dragleave", (e) => {
+  if (!e.relatedTarget) markDrop(null);
+});
+
+window.addEventListener("drop", (e) => {
+  if (!draggingFiles(e)) return;
+  e.preventDefault();
+  const target = dropTarget(e.target as Element);
   markDrop(null);
-  if (target) addPhotosTo(target.id, p.paths.map(fromPath));
+  if (target) addPhotosTo(target.id, [...e.dataTransfer!.files].map(fromFile));
 });
 
 getCurrentWindow().onCloseRequested(async (event) => {
@@ -1037,7 +1048,6 @@ getCurrentWindow().onCloseRequested(async (event) => {
   if (await confirmDiscard()) await getCurrentWindow().destroy();
 });
 
-measureDropOffset();
 load().then(() => {
   const last = Number(localStorage.getItem(LAST_CHECK_KEY)) || null;
   if (checkDue(last)) checkUpdates(false);

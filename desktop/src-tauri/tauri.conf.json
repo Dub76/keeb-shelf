@@ -11,7 +11,7 @@
   },
   "app": {
     "windows": [
-      { "label": "main", "title": "Keyboard Manager", "width": 1400, "height": 900, "minWidth": 980, "minHeight": 640 }
+      { "label": "main", "title": "Keyboard Manager", "width": 1400, "height": 900, "minWidth": 980, "minHeight": 640, "dragDropEnabled": false }
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost https://api.github.com",
