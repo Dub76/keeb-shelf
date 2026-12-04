@@ -142,7 +142,9 @@ final class AppUpdateServiceTests: XCTestCase {
     }
     @MainActor
     func testAutomaticUpdateCheckRunsAtMostOncePerDay() async throws {
-        let suiteName = "KeyboardManagerUpdateTests-\(UUID().uuidString)"
+        // A fixed name: a fresh UUID per run left one plist per run in ~/Library/Preferences.
+        let suiteName = "KeyboardManagerUpdateTests.OncePerDay"
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let service = CountingUpdateService()
@@ -169,7 +171,9 @@ final class AppUpdateServiceTests: XCTestCase {
 
     @MainActor
     func testFailedAutomaticUpdateCheckIsRetriedNextLaunch() async throws {
-        let suiteName = "KeyboardManagerUpdateTests-\(UUID().uuidString)"
+        // A fixed name: a fresh UUID per run left one plist per run in ~/Library/Preferences.
+        let suiteName = "KeyboardManagerUpdateTests.RetryNextLaunch"
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let service = CountingUpdateService(fails: true)

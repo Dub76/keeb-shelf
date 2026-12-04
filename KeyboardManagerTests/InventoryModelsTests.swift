@@ -184,7 +184,9 @@ final class InventoryModelsTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerOwner-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let suites = ["a", "b"].map { "KeyboardManagerOwnerTests.\($0).\(UUID().uuidString)" }
+        // Fixed names, so repeated runs do not pile up plists in ~/Library/Preferences.
+        let suites = ["a", "b"].map { "KeyboardManagerOwnerTests.\($0)" }
+        suites.forEach { UserDefaults.standard.removePersistentDomain(forName: $0) }
         defer { suites.forEach { UserDefaults.standard.removePersistentDomain(forName: $0) } }
         let macA = DataFolderOwnership(rootURL: root, defaults: UserDefaults(suiteName: suites[0])!, name: "A")
         let macB = DataFolderOwnership(rootURL: root, defaults: UserDefaults(suiteName: suites[1])!, name: "B")
