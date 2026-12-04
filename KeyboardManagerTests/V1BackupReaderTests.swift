@@ -113,6 +113,27 @@ final class V1BackupReaderTests: XCTestCase {
         XCTAssertTrue(result.report.canImport, "Issues: \(result.report.issues)")
     }
 
+    /// Backup written by the Windows/Linux desktop app (desktop/), see desktop/README.md.
+    func testDesktopAppBackupIsImportable() async throws {
+        let path = ProcessInfo.processInfo.environment["KEYBOARD_MANAGER_DESKTOP_BACKUP"] ?? ""
+        try XCTSkipIf(path.isEmpty, "Set KEYBOARD_MANAGER_DESKTOP_BACKUP to a desktop backup ZIP.")
+
+        let result = try await V1BackupReader().inspect(at: URL(fileURLWithPath: path))
+
+        XCTAssertEqual(result.report.errorCount, 0, "Issues: \(result.report.issues)")
+        XCTAssertTrue(result.report.canImport)
+        let board = try XCTUnwrap(result.snapshot.boards.first { $0.name == "Desktop Testboard" })
+        XCTAssertEqual(board.status, .ordered)
+        XCTAssertEqual(board.purchasePrice, Decimal(string: "199.5"))
+        XCTAssertNotNil(board.keycapSetID)
+        XCTAssertEqual(board.photoIDs.count, 1)
+        let pcb = try XCTUnwrap(result.snapshot.pcbs.first)
+        XCTAssertEqual(pcb.features, ["ISO", "Per-Key RGB"])
+        XCTAssertEqual(pcb.mountedBoardID, board.id)
+        XCTAssertEqual(result.snapshot.switchInstallations.map(\.quantity), [70])
+        print("Desktop backup issues:", result.report.issues.map { "\($0.code) \($0.severity)" })
+    }
+
     private func privateV1ExportURL() -> URL {
         if let stagedPath = ProcessInfo.processInfo.environment[
             "KEYBOARD_MANAGER_PRIVATE_V1_EXPORT"
