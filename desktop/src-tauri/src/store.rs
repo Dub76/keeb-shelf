@@ -408,4 +408,13 @@ mod tests {
             assert_eq!(d1, d2, "{name}");
         }
     }
+
+    /// Writes a backup from an existing data folder, for checking it in the macOS app:
+    /// KM_EXPORT_ROOT=<dir containing Current/> KM_EXPORT_OUT=<zip> cargo test export_from_env -- --ignored
+    #[test]
+    #[ignore]
+    fn export_from_env() {
+        let root = std::path::PathBuf::from(std::env::var("KM_EXPORT_ROOT").unwrap());
+        export_zip(&root, Path::new(&std::env::var("KM_EXPORT_OUT").unwrap())).unwrap();
+    }
 }
