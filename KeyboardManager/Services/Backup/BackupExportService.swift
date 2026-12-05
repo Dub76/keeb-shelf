@@ -316,6 +316,7 @@ actor BackupExportService {
                 typingAngle: board.typingAngle.nilIfEmpty,
                 weightGrams: board.weightGrams,
                 plate: board.plate,
+                sparePlates: board.sparePlates.nilIfEmpty,
                 pcb: board.pcb,
                 keycaps: board.legacyKeycapsName,
                 keycapSetId: board.keycapSetID,
@@ -578,6 +579,7 @@ private struct V1ExportBoard: Encodable {
     var typingAngle: String?
     var weightGrams: Int?
     var plate: String
+    var sparePlates: String?
     var pcb: String
     var keycaps: String
     var keycapSetId: String?

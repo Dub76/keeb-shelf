@@ -47,6 +47,8 @@ const translations = {
   "Layout": "Layout",
   "Mounting": "Mounting",
   "Stab-Montage": "Stabilizer mount",
+  "Zusätzliche Plates": "Spare plates",
+  "Plate (verbaut)": "Plate (installed)",
   "PCBs": "PCBs",
   "Hotswap/Löten": "Hotswap/solder",
   "Löten": "Solder",

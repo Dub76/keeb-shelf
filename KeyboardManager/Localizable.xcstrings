@@ -4465,6 +4465,16 @@
         }
       }
     },
+    "Plate (verbaut)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plate (installed)"
+          }
+        }
+      }
+    },
     "Plate: %@": {
       "localizations": {
         "en": {
@@ -5731,6 +5741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Additional"
+          }
+        }
+      }
+    },
+    "Zusätzliche Plates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spare plates"
           }
         }
       }

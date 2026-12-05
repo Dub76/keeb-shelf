@@ -62,6 +62,7 @@ struct V1Board: Decodable, Sendable {
     var weightGrams: Int?
     var stabMount: String?
     var plate: String?
+    var sparePlates: String?
     var pcb: String?
     var keycaps: String?
     var keycapSetId: String?

@@ -336,6 +336,7 @@ struct InventoryEditingService: Sendable {
             typingAngle: draft.typingAngle.trimmed,
             weightGrams: BoardValueFormat.parseGrams(draft.weightGramsText),
             plate: draft.plate.trimmed,
+            sparePlates: draft.sparePlates.trimmed,
             pcb: draft.pcb.trimmed,
             stabilizers: draft.stabilizers.trimmed,
             stabMount: draft.stabMount.trimmed,
@@ -520,6 +521,7 @@ struct InventoryEditingService: Sendable {
                 ("boardCaseMaterials", draft.caseMaterial),
                 ("boardLayouts", draft.layout),
                 ("plates", draft.plate),
+                ("plates", draft.sparePlates),
                 ("pcbs", draft.pcb),
                 ("stabs", draft.stabilizers),
                 ("boardStabMounts", draft.stabMount)

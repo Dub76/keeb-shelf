@@ -30,7 +30,7 @@ const COLUMNS: Record<Kind, Column[]> = {
   boards: cols([
     ["Name", 24, true], ["Hersteller", 18, true], ["Format", 12, true], ["Farbe", 14], ["Gewicht-Material", 18],
     ["Status", 12], ["Preis", 12], ["Kaufdatum", 14], ["Shop", 16], ["Layout", 10], ["Mounting", 14],
-    ["Case-Material", 16], ["Tippwinkel", 10], ["Gewicht (g)", 11], ["Plate", 16], ["PCB", 18],
+    ["Case-Material", 16], ["Tippwinkel", 10], ["Gewicht (g)", 11], ["Plate", 16], ["Zusätzliche Plates", 18], ["PCB", 18],
     ["Switches", 22, true], ["Keycaps", 22, true], ["Stabilisatoren", 18], ["Stab-Montage", 14], ["Fotos", 9],
     ["Notizen", 34], ["Geändert", 19],
   ]),
@@ -72,7 +72,7 @@ function values(kind: Kind, i: Item, m: Manifest): Value[] {
       return [
         s(i.name), s(i.manufacturer), s(i.format), s(i.color), s(i.weightMaterial), statusLabel(i.status ?? "owned"),
         typeof i.purchasePrice === "number" ? money(i.purchasePrice) : "", date(i.purchaseDate), s(i.purchaseShop),
-        s(i.layout), s(i.mounting), s(i.caseMaterial), s(i.typingAngle), num(i.weightGrams), s(i.plate), s(i.pcb),
+        s(i.layout), s(i.mounting), s(i.caseMaterial), s(i.typingAngle), num(i.weightGrams), s(i.plate), s(i.sparePlates), s(i.pcb),
         switches || s(i.switches), name("keycapSets", i.keycapSetId) || s(i.keycaps), s(i.stabs), s(i.stabMount),
         photos, s(i.remark), date(i.updatedAt),
       ];

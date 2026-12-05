@@ -95,6 +95,8 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
     var typingAngle: String
     var weightGrams: Int?
     var plate: String
+    /// Plates owned for this board besides the installed one.
+    var sparePlates: String
     var pcb: String
     var stabilizers: String
     var stabMount: String
@@ -127,6 +129,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         typingAngle: String = "",
         weightGrams: Int? = nil,
         plate: String = "",
+        sparePlates: String = "",
         pcb: String = "",
         stabilizers: String = "",
         stabMount: String = "",
@@ -155,6 +158,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         self.typingAngle = typingAngle
         self.weightGrams = weightGrams
         self.plate = plate
+        self.sparePlates = sparePlates
         self.pcb = pcb
         self.stabilizers = stabilizers
         self.stabMount = stabMount
@@ -171,7 +175,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case id, name, manufacturer, format, color, weightMaterial, plate, pcb, stabilizers, remark
         case status, purchasePrice, purchaseDate, purchaseShop
-        case mounting, caseMaterial, layout, typingAngle, weightGrams, stabMount
+        case mounting, caseMaterial, layout, typingAngle, weightGrams, stabMount, sparePlates
         case legacyKeycapsName, keycapSetID, legacySwitchesName
         case photoIDs, mainPhotoID, createdAt, updatedAt
     }
@@ -197,6 +201,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         typingAngle = try container.decodeIfPresent(String.self, forKey: .typingAngle) ?? ""
         weightGrams = try container.decodeIfPresent(Int.self, forKey: .weightGrams)
         plate = try container.decode(String.self, forKey: .plate)
+        sparePlates = try container.decodeIfPresent(String.self, forKey: .sparePlates) ?? ""
         pcb = try container.decode(String.self, forKey: .pcb)
         stabilizers = try container.decode(String.self, forKey: .stabilizers)
         stabMount = try container.decodeIfPresent(String.self, forKey: .stabMount) ?? ""
@@ -228,6 +233,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
         try container.encode(typingAngle, forKey: .typingAngle)
         try container.encodeIfPresent(weightGrams, forKey: .weightGrams)
         try container.encode(plate, forKey: .plate)
+        try container.encode(sparePlates, forKey: .sparePlates)
         try container.encode(pcb, forKey: .pcb)
         try container.encode(stabilizers, forKey: .stabilizers)
         try container.encode(stabMount, forKey: .stabMount)

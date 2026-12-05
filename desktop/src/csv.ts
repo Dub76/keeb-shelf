@@ -142,7 +142,7 @@ export function columns(kind: Kind): Column[] {
           },
         },
         text("Layout", "layout"), text("Mounting", "mounting"), text("Case-Material", "caseMaterial"),
-        text("Tippwinkel", "typingAngle"), text("Plate", "plate"), text("PCB", "pcb"), text("Stabilisatoren", "stabs"),
+        text("Tippwinkel", "typingAngle"), text("Plate", "plate"), text("Zusätzliche Plates", "sparePlates"), text("PCB", "pcb"), text("Stabilisatoren", "stabs"),
         text("Stab-Montage", "stabMount"), status(true),
         {
           header: "Preis (€)",

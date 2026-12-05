@@ -260,7 +260,8 @@ enum InventoryQuery {
                         .init(label: L10n.text("Case-Material"), value: board.caseMaterial),
                         .init(label: L10n.text("Tippwinkel"), value: board.typingAngle),
                         .init(label: "PCB", value: board.pcb),
-                        .init(label: "Plate", value: board.plate),
+                        .init(label: L10n.text("Plate (verbaut)"), value: board.plate),
+                        .init(label: L10n.text("Zusätzliche Plates"), value: board.sparePlates),
                         .init(label: L10n.text("Stabilisatoren"), value: board.stabilizers),
                         .init(label: L10n.text("Stab-Montage"), value: board.stabMount),
                         .init(

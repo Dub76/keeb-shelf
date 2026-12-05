@@ -268,6 +268,7 @@ enum InventoryCSV {
                 text("Case-Material", \.caseMaterial),
                 text("Tippwinkel", \.typingAngle),
                 text("Plate", \.plate),
+                text("Zusätzliche Plates", \.sparePlates),
                 text("PCB", \.pcb),
                 text("Stabilisatoren", \.stabilizers),
                 text("Stab-Montage", \.stabMount),

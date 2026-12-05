@@ -31,6 +31,7 @@ struct InventoryDraft: Hashable, Sendable {
     var pcb = ""
     var stabilizers = ""
     var stabMount = ""
+    var sparePlates = ""
     var keycapSetID: String?
     var legacyKeycapsName = ""
     var legacySwitchesName = ""
@@ -91,6 +92,7 @@ struct InventoryDraft: Hashable, Sendable {
         typingAngle = board.typingAngle
         weightGramsText = board.weightGrams.map(String.init) ?? ""
         plate = board.plate
+        sparePlates = board.sparePlates
         pcb = board.pcb
         stabilizers = board.stabilizers
         stabMount = board.stabMount

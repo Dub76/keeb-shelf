@@ -23,7 +23,7 @@ final class InventoryModelsTests: XCTestCase {
         boards[0].removeValue(forKey: "color")
         boards[0].removeValue(forKey: "weightMaterial")
         for key in ["status", "purchasePrice", "purchaseDate", "purchaseShop", "mounting",
-                    "caseMaterial", "layout", "typingAngle", "weightGrams", "stabMount"] {
+                    "caseMaterial", "layout", "typingAngle", "weightGrams", "stabMount", "sparePlates"] {
             boards[0].removeValue(forKey: key)
         }
         json["boards"] = boards
@@ -246,6 +246,8 @@ final class InventoryModelsTests: XCTestCase {
         draft.purchaseShop = " MonacoKeys "
         draft.mounting = "Gasket"
         draft.stabMount = " Screw-in "
+        draft.plate = "Carbon"
+        draft.sparePlates = " PC "
         draft.caseMaterial = "Kupfer"
         draft.layout = "ANSI"
         draft.typingAngle = "7°"
@@ -260,6 +262,9 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertEqual(board.weightGrams, 1450)
         XCTAssertEqual(saved.libraryValues.valuesByKey["boardMountings"], ["Gasket"])
         XCTAssertEqual(board.stabMount, "Screw-in")
+        XCTAssertEqual(board.sparePlates, "PC")
+        XCTAssertEqual(saved.libraryValues.valuesByKey["plates"].map(Set.init), ["Carbon", "PC"])
+        XCTAssertEqual(InventoryDraft(board: board, installations: []).sparePlates, "PC")
         XCTAssertEqual(saved.libraryValues.valuesByKey["boardStabMounts"], ["Screw-in"])
         let reopened = InventoryDraft(board: board, installations: [])
         XCTAssertEqual(BoardValueFormat.parsePrice(reopened.purchasePriceText), board.purchasePrice)

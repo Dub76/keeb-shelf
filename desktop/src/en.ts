@@ -188,6 +188,8 @@ export const EN: Record<string, string> = {
   "Speichern fehlgeschlagen: {0}": "Saving failed: {0}",
   "Sprache": "Language",
   "Stab-Montage": "Stabilizer mount",
+  "Zusätzliche Plates": "Spare plates",
+  "Plate (verbaut)": "Plate (installed)",
   "Stabilisatoren": "Stabilizers",
   "Statistik": "Statistics",
   "Status": "Status",

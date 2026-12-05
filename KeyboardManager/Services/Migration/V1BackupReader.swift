@@ -585,6 +585,7 @@ struct V1BackupReader: Sendable {
             typingAngle: trimmed(value.typingAngle),
             weightGrams: value.weightGrams,
             plate: trimmed(value.plate),
+            sparePlates: trimmed(value.sparePlates),
             pcb: trimmed(value.pcb),
             stabilizers: trimmed(value.stabs),
             stabMount: trimmed(value.stabMount),

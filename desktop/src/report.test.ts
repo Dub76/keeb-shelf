@@ -19,14 +19,14 @@ test("sections mirror the macOS columns and resolve relations", () => {
   assert.deepEqual(r.sections.map((s) => s.title), ["Keyboards", "Keycap-Sets", "Artisans", "Switches", "PCBs"]);
   for (const s of r.sections) for (const row of s.rows) assert.equal(row.values.length, s.columns.length);
   const boards = r.sections[0];
-  assert.equal(boards.columns.length, 23);
+  assert.equal(boards.columns.length, 24);
   assert.deepEqual(boards.rows.map((x) => x.id), ["b1", "b2"], "sorted by name, case-insensitive");
   const b1 = boards.rows[0].values;
   assert.equal(b1[5], "Vorhanden");
   assert.equal(b1[6], "349,99 €");
-  assert.equal(b1[16], "Oil King");
-  assert.equal(b1[17], "GMK Olivia");
-  assert.equal(boards.rows[1].values[17], "Legacy-Caps");
+  assert.equal(b1[17], "Oil King");
+  assert.equal(b1[18], "GMK Olivia");
+  assert.equal(boards.rows[1].values[18], "Legacy-Caps");
   const keycap = r.sections[1].rows[0].values;
   assert.deepEqual([keycap[4], keycap[5], keycap[6]], ["Vorhanden", "Base, Novelties", "neo65"]);
   const sw = r.sections[3].rows[0].values;

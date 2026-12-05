@@ -12,6 +12,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
     case caseMaterial
     case typingAngle
     case plate
+    case sparePlates
     case pcb
     case stabilizers
     case stabMount
@@ -32,7 +33,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         switch kind {
         case .board:
             [.manufacturer, .boardStatus, .format, .color, .weightMaterial, .layout, .mounting,
-             .caseMaterial, .typingAngle, .plate, .pcb, .stabilizers, .stabMount, .purchaseShop]
+             .caseMaterial, .typingAngle, .plate, .sparePlates, .pcb, .stabilizers, .stabMount, .purchaseShop]
         case .keycapSet, .artisanSet:
             [.manufacturer, .profile, .material, .status, .sourceShop]
         case .switchSet:
@@ -54,6 +55,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .caseMaterial: L10n.text("Case-Material")
         case .typingAngle: L10n.text("Tippwinkel")
         case .plate: L10n.text("Plate")
+        case .sparePlates: L10n.text("Zusätzliche Plates")
         case .pcb: L10n.text("PCB")
         case .stabilizers: L10n.text("Stabilisatoren")
         case .stabMount: L10n.text("Stab-Montage")
@@ -80,6 +82,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .caseMaterial: \.caseMaterial
         case .typingAngle: \.typingAngle
         case .plate: \.plate
+        case .sparePlates: \.sparePlates
         case .pcb: \.pcb
         case .stabilizers: \.stabilizers
         case .stabMount: \.stabMount
@@ -110,7 +113,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case (.layout, _): "boardLayouts"
         case (.mounting, _): "boardMountings"
         case (.caseMaterial, _): "boardCaseMaterials"
-        case (.plate, _): "plates"
+        case (.plate, _), (.sparePlates, _): "plates"
         case (.pcb, _): "pcbs"
         case (.stabilizers, _): "stabs"
         case (.stabMount, _): "boardStabMounts"
