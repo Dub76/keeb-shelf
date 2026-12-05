@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   credentials_ready:
-    runs-on: macos-15
+    # Only reads secrets; Linux avoids the macOS runner queue that cancelled v1.9.0.
+    runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
