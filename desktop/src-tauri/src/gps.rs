@@ -253,4 +253,17 @@ mod tests {
         assert_eq!(strip_gps(&jpg), vec![0xFF, 0xD8, 0xFF, 0xDA, 0, 2, 0xFF, 0xD9]);
         assert_eq!(strip_gps(b"GIF89a..."), b"GIF89a...".to_vec());
     }
+
+    /// Real photos: `KM_GPS_SAMPLES=<dir> cargo test real_photos -- --ignored` writes each
+    /// stripped photo to `<dir>/out/` for a check with exiftool.
+    #[test]
+    #[ignore]
+    fn real_photos() {
+        let dir = std::path::PathBuf::from(std::env::var("KM_GPS_SAMPLES").expect("KM_GPS_SAMPLES"));
+        std::fs::create_dir_all(dir.join("out")).unwrap();
+        for entry in std::fs::read_dir(&dir).unwrap().flatten().filter(|e| e.path().is_file()) {
+            let out = strip_gps(&std::fs::read(entry.path()).unwrap());
+            std::fs::write(dir.join("out").join(entry.file_name()), out).unwrap();
+        }
+    }
 }
