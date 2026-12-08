@@ -228,7 +228,7 @@ struct GitHubReleaseUpdateService: AppUpdateChecking {
             create: true
         )
         let updatesDirectory = downloadsDirectory.appendingPathComponent(
-            "Keyboard Manager Updates",
+            "Keeb Shelf Updates",
             isDirectory: true
         )
         try FileManager.default.createDirectory(

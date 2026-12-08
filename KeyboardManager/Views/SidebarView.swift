@@ -43,7 +43,7 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .id(store.navigationRevision)
-        .navigationTitle("Keyboard Manager")
+        .navigationTitle("Keeb Shelf")
         .onAppear {
             if store.route == .migration {
                 isDataSectionExpanded = true

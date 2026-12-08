@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 <Keyboard Manager.dmg> [--require-notarization]" >&2
+  echo "usage: $0 <Keeb Shelf.dmg> [--require-notarization]" >&2
   exit 2
 }
 
@@ -31,9 +31,9 @@ if [[ "$REQUIRE_NOTARIZATION" == true ]]; then
 fi
 
 hdiutil attach "$DMG_PATH" -readonly -nobrowse -mountpoint "$MOUNT_DIR" >/dev/null
-APP_PATH="$MOUNT_DIR/Keyboard Manager.app"
+APP_PATH="$MOUNT_DIR/Keeb Shelf.app"
 [[ -d "$APP_PATH" ]] || {
-  echo "The DMG does not contain Keyboard Manager.app at its root." >&2
+  echo "The DMG does not contain Keeb Shelf.app at its root." >&2
   exit 1
 }
 
@@ -47,8 +47,8 @@ fi
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Contents/Info.plist")" == "de.r3d42.KeyboardManagerV2" ]]
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist")"
-[[ "$(basename "$DMG_PATH")" == "Keyboard-Manager-$VERSION-universal.dmg" ]]
-"$ROOT_DIR/script/verify_universal.sh" "$APP_PATH/Contents/MacOS/Keyboard Manager"
+[[ "$(basename "$DMG_PATH")" == "Keeb-Shelf-$VERSION-universal.dmg" ]]
+"$ROOT_DIR/script/verify_universal.sh" "$APP_PATH/Contents/MacOS/Keeb Shelf"
 for notice in LICENSE LICENSING.md LICENSE-MIT THIRD_PARTY_NOTICES.md; do
   cmp "$ROOT_DIR/$notice" "$APP_PATH/Contents/Resources/$notice"
 done

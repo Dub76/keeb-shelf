@@ -99,7 +99,7 @@ struct KeyboardManagerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Keyboard Manager") {
+        WindowGroup("Keeb Shelf") {
             ContentView(
                 store: store,
                 updateController: updateController,
@@ -121,7 +121,7 @@ struct KeyboardManagerApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("Über Keyboard Manager") {
+                Button("Über Keeb Shelf") {
                     AboutPanel.show()
                 }
             }
@@ -202,7 +202,7 @@ enum RunningInstance {
             alert.alertStyle = .warning
             alert.messageText = L10n.text("Die Sammlung ist auf „%@“ geöffnet.", arguments: other.name)
             alert.informativeText = L10n.text(
-                "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keyboard Manager auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.",
+                "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keeb Shelf auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.",
                 arguments: other.since.formatted(date: .abbreviated, time: .shortened)
             )
             alert.addButton(withTitle: L10n.text("Beenden"))
@@ -232,7 +232,7 @@ enum RunningInstance {
             other.activate(options: [.activateAllWindows])
         } else {
             let alert = NSAlert()
-            alert.messageText = L10n.text("Keyboard Manager läuft bereits.")
+            alert.messageText = L10n.text("Keeb Shelf läuft bereits.")
             alert.informativeText = L10n.text("Ein anderer Vorgang verwendet gerade dieselben Daten. Bitte beende ihn und starte die App erneut.")
             alert.runModal()
         }
