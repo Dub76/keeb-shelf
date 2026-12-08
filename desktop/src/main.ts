@@ -115,7 +115,7 @@ async function persist(next: Manifest, undo?: Omit<Undo, "previous" | "photos"> 
     for (const p of old?.photos ?? []) await invoke("remove_photo_file", { record: p }).catch(() => {});
     return true;
   } catch (e) {
-    await message(t("Speichern fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Speichern fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
     return false;
   } finally {
     state.busy = false;
@@ -124,7 +124,7 @@ async function persist(next: Manifest, undo?: Omit<Undo, "previous" | "photos"> 
 
 async function confirmDiscard(): Promise<boolean> {
   if (!state.dirty) return true;
-  return ask(t("Ungespeicherte Änderungen verwerfen?"), { title: "Keyboard Manager", kind: "warning", okLabel: t("Verwerfen"), cancelLabel: t("Abbrechen") });
+  return ask(t("Ungespeicherte Änderungen verwerfen?"), { title: "Keeb Shelf", kind: "warning", okLabel: t("Verwerfen"), cancelLabel: t("Abbrechen") });
 }
 
 function validate(draft: Item): string | null {
@@ -146,7 +146,7 @@ async function saveDraft() {
     setOrDelete(draft, "purchaseDate", state.rawDate.trim() ? parseDate(state.rawDate) : undefined);
   }
   const problem = validate(draft);
-  if (problem) return message(problem, { title: "Keyboard Manager", kind: "warning" });
+  if (problem) return message(problem, { title: "Keeb Shelf", kind: "warning" });
   draft.name = draft.name.trim();
   draft.updatedAt = Date.now();
   const next: Manifest = structuredClone(state.manifest!);
@@ -196,7 +196,7 @@ async function duplicateDraft() {
 async function deleteDraft() {
   const draft = state.draft!;
   const label = draft.name || t(KINDS[state.kind].singular);
-  if (!(await ask(t("„{0}“ löschen? Rückgängig machen geht bis zur nächsten Änderung.", label), { title: "Keyboard Manager", kind: "warning", okLabel: t("Löschen"), cancelLabel: t("Abbrechen") }))) return;
+  if (!(await ask(t("„{0}“ löschen? Rückgängig machen geht bis zur nächsten Änderung.", label), { title: "Keeb Shelf", kind: "warning", okLabel: t("Löschen"), cancelLabel: t("Abbrechen") }))) return;
   const next: Manifest = structuredClone(state.manifest!);
   next[state.kind] = (next[state.kind] as Item[]).filter((i) => i.id !== draft.id);
   const removedPhotos = state.manifest!.photos.filter((p) => (draft.photoIds ?? []).includes(p.id));
@@ -228,7 +228,7 @@ const fromFile = (file: File): PhotoSource => ({
 // Adds photos to a saved entry of the current kind (the open one or one dropped onto in the list).
 async function addPhotosTo(ownerId: string, sources: PhotoSource[]) {
   if (!sources.length || state.busy) return;
-  if (state.isNew && state.draft?.id === ownerId) return message(t("Bitte zuerst speichern, dann Fotos hinzufügen."), { title: "Keyboard Manager" });
+  if (state.isNew && state.draft?.id === ownerId) return message(t("Bitte zuerst speichern, dann Fotos hinzufügen."), { title: "Keeb Shelf" });
   if (!items().some((i) => i.id === ownerId)) return;
   const next: Manifest = structuredClone(state.manifest!);
   let added = 0;
@@ -248,7 +248,7 @@ async function addPhotosTo(ownerId: string, sources: PhotoSource[]) {
 }
 
 async function addPhotos() {
-  if (state.isNew) return message(t("Bitte zuerst speichern, dann Fotos hinzufügen."), { title: "Keyboard Manager" });
+  if (state.isNew) return message(t("Bitte zuerst speichern, dann Fotos hinzufügen."), { title: "Keeb Shelf" });
   const picked = await open({ multiple: true, filters: [{ name: t("Bilder"), extensions: ["jpg", "jpeg", "png", "webp", "gif"] }] });
   const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
   return addPhotosTo(state.draft!.id, paths.map(fromPath));
@@ -275,13 +275,13 @@ async function setBackupMirror(choose: boolean) {
   try {
     state.backup = await invoke("set_backup_mirror", { path });
   } catch (e) {
-    await message(errText(e), { title: "Keyboard Manager", kind: "error" });
+    await message(errText(e), { title: "Keeb Shelf", kind: "error" });
   }
   render();
 }
 
 async function removePhoto(id: string) {
-  if (!(await ask(t("Foto entfernen?"), { title: "Keyboard Manager", kind: "warning", okLabel: t("Entfernen"), cancelLabel: t("Abbrechen") }))) return;
+  if (!(await ask(t("Foto entfernen?"), { title: "Keeb Shelf", kind: "warning", okLabel: t("Entfernen"), cancelLabel: t("Abbrechen") }))) return;
   const record = state.manifest!.photos.find((p) => p.id === id);
   const next: Manifest = structuredClone(state.manifest!);
   next.photos = next.photos.filter((p) => p.id !== id);
@@ -313,14 +313,14 @@ function syncDraftPhotos() {
 // ---------- backup ----------
 
 async function exportBackup() {
-  if (state.dirty) return message(t("Bitte zuerst speichern oder verwerfen."), { title: "Keyboard Manager" });
-  const dest = await save({ defaultPath: "keyboard-manager-backup.zip", filters: [{ name: "ZIP-Backup", extensions: ["zip"] }] });
+  if (state.dirty) return message(t("Bitte zuerst speichern oder verwerfen."), { title: "Keeb Shelf" });
+  const dest = await save({ defaultPath: "keeb-shelf-backup.zip", filters: [{ name: "ZIP-Backup", extensions: ["zip"] }] });
   if (!dest) return;
   try {
     await invoke("export_zip", { dest });
-    await message(t("Backup gespeichert:\n{0}", dest), { title: "Keyboard Manager" });
+    await message(t("Backup gespeichert:\n{0}", dest), { title: "Keeb Shelf" });
   } catch (e) {
-    await message(t("Backup fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Backup fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
 }
 
@@ -342,10 +342,10 @@ async function importBackup() {
     const m = state.manifest!;
     await message(
       t("Importiert: {0} Keyboards, {1} Keycap-Sets, {2} Artisans, {3} Switches, {4} PCBs, {5} Fotos.", m.boards.length, m.keycapSets.length, m.artisanSets.length, m.switchSets.length, (m.pcbs ?? []).length, m.photos.length),
-      { title: "Keyboard Manager" },
+      { title: "Keeb Shelf" },
     );
   } catch (e) {
-    await message(t("Import abgebrochen, der Bestand ist unverändert: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Import abgebrochen, der Bestand ist unverändert: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
 }
 
@@ -357,7 +357,7 @@ async function exportCsvFile() {
   try {
     await invoke("write_text_file", { path: dest, content: exportCsv(state.manifest!, state.kind) });
   } catch (e) {
-    await message(t("CSV-Export fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("CSV-Export fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
 }
 
@@ -386,7 +386,7 @@ async function importCsvFile() {
     }
     render();
   } catch (e) {
-    await message(t("CSV-Import abgebrochen, nichts geändert: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("CSV-Import abgebrochen, nichts geändert: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
 }
 
@@ -420,7 +420,7 @@ async function changeLanguage(value: string) {
     setLanguage(next.meta.language);
     if (state.draft) state.rawDate = state.draft.purchaseDate ? shortDate(state.draft.purchaseDate) : state.rawDate;
   } catch (e) {
-    await message(t("Speichern fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Speichern fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
   render();
 }
@@ -435,9 +435,9 @@ async function checkUpdates(manual: boolean) {
   try {
     state.update = await checkForUpdate(state.version);
     localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
-    if (manual && !state.update) await message(t("Keyboard Manager {0} ist aktuell.", state.version), { title: "Keyboard Manager" });
+    if (manual && !state.update) await message(t("Keeb Shelf {0} ist aktuell.", state.version), { title: "Keeb Shelf" });
   } catch (e) {
-    if (manual) await message(t("Updateprüfung fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    if (manual) await message(t("Updateprüfung fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   } finally {
     state.checking = false;
   }
@@ -452,9 +452,9 @@ async function exportXlsx() {
   try {
     const report = buildReport(state.manifest!, KIND_ORDER, Date.now(), await getVersion());
     await invoke("write_xlsx", { path: dest, entries: xlsxEntries(report) });
-    await message(t("Bericht gespeichert:\n{0}", dest), { title: "Keyboard Manager" });
+    await message(t("Bericht gespeichert:\n{0}", dest), { title: "Keeb Shelf" });
   } catch (e) {
-    await message(t("Bericht fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Bericht fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
 }
 
@@ -469,7 +469,7 @@ async function printReport() {
     await Promise.all([...el.querySelectorAll("img")].map((img) => img.decode().catch(() => img.remove())));
     await invoke("print_report");
   } catch (e) {
-    await message(t("Drucken fehlgeschlagen: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Drucken fehlgeschlagen: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
 }
 
@@ -543,7 +543,7 @@ function render() {
   }
   app.innerHTML = `
     <aside class="sidebar">
-      <h1>Keyboard Manager</h1>
+      <h1>Keeb Shelf</h1>
       <nav>${KIND_ORDER.map((k) => `<button class="nav ${state.page === "inventory" && k === state.kind ? "active" : ""}" data-kind="${k}">${esc(t(KINDS[k].label))}<span>${items(k).length}</span></button>`).join("")}
         <button class="nav ${state.page === "stats" ? "active" : ""}" data-action="stats">${t("Statistik")}</button></nav>
       <div class="sidebar-foot">
@@ -783,7 +783,7 @@ async function applyBulkEdit() {
     const n = state.selection.length;
     if (await persist(next, { done: t("{0} Einträge wurden gemeinsam geändert.", n), undone: t("Die Sammelbearbeitung wurde rückgängig gemacht.") })) state.selection = [];
   } catch (e) {
-    await message(t("Sammelbearbeitung abgebrochen, nichts geändert: {0}", errText(e)), { title: "Keyboard Manager", kind: "error" });
+    await message(t("Sammelbearbeitung abgebrochen, nichts geändert: {0}", errText(e)), { title: "Keeb Shelf", kind: "error" });
   }
   render();
 }
@@ -961,7 +961,7 @@ app.addEventListener("click", async (e) => {
     case "save": return saveDraft();
     case "check-updates": return checkUpdates(true);
     case "open-release":
-      return openUrl(state.update!.url).catch((e) => message(errText(e), { title: "Keyboard Manager", kind: "error" }));
+      return openUrl(state.update!.url).catch((e) => message(errText(e), { title: "Keeb Shelf", kind: "error" }));
     case "undo": return undoLast();
     case "bulk-apply": return applyBulkEdit();
     case "bulk-cancel": state.selection = []; return render();

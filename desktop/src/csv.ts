@@ -240,7 +240,7 @@ export function exportCsv(m: Manifest, kind: Kind): string {
 
 export function csvFileName(kind: Kind, date = new Date()): string {
   const names: Record<Kind, string> = { boards: "Keyboards", keycapSets: "Keycap-Sets", artisanSets: "Artisans", switchSets: "Switches", pcbs: "PCBs" };
-  return `Keyboard Manager ${names[kind]} ${isoDate(date.getTime())}.csv`;
+  return `Keeb Shelf ${names[kind]} ${isoDate(date.getTime())}.csv`;
 }
 
 export interface RowIssue { row: number; name: string; message: string }

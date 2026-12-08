@@ -39,7 +39,7 @@ test("helpers", () => {
   assert.deepEqual([1, 26, 27, 52, 703].map(columnName), ["A", "Z", "AA", "AZ", "AAA"]);
   assert.equal(xmlEscape("a<b>&\"'\u0001"), "a&lt;b&gt;&amp;&quot;&apos;");
   assert.equal(Math.round(excelSerial(new Date(2026, 0, 1, 12).getTime()) * 2) / 2, 46023.5);
-  assert.equal(reportFileName("xlsx", new Date(2026, 11, 4)), "keyboard-manager-bestand-2026-12-04.xlsx");
+  assert.equal(reportFileName("xlsx", new Date(2026, 11, 4)), "keeb-shelf-bestand-2026-12-04.xlsx");
 });
 
 test("xlsx package has every part, escapes text and links https sources", () => {
