@@ -3,7 +3,24 @@ name: Test
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      - "documentation/**"
+      - "RELEASE_NOTES/**"
+      - "**.md"
   pull_request:
+    paths-ignore:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      - "documentation/**"
+      - "RELEASE_NOTES/**"
+      - "**.md"
+
+# macOS runners are scarce: a new push to the same PR or branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
