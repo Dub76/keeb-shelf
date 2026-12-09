@@ -1,85 +1,74 @@
-# Keyboard Manager – Release-Runbook
+# Keeb Shelf – Release-Ablauf
 
-Dieses Dokument beschreibt ausschließlich die direkte Verteilung außerhalb des Mac App Store. Ein Debug-Bundle aus `script/build_and_run.sh` ist **nicht** auslieferbar.
+So entstehen die Releases dieses Forks (`Dub76/keeb-shelf`). Ein Debug-Bundle aus `script/build_and_run.sh` ist **nicht** auslieferbar.
 
-## Release-Vertrag
+## Was ein Release ist
 
-- Produktname: `Keyboard Manager`
-- Bundle-ID: `de.r3d42.KeyboardManagerV2` (dauerhaft, unabhängig vom sichtbaren Namen)
-- Mindestversion: macOS 14
-- Artefakt: ein universelles (`arm64` und `x86_64`) Developer-ID-signiertes und notarisiertes DMG
-- Zugangsdaten: ausschließlich im Schlüsselbund oder in GitHub Secrets, nie in Dateien, Git-Historie oder Terminalausgaben
-
-## Einmalige lokale Apple-Einrichtung
-
-Die vorhandene Developer-ID-Identität des V1-Projekts darf auch V2 signieren. Für die Notarisierung verwendet V2 das eigene Schlüsselbundprofil `keyboardmanager-new-notary`. Dadurch kann es unabhängig widerrufen werden.
-
-1. Mit aktivierter Zwei-Faktor-Authentifizierung bei [account.apple.com](https://account.apple.com) unter **Anmeldung und Sicherheit → App-spezifische Passwörter** ein neues Passwort mit der Bezeichnung `Keyboard Manager V2 Notarization` erzeugen. Apples Anleitung: [App-spezifische Passwörter](https://support.apple.com/en-gb/102654).
-2. Die vorhandene Signaturidentität prüfen:
-
-   ```bash
-   security find-identity -v -p codesigning
-   ```
-
-3. Das neue Passwort nur lokal in ein separates `notarytool`-Profil speichern. `APPLE_ID` durch die eigene Apple-ID ersetzen; beim Passwort den gerade erzeugten Wert einsetzen. Der Wert gehört weder in Git noch in einen Screenshot.
-
-   ```bash
-   xcrun notarytool store-credentials "keyboardmanager-new-notary" \
-     --apple-id "APPLE_ID" \
-     --team-id "G6JH37W285" \
-     --password "APP_SPECIFIC_PASSWORD"
-   ```
-
-4. Das Profil ohne Geheimnis-Ausgabe prüfen:
-
-   ```bash
-   xcrun notarytool history --keychain-profile "keyboardmanager-new-notary"
-   ```
-
-Apple beschreibt die Anforderungen für Developer ID und Notarisierung unter [Developer ID](https://developer.apple.com/developer-id/) und [Notarisierung vor der Distribution](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution?changes=_5).
-
-## Lokales Release erzeugen
-
-Standard ist das G2-Developer-ID-Zertifikat mit SHA-1-Fingerabdruck `D548540E7FE1BD9B3C4518CC02D8786E1BFEB885`. `SIGNING_IDENTITY` erlaubt eine abweichende Auswahl; bei gleichnamigen Zertifikaten einen Fingerabdruck verwenden.
-
-Nach Abschluss der Produktabnahme und mit einer gesetzten Releaseversion:
-
-```bash
-DEVELOPMENT_TEAM="G6JH37W285" \
-NOTARY_PROFILE="keyboardmanager-new-notary" \
-./script/release.sh
-```
-
-Das Skript archiviert beide Architekturen, prüft die App-Signatur und notarisiert und stapelt zunächst das App-Bundle. Erst danach erzeugt es das DMG, signiert und notarisiert dieses separat und stapelt auch dessen Ticket. Die Prüfung des tatsächlich gemounteten DMG verlangt beide Tickets, Gatekeeper-Akzeptanz, Produktidentität, beide Architekturen und die vollständigen Lizenzdateien im App-Bundle. Die SHA-256-Datei unter `dist/release/` verwendet einen portablen Dateinamen.
-
-Ab 1.1.1 gilt `GPL-3.0-or-later`. `LICENSE`, `LICENSING.md`, `LICENSE-MIT` und `THIRD_PARTY_NOTICES.md` werden über die Xcode-Ressourcenphase vor der Signierung ins App-Bundle übernommen. Der passende öffentliche Release-Tag enthält den vollständigen korrespondierenden Quellcode. Frühere Release-Tags und Artefakte bleiben unverändert.
+- **Mac:** Tag `vX.Y.Z`, ein DMG `Keeb-Shelf-X.Y.Z-arm64.dmg` mit `Keeb Shelf.app` (nur Apple Silicon, ab macOS 14) und die Datei `Keeb-Shelf-X.Y.Z-arm64.dmg.sha256`. Die App ist nur ad hoc signiert und nicht notarisiert.
+- **Windows/Linux:** Tag `desktop-vX.Y.Z`. Den Rest erledigt der Workflow `.github/workflows/desktop.yml`.
+- Die Bundle-ID bleibt dauerhaft `de.r3d42.KeyboardManagerV2`. Daran hängen Daten, Einstellungen und der iCloud-Ordner.
 
 ## Update-Vertrag
 
-Die App fragt beim Start ausschließlich `releases/latest` des öffentlichen GitHub-Repositories ab und berücksichtigt nur stabile Release-Tags im Format `vX.Y.Z`. Ein Update ist nur installierbar, wenn der Release sowohl das universelle DMG `Keyboard-Manager-X.Y.Z-universal.dmg` als auch die zugehörige Datei `Keyboard-Manager-X.Y.Z-universal.dmg.sha256` enthält. Die App lädt den Installer erst nach Nutzerbestätigung, vergleicht dessen SHA-256 lokal und öffnet nur eine passende DMG-Datei. Deshalb müssen beide Dateien bei jeder Veröffentlichung gemeinsam hochgeladen werden; der vorhandene Release-Workflow erzwingt dies bereits.
+Die Mac-App fragt `releases/latest` ab und akzeptiert nur Tags `vX.Y.Z`. Installierbar ist ein Update nur, wenn das Release ein DMG mit Endung `-arm64.dmg` (ersatzweise `-universal.dmg`) **und** die passende `.sha256`-Datei enthält. Deshalb:
 
-## GitHub-Repository und CI
+- Das Mac-Release muss „Latest“ sein. Desktop-Releases legt der Workflow mit `--latest=false` an.
+- Der Tag muss zu `MARKETING_VERSION` passen. Sonst bietet die App bei jedem Start dasselbe Update an.
 
-Vor dem ersten externen Push muss Sichtbarkeit und Eigentümer feststehen. Der folgende Befehl erzeugt ein **öffentliches** Repository; bei einem privaten Projekt `--public` durch `--private` ersetzen:
+## 1. Version vorbereiten (per PR nach `main`)
+
+- `KeyboardManager.xcodeproj/project.pbxproj`: `MARKETING_VERSION` und `CURRENT_PROJECT_VERSION` (+1) in allen Konfigurationen
+- Desktop: `version` in `desktop/package.json`, `desktop/src-tauri/tauri.conf.json` und `desktop/src-tauri/Cargo.toml`; danach die Lockfiles mit `npm install` (in `desktop/`) und `cargo update -p keyboard-manager-desktop` (in `desktop/src-tauri/`) nachziehen
+- `RELEASE_NOTES/X.Y.Z.md` schreiben
+- Den PR erst mergen, wenn die CI grün ist
+
+## 2. DMG bauen (lokal, vom gemergten `main`)
 
 ```bash
-gh auth status
-gh repo create r3d42-git/keyboard-manager-new --public --source=. --remote=origin --push
+git switch main && git pull --ff-only
+VERSION=X.Y.Z
+grep -E '^[[:space:]]*MARKETING_VERSION = ' KeyboardManager.xcodeproj/project.pbxproj | sort -u   # muss $VERSION zeigen
 ```
 
-Anschließend `main` gegen Force-Pushes und Löschen schützen und die in `.github/workflows/release.yml` referenzierten Secrets hinterlegen:
+```bash
+xcodebuild build -project KeyboardManager.xcodeproj -scheme KeyboardManager \
+  -configuration Release -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath .build/release ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+```
 
-- `APPLE_DEVELOPMENT_TEAM`
-- `MACOS_SIGNING_IDENTITY`
-- `MACOS_CERTIFICATE_P12_BASE64`
-- `MACOS_CERTIFICATE_PASSWORD`
-- `APPLE_API_KEY_P8_BASE64`
-- `APPLE_API_KEY_ID`
-- `APPLE_API_ISSUER`
+```bash
+APP=".build/release/Build/Products/Release/Keeb Shelf.app"
+rm -rf .build/stage && mkdir -p .build/stage dist/release
+ditto "$APP" ".build/stage/Keeb Shelf.app"
+ln -s /Applications .build/stage/Applications
+hdiutil create -volname "Keeb Shelf $VERSION" -srcfolder .build/stage -fs HFS+ -format UDZO \
+  "dist/release/Keeb-Shelf-$VERSION-arm64.dmg"
+(cd dist/release && shasum -a 256 "Keeb-Shelf-$VERSION-arm64.dmg" > "Keeb-Shelf-$VERSION-arm64.dmg.sha256")
+```
 
-Die CI verwendet bewusst einen App-Store-Connect-API-Key, nicht das lokale App-Passwort. Ein Release wird nur aus einem `v*`-Tag oder über den manuellen Workflow erzeugt.
-Solange eines dieser Secrets fehlt, beendet der Workflow nach der Credential-Prüfung erfolgreich und überspringt die CI-Notarisierung. Ein lokal erzeugtes, vollständig geprüftes DMG kann weiterhin manuell veröffentlicht werden.
+Vor dem Veröffentlichen das gemountete DMG prüfen: Die App zeigt Version `$VERSION`, `lipo -archs` meldet `arm64`, `codesign --verify --deep --strict` ist ok, und im App-Bundle liegen `LICENSE`, `LICENSE-MIT`, `LICENSING.md` und `THIRD_PARTY_NOTICES.md`.
 
-Nach jeder Veröffentlichung muss das hochgeladene DMG frisch heruntergeladen, mit der lokalen SHA-256 verglichen und erneut mit `script/verify_release.sh ... --require-notarization` geprüft werden.
+## 3. Tags und Releases
 
-Die Universal-Prüfung erfolgt mit `script/verify_universal.sh` über `lipo -archs`, vor der App-Notarisierung und am ausgelieferten Binary. Der lokale Xcode-27-`lipo -verify_arch` meldete trotz gültiger Universaldatei einen Eingabefehler; die Ersatzprüfung wurde mit Universal- und absichtlich ausgedünntem ARM-Binary positiv/negativ geprüft.
+```bash
+COMMIT=$(git rev-parse HEAD)
+git tag "v$VERSION" "$COMMIT"
+git tag "desktop-v<DESKTOP-VERSION>" "$COMMIT"
+git push origin "v$VERSION" "desktop-v<DESKTOP-VERSION>"
+```
+
+```bash
+gh release create "v$VERSION" \
+  "dist/release/Keeb-Shelf-$VERSION-arm64.dmg" "dist/release/Keeb-Shelf-$VERSION-arm64.dmg.sha256" \
+  --repo Dub76/keeb-shelf --verify-tag --title "Keeb Shelf $VERSION" \
+  --notes-file "RELEASE_NOTES/$VERSION.md" --latest
+```
+
+Der Tag `desktop-v…` startet `desktop.yml`: Windows- und Linux-Builds, danach legt der Job `release` das Desktop-Release samt `SHA256SUMS.txt` an.
+
+## 4. Nachprüfen
+
+- Das DMG frisch vom Release laden und mit `shasum -a 256 -c` gegen die `.sha256`-Datei prüfen.
+- `gh api repos/Dub76/keeb-shelf/releases/latest --jq .tag_name` muss `vX.Y.Z` zeigen.
+- Beim Desktop-Release alle Dateien laden und gegen `SHA256SUMS.txt` prüfen.
