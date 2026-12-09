@@ -4,7 +4,7 @@
 
 import { t } from "./i18n.ts";
 
-export const REPOSITORY = "Dub76/keeb-shelf";
+export const REPOSITORY = "Dub76/keeb-shelf-desktop";
 export const TAG_PREFIX = "desktop-v";
 export const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
