@@ -4,15 +4,11 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "desktop/**"
-      - ".github/workflows/desktop.yml"
       - "documentation/**"
       - "RELEASE_NOTES/**"
       - "**.md"
   pull_request:
     paths-ignore:
-      - "desktop/**"
-      - ".github/workflows/desktop.yml"
       - "documentation/**"
       - "RELEASE_NOTES/**"
       - "**.md"
