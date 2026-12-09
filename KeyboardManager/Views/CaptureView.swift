@@ -195,7 +195,7 @@ struct CaptureView: View {
             relationshipSection
             photoSection
             notesSection
-            migrationMetadataSection
+            importWarningsSection
         }
         .formStyle(.grouped)
     }
@@ -512,9 +512,9 @@ struct CaptureView: View {
     }
 
     @ViewBuilder
-    private var migrationMetadataSection: some View {
+    private var importWarningsSection: some View {
         if draft.kind == .switchSet, !draft.importWarnings.isEmpty {
-            Section("Migrationshinweise") {
+            Section("Importhinweise") {
                 ForEach(draft.importWarnings, id: \.self) { warning in
                     Label(warning, systemImage: "exclamationmark.triangle")
                 }

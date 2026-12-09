@@ -100,7 +100,7 @@ struct InventorySpotlightView: View {
             : []
         if !warnings.isEmpty {
             Divider()
-            Text("Migrationshinweise")
+            Text("Importhinweise")
                 .font(.headline)
             ForEach(warnings, id: \.self) { warning in
                 Label(warning, systemImage: "exclamationmark.triangle")

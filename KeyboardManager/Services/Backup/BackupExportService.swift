@@ -33,7 +33,7 @@ enum BackupExportError: LocalizedError, Sendable {
             L10n.text("Der Bestand überschreitet die vom Backupformat erlaubte Anzahl von Einträgen.")
         case let .invalidIdentifier(identifier):
             L10n.text(
-                "Die interne ID „%@“ ist nicht mit dem V1-Backupformat kompatibel.",
+                "Die interne ID „%@“ passt nicht zum Backupformat.",
                 arguments: identifier
             )
         case let .missingPhoto(name):

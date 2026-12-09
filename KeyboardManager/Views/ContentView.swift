@@ -29,7 +29,7 @@ struct ContentView: View {
                         } label: {
                             Label("ZIP-Backup", systemImage: "externaldrive.badge.plus")
                         }
-                        .help("V1-kompatibles ZIP-Backup erstellen")
+                        .help("ZIP-Backup erstellen")
                         .disabled(isBackupExporting || store.loadState != .loaded)
 
                         Button {
