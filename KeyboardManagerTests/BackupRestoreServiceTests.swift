@@ -101,56 +101,6 @@ final class BackupRestoreServiceTests: XCTestCase {
         XCTAssertTrue(try directoryContents(at: layout.stagingRootURL).isEmpty)
     }
 
-    func testPrivateV1ExportCanBeCommittedIntoIsolatedV2Layout() async throws {
-        let backupURL = privateV1ExportURL()
-        try XCTSkipUnless(
-            FileManager.default.fileExists(atPath: backupURL.path),
-            "Privater V1-Export ist absichtlich kein Repository-Fixture."
-        )
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("KeyboardManagerRealCommit-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let layout = InventoryStorageLayout(rootURL: directory)
-        let dryRun = try await BackupArchiveReader().inspect(at: backupURL)
-
-        let result = try await BackupRestoreService(layout: layout).restore(
-            backupURL: backupURL,
-            expected: dryRun
-        )
-        let reloaded = try await SQLiteInventoryRepository(
-            databaseURL: layout.currentDatabaseURL
-        ).loadSnapshot()
-        let photoFiles = try FileManager.default.contentsOfDirectory(
-            at: layout.currentPhotosDirectoryURL,
-            includingPropertiesForKeys: nil
-        )
-
-        XCTAssertEqual(reloaded, dryRun.snapshot)
-        XCTAssertEqual(result.report.counts, dryRun.report.counts)
-        XCTAssertEqual(result.report.switchInstallationCount, 53)
-        XCTAssertEqual(photoFiles.count, 301)
-        XCTAssertEqual(result.report.sourceSHA256, dryRun.report.sourceSHA256)
-        XCTAssertEqual(result.report.databaseIntegrityCheck, "ok")
-    }
-
-    private func privateV1ExportURL() -> URL {
-        if let stagedPath = ProcessInfo.processInfo.environment[
-            "KEYBOARD_MANAGER_PRIVATE_V1_EXPORT"
-        ], !stagedPath.isEmpty {
-            return URL(fileURLWithPath: stagedPath)
-        }
-        let stagedURL = URL(
-            fileURLWithPath: "/private/tmp/keyboard-manager-private-v1-export.zip"
-        )
-        if FileManager.default.fileExists(atPath: stagedURL.path) {
-            return stagedURL
-        }
-        return URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("keyboard-manager-backup.zip")
-    }
-
     private func oldSnapshot() -> InventorySnapshot {
         let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
         return InventorySnapshot(

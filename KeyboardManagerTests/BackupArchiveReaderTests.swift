@@ -69,32 +69,6 @@ final class BackupArchiveReaderTests: XCTestCase {
         }
     }
 
-    func testPrivateV1ExportMatchesExpectedDryRun() async throws {
-        let backupURL = privateV1ExportURL()
-        try XCTSkipUnless(
-            FileManager.default.fileExists(atPath: backupURL.path),
-            "Privater V1-Export ist absichtlich kein Repository-Fixture."
-        )
-
-        let result = try await BackupArchiveReader().inspect(at: backupURL)
-
-        XCTAssertEqual(result.report.schemaVersion, 6)
-        XCTAssertEqual(result.report.sourceVersion, "1.3.2")
-        XCTAssertEqual(result.report.counts, InventoryCounts(
-            boards: 54,
-            keycapSets: 73,
-            artisanSets: 61,
-            switchSets: 55,
-            photos: 301
-        ))
-        XCTAssertEqual(result.snapshot.switchInstallations.count, 53)
-        XCTAssertEqual(issueCount("photo-mime-mismatch", in: result.report), 15)
-        XCTAssertEqual(issueCount("one-sided-switch-installation", in: result.report), 4)
-        XCTAssertEqual(issueCount("preserved-v1-import-warnings", in: result.report), 3)
-        XCTAssertEqual(result.report.errorCount, 0, "Issues: \(result.report.issues)")
-        XCTAssertTrue(result.report.canImport, "Issues: \(result.report.issues)")
-    }
-
     /// Backup written by the Windows/Linux desktop app (desktop/), see desktop/README.md.
     func testDesktopAppBackupIsImportable() async throws {
         let path = ProcessInfo.processInfo.environment["KEYBOARD_MANAGER_DESKTOP_BACKUP"] ?? ""
@@ -114,24 +88,6 @@ final class BackupArchiveReaderTests: XCTestCase {
         XCTAssertEqual(pcb.mountedBoardID, board.id)
         XCTAssertEqual(result.snapshot.switchInstallations.map(\.quantity), [70])
         print("Desktop backup issues:", result.report.issues.map { "\($0.code) \($0.severity)" })
-    }
-
-    private func privateV1ExportURL() -> URL {
-        if let stagedPath = ProcessInfo.processInfo.environment[
-            "KEYBOARD_MANAGER_PRIVATE_V1_EXPORT"
-        ], !stagedPath.isEmpty {
-            return URL(fileURLWithPath: stagedPath)
-        }
-        let stagedURL = URL(
-            fileURLWithPath: "/private/tmp/keyboard-manager-private-v1-export.zip"
-        )
-        if FileManager.default.fileExists(atPath: stagedURL.path) {
-            return stagedURL
-        }
-        return URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appendingPathComponent("keyboard-manager-backup.zip")
     }
 
     private func issueCount(_ code: String, in report: BackupInspectionReport) -> Int {

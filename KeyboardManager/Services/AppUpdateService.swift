@@ -121,9 +121,8 @@ struct GitHubReleaseUpdateService: AppUpdateChecking {
         guard currentVersion < version else {
             return .upToDate
         }
-        // This fork publishes Apple Silicon builds; universal ones still work.
-        guard let diskImage = release.assets.first(where: { $0.name.hasSuffix("-arm64.dmg") })
-            ?? release.assets.first(where: { $0.name.hasSuffix("-universal.dmg") }) else {
+        // This fork publishes Apple Silicon builds only.
+        guard let diskImage = release.assets.first(where: { $0.name.hasSuffix("-arm64.dmg") }) else {
             throw AppUpdateError.noInstallableDiskImage
         }
         guard let checksum = release.assets.first(where: {
