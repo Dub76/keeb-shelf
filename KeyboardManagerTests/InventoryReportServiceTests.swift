@@ -85,6 +85,162 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertTrue(keycapRelationships.contains("https://example.com/keycaps"))
     }
 
+    func testCurrentScopeWithoutFiltersListsOnlyCurrentKindSortedByName() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanup() }
+        var filters = InventoryFilters()
+        filters.manufacturer = "Acme"
+
+        let report = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: InventoryReportContext(
+                currentKind: .board,
+                filtersByKind: [.board: filters],
+                sortsByKind: [.board: .name]
+            ),
+            options: InventoryReportOptions(
+                format: .xlsx,
+                scope: .current,
+                appliesFilters: false,
+                includesImages: false
+            ),
+            createdAt: fixture.date,
+            appVersion: "test"
+        )
+
+        XCTAssertEqual(report.sections.map(\.kind), [.board])
+        XCTAssertEqual(report.sections[0].rows.map(\.id), ["board_1", "board_2"])
+        XCTAssertEqual(report.sections[0].filterDescription, "Nicht angewendet")
+        XCTAssertEqual(report.totalItemCount, 2)
+        XCTAssertEqual(report.scope, .current)
+        XCTAssertFalse(report.appliesFilters)
+    }
+
+    func testRowsResolveLinkedComponentsByName() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanup() }
+
+        let report = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: InventoryReportContext(currentKind: .board, filtersByKind: [:], sortsByKind: [:]),
+            options: InventoryReportOptions(format: .xlsx, scope: .all, appliesFilters: true, includesImages: false),
+            createdAt: fixture.date,
+            appVersion: "test"
+        )
+
+        let board = try XCTUnwrap(report.sections[0].rows.first { $0.id == "board_1" })
+        XCTAssertEqual(board.values.count, report.sections[0].columns.count)
+        XCTAssertEqual(board.values[17], .text("Testswitch"))
+        XCTAssertEqual(board.values[18], .text("Testcaps"))
+        XCTAssertEqual(board.values[21], .number(1))
+        XCTAssertEqual(board.mainPhotoID, "photo_1")
+
+        let keycap = try XCTUnwrap(report.sections[1].rows.first)
+        XCTAssertEqual(keycap.values[5], .text("Base, Numpad"))
+        XCTAssertEqual(keycap.values[6], .text("Testboard"))
+        XCTAssertEqual(keycap.values[8], .url("https://example.com/keycaps"))
+
+        let artisan = try XCTUnwrap(report.sections[2].rows.first)
+        XCTAssertEqual(artisan.values[5], .text("blau, resin"))
+        XCTAssertEqual(artisan.values[6], .text("Testboard"))
+
+        let switchRow = try XCTUnwrap(report.sections[3].rows.first)
+        XCTAssertEqual(switchRow.values[17], .text("Testboard"))
+
+        for section in report.sections {
+            XCTAssertTrue(
+                section.rows.allSatisfy { $0.values.count == section.columns.count },
+                "Spaltenzahl passt nicht in \(section.kind)"
+            )
+        }
+    }
+
+    func testEmptyFiltersAreDescribedAsNoActiveFilters() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanup() }
+
+        let report = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: InventoryReportContext(currentKind: .board, filtersByKind: [:], sortsByKind: [:]),
+            options: InventoryReportOptions(format: .pdf, scope: .current, appliesFilters: true, includesImages: true),
+            createdAt: fixture.date,
+            appVersion: "test"
+        )
+
+        XCTAssertEqual(report.sections[0].filterDescription, "Keine aktiven Filter")
+        XCTAssertEqual(report.sections[0].rows.count, 2)
+    }
+
+    func testImagesAreOnlyIncludedInPDFReports() throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanup() }
+        let context = InventoryReportContext(currentKind: .board, filtersByKind: [:], sortsByKind: [:])
+
+        let pdf = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: context,
+            options: InventoryReportOptions(format: .pdf, scope: .all, appliesFilters: true, includesImages: true),
+            appVersion: "test"
+        )
+        let xlsx = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: context,
+            options: InventoryReportOptions(format: .xlsx, scope: .all, appliesFilters: true, includesImages: true),
+            appVersion: "test"
+        )
+
+        XCTAssertTrue(pdf.includesImages)
+        XCTAssertFalse(xlsx.includesImages)
+        XCTAssertEqual(Set(pdf.photosByID.keys), ["photo_1"])
+    }
+
+    func testExportRejectsFileExtensionThatDoesNotMatchFormat() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanup() }
+        let report = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: InventoryReportContext(currentKind: .board, filtersByKind: [:], sortsByKind: [:]),
+            options: InventoryReportOptions(format: .pdf, scope: .current, appliesFilters: true, includesImages: false),
+            appVersion: "test"
+        )
+        let destinationURL = fixture.directory.appendingPathComponent("Export/bericht.xlsx")
+
+        do {
+            _ = try await fixture.service.export(report: report, format: .pdf, to: destinationURL)
+            XCTFail("Ein PDF darf nicht unter der Endung .xlsx gespeichert werden.")
+        } catch let error as InventoryReportError {
+            guard case .invalidDestination = error else {
+                return XCTFail("Unerwarteter Fehler: \(error)")
+            }
+        }
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destinationURL.path))
+    }
+
+    func testExportReplacesExistingFileWithoutLeavingPartialFiles() async throws {
+        let fixture = try makeFixture()
+        defer { fixture.cleanup() }
+        let report = try InventoryReportBuilder.build(
+            snapshot: fixture.snapshot,
+            context: InventoryReportContext(currentKind: .board, filtersByKind: [:], sortsByKind: [:]),
+            options: InventoryReportOptions(format: .xlsx, scope: .current, appliesFilters: true, includesImages: false),
+            appVersion: "test"
+        )
+        let exportDirectory = fixture.directory.appendingPathComponent("Export", isDirectory: true)
+        try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+        let destinationURL = exportDirectory.appendingPathComponent("bericht.xlsx")
+        try Data("alte Datei".utf8).write(to: destinationURL)
+
+        let result = try await fixture.service.export(report: report, format: .xlsx, to: destinationURL)
+
+        XCTAssertEqual(result.sectionCount, 1)
+        XCTAssertEqual(result.itemCount, 2)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: exportDirectory.path), ["bericht.xlsx"])
+        let archive = try Archive(url: destinationURL, accessMode: .read)
+        let workbook = try extract("xl/workbook.xml", from: archive)
+        XCTAssertEqual(workbook.components(separatedBy: "<sheet ").count - 1, 2)
+    }
+
     private func qaOutputDirectory() throws -> URL {
         let path = ProcessInfo.processInfo.environment["KEYBOARD_MANAGER_REPORT_QA_DIR"]
             ?? "/private/tmp/KeyboardManagerReportQA"
