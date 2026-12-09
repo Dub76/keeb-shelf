@@ -20,12 +20,12 @@ final class AppUpdateServiceTests: XCTestCase {
           "prerelease": false,
           "assets": [
             {
-              "name": "Keyboard-Manager-1.2.0-universal.dmg",
-              "browser_download_url": "https://example.invalid/Keyboard-Manager-1.2.0-universal.dmg"
+              "name": "Keeb-Shelf-1.2.0-arm64.dmg",
+              "browser_download_url": "https://example.invalid/Keeb-Shelf-1.2.0-arm64.dmg"
             },
             {
-              "name": "Keyboard-Manager-1.2.0-universal.dmg.sha256",
-              "browser_download_url": "https://example.invalid/Keyboard-Manager-1.2.0-universal.dmg.sha256"
+              "name": "Keeb-Shelf-1.2.0-arm64.dmg.sha256",
+              "browser_download_url": "https://example.invalid/Keeb-Shelf-1.2.0-arm64.dmg.sha256"
             }
           ]
         }
@@ -39,8 +39,8 @@ final class AppUpdateServiceTests: XCTestCase {
             return XCTFail("Expected an available update")
         }
         XCTAssertEqual(update.version.description, "1.2.0")
-        XCTAssertEqual(update.diskImageURL.lastPathComponent, "Keyboard-Manager-1.2.0-universal.dmg")
-        XCTAssertEqual(update.checksumURL.lastPathComponent, "Keyboard-Manager-1.2.0-universal.dmg.sha256")
+        XCTAssertEqual(update.diskImageURL.lastPathComponent, "Keeb-Shelf-1.2.0-arm64.dmg")
+        XCTAssertEqual(update.checksumURL.lastPathComponent, "Keeb-Shelf-1.2.0-arm64.dmg.sha256")
     }
 
     func testCurrentVersionDoesNotOfferSameRelease() async throws {
@@ -60,7 +60,7 @@ final class AppUpdateServiceTests: XCTestCase {
         XCTAssertEqual(result, .upToDate)
     }
 
-    func testAppleSiliconInstallerIsPreferred() async throws {
+    func testUniversalOnlyReleaseIsNotInstallable() async throws {
         let fixture = """
         {
           "tag_name": "v1.2.0",
@@ -75,28 +75,19 @@ final class AppUpdateServiceTests: XCTestCase {
             {
               "name": "Keyboard-Manager-1.2.0-universal.dmg.sha256",
               "browser_download_url": "https://example.invalid/Keyboard-Manager-1.2.0-universal.dmg.sha256"
-            },
-            {
-              "name": "Keyboard-Manager-1.2.0-arm64.dmg",
-              "browser_download_url": "https://example.invalid/Keyboard-Manager-1.2.0-arm64.dmg"
-            },
-            {
-              "name": "Keyboard-Manager-1.2.0-arm64.dmg.sha256",
-              "browser_download_url": "https://example.invalid/Keyboard-Manager-1.2.0-arm64.dmg.sha256"
             }
           ]
         }
         """.data(using: .utf8)!
         let service = GitHubReleaseUpdateService(loadData: { _ in fixture })
-        let current = try XCTUnwrap(AppVersion(releaseTag: "1.1.2"))
+        let current = try XCTUnwrap(AppVersion(releaseTag: "1.0.0"))
 
-        let result = try await service.checkForUpdate(currentVersion: current)
-
-        guard case let .updateAvailable(update) = result else {
-            return XCTFail("Expected an update, got \(result)")
+        do {
+            _ = try await service.checkForUpdate(currentVersion: current)
+            XCTFail("Expected a universal-only release to be rejected")
+        } catch {
+            XCTAssertEqual(error as? AppUpdateError, .noInstallableDiskImage)
         }
-        XCTAssertEqual(update.diskImageURL.lastPathComponent, "Keyboard-Manager-1.2.0-arm64.dmg")
-        XCTAssertEqual(update.checksumURL.lastPathComponent, "Keyboard-Manager-1.2.0-arm64.dmg.sha256")
     }
 
     func testRepositoryWithoutReleaseCountsAsUpToDate() async throws {

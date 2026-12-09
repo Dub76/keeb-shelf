@@ -35,9 +35,7 @@ Die App prüft beim Start höchstens einmal täglich das neueste stabile GitHub-
 
 ## Dokumentation
 
-- `PROJECT_SUMMARY.md`: V1-Inventur, Zielarchitektur und Datenmodell
 - `documentation/Keyboard_Manager_V2_Fachliche_Beschreibung.md`: bebilderte fachliche Produktbeschreibung
-- `FEATURE_PARITY.md`: vollständige Funktions- und Umsetzungs-Matrix
 - `RELEASE.md`: Release-Ablauf dieses Forks
 
 ## Lizenz

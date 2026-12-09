@@ -10,7 +10,7 @@ So entstehen die Releases dieses Forks (`Dub76/keeb-shelf`). Ein Debug-Bundle au
 
 ## Update-Vertrag
 
-Die Mac-App fragt `releases/latest` ab und akzeptiert nur Tags `vX.Y.Z`. Installierbar ist ein Update nur, wenn das Release ein DMG mit Endung `-arm64.dmg` (ersatzweise `-universal.dmg`) **und** die passende `.sha256`-Datei enthält. Deshalb:
+Die Mac-App fragt `releases/latest` ab und akzeptiert nur Tags `vX.Y.Z`. Installierbar ist ein Update nur, wenn das Release ein DMG mit Endung `-arm64.dmg` **und** die passende `.sha256`-Datei enthält. Deshalb:
 
 - Das Mac-Release muss „Latest“ sein. Desktop-Releases legt der Workflow mit `--latest=false` an.
 - Der Tag muss zu `MARKETING_VERSION` passen. Sonst bietet die App bei jedem Start dasselbe Update an.
