@@ -1029,7 +1029,7 @@ struct CaptureView: View {
             return nil
         }
         guard let fileName = record.managedFileName else { return nil }
-        let url = MigrationStorageLayout.default.currentPhotosDirectoryURL
+        let url = InventoryStorageLayout.default.currentPhotosDirectoryURL
             .appendingPathComponent(fileName)
         return NSImage(contentsOf: url)
     }

@@ -4,7 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import ZIPFoundation
 
-enum V1BackupReaderError: LocalizedError, Sendable {
+enum BackupArchiveReaderError: LocalizedError, Sendable {
     case notARegularFile
     case archiveTooLarge
     case invalidArchive
@@ -24,10 +24,6 @@ enum V1BackupReaderError: LocalizedError, Sendable {
     case unsupportedPhotoType(String)
     case invalidPhoto(String)
     case photoDataTooLarge
-    case unsupportedSource
-    case invalidLegacyJSON
-    case unsupportedLegacySchema(Int)
-    case invalidLegacyPhoto(String)
 
     var errorDescription: String? {
         switch self {
@@ -42,7 +38,7 @@ enum V1BackupReaderError: LocalizedError, Sendable {
         case .manifestTooLarge:
             L10n.text("Das Manifest überschreitet das Limit von 10 MiB.")
         case .invalidManifest:
-            L10n.text("Das V1-Manifest ist nicht lesbar oder unvollständig.")
+            L10n.text("Das Manifest ist nicht lesbar oder unvollständig.")
         case let .unsupportedSchema(schema):
             L10n.text(
                 "ZIP-Backup-Schema %lld wird nicht unterstützt; erwartet wird Schema 3 bis 6.",
@@ -72,19 +68,11 @@ enum V1BackupReaderError: LocalizedError, Sendable {
             L10n.text("Bilddaten konnten nicht dekodiert werden: %@", arguments: path)
         case .photoDataTooLarge:
             L10n.text("Die entpackten Fotodaten überschreiten das Limit von 500 MiB.")
-        case .unsupportedSource:
-            L10n.text("Bitte ein V1-ZIP-Backup, ein Legacy-JSON-Backup oder den V1-Datenordner auswählen.")
-        case .invalidLegacyJSON:
-            L10n.text("Das Legacy-JSON ist nicht lesbar oder kein vollständiges V1-Backup.")
-        case let .unsupportedLegacySchema(schema):
-            L10n.text("JSON-Schema %lld ist kein unterstütztes Legacy-Backup.", arguments: schema)
-        case let .invalidLegacyPhoto(photoID):
-            L10n.text("Eingebettete Bilddaten sind ungültig oder zu groß: %@", arguments: photoID)
         }
     }
 }
 
-struct V1BackupReader: Sendable {
+struct BackupArchiveReader: Sendable {
     private static let maximumArchiveBytes: Int64 = 500 * 1_024 * 1_024
     private static let maximumManifestBytes: UInt64 = 10 * 1_024 * 1_024
     private static let maximumPhotoBytes: UInt64 = 30 * 1_024 * 1_024
@@ -92,21 +80,21 @@ struct V1BackupReader: Sendable {
     private static let maximumItemsPerKind = 10_000
     private static let maximumPhotos = 50_000
 
-    func inspect(at url: URL) async throws -> MigrationDryRunResult {
+    func inspect(at url: URL) async throws -> BackupInspection {
         try await Task.detached(priority: .userInitiated) {
             try Self.inspectSynchronously(at: url)
         }.value
     }
 
-    private static func inspectSynchronously(at url: URL) throws -> MigrationDryRunResult {
+    private static func inspectSynchronously(at url: URL) throws -> BackupInspection {
         let resourceValues = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard resourceValues.isRegularFile == true else {
-            throw V1BackupReaderError.notARegularFile
+            throw BackupArchiveReaderError.notARegularFile
         }
 
         let sourceByteCount = Int64(resourceValues.fileSize ?? 0)
         guard sourceByteCount > 0, sourceByteCount <= maximumArchiveBytes else {
-            throw V1BackupReaderError.archiveTooLarge
+            throw BackupArchiveReaderError.archiveTooLarge
         }
         let sourceSHA256 = try sha256(of: url)
 
@@ -114,29 +102,29 @@ struct V1BackupReader: Sendable {
         do {
             archive = try Archive(url: url, accessMode: .read)
         } catch {
-            throw V1BackupReaderError.invalidArchive
+            throw BackupArchiveReaderError.invalidArchive
         }
 
         let entries = Array(archive)
         guard entries.count <= maximumPhotos + 1 else {
-            throw V1BackupReaderError.tooManyEntries
+            throw BackupArchiveReaderError.tooManyEntries
         }
 
         var entriesByPath: [String: Entry] = [:]
         for entry in entries {
             guard entry.type == .file, isAllowedArchivePath(entry.path) else {
-                throw V1BackupReaderError.unsafeArchiveEntry(entry.path)
+                throw BackupArchiveReaderError.unsafeArchiveEntry(entry.path)
             }
             guard entriesByPath.updateValue(entry, forKey: entry.path) == nil else {
-                throw V1BackupReaderError.duplicateArchiveEntry(entry.path)
+                throw BackupArchiveReaderError.duplicateArchiveEntry(entry.path)
             }
         }
 
         guard let manifestEntry = entriesByPath["manifest.json"] else {
-            throw V1BackupReaderError.missingManifest
+            throw BackupArchiveReaderError.missingManifest
         }
         guard manifestEntry.uncompressedSize <= maximumManifestBytes else {
-            throw V1BackupReaderError.manifestTooLarge
+            throw BackupArchiveReaderError.manifestTooLarge
         }
 
         let manifestData = try read(entry: manifestEntry, from: archive, maximumBytes: maximumManifestBytes)
@@ -144,17 +132,17 @@ struct V1BackupReader: Sendable {
         do {
             manifest = try JSONDecoder().decode(V1BackupManifest.self, from: manifestData)
         } catch {
-            throw V1BackupReaderError.invalidManifest
+            throw BackupArchiveReaderError.invalidManifest
         }
 
         guard let schemaVersion = manifest.schemaVersion else {
-            throw V1BackupReaderError.invalidManifest
+            throw BackupArchiveReaderError.invalidManifest
         }
         guard (3...6).contains(schemaVersion) else {
-            throw V1BackupReaderError.unsupportedSchema(schemaVersion)
+            throw BackupArchiveReaderError.unsupportedSchema(schemaVersion)
         }
         guard manifest.format == "keyboard-manager-zip" else {
-            throw V1BackupReaderError.unsupportedFormat
+            throw BackupArchiveReaderError.unsupportedFormat
         }
 
         let v1Boards = manifest.boards ?? []
@@ -170,7 +158,7 @@ struct V1BackupReader: Sendable {
               v1SwitchSets.count <= maximumItemsPerKind,
               v1PCBs.count <= maximumItemsPerKind,
               v1Photos.count <= maximumPhotos else {
-            throw V1BackupReaderError.tooManyEntries
+            throw BackupArchiveReaderError.tooManyEntries
         }
 
         let boardIDs = try validatedIDs(v1Boards.map(\.id), kind: "Boards")
@@ -180,11 +168,11 @@ struct V1BackupReader: Sendable {
         let pcbIDs = try validatedIDs(v1PCBs.map(\.id), kind: "PCBs")
         let photoIDs = try validatedIDs(v1Photos.map(\.id), kind: "Fotos")
 
-        var issues: [MigrationIssue] = []
+        var issues: [BackupIssue] = []
         addIssue(
             code: "legacy-zip-schema",
             severity: .warning,
-            message: "Ein älteres V1-ZIP-Schema wird kontrolliert auf das aktuelle V2-Modell normalisiert.",
+            message: "Ein älteres Backup-Schema wird auf das aktuelle Datenmodell umgestellt.",
             count: schemaVersion < 6 ? 1 : 0,
             to: &issues
         )
@@ -212,7 +200,7 @@ struct V1BackupReader: Sendable {
 
         var validatedPhotoBytes: UInt64 = 0
         var photoRecords: [PhotoRecord] = []
-        var photoPlans: [MigrationPhotoPlan] = []
+        var photoPlans: [BackupPhotoPlan] = []
         var dimensionMismatchCount = 0
         var mimeMismatchCount = 0
 
@@ -221,14 +209,14 @@ struct V1BackupReader: Sendable {
             let mimeType = try photoMIMEType(photo.type)
             let expectedPath = "photos/\(id).\(mimeType.fileExtension)"
             guard photo.file == expectedPath, let entry = entriesByPath[expectedPath] else {
-                throw V1BackupReaderError.missingPhotoFile(expectedPath)
+                throw BackupArchiveReaderError.missingPhotoFile(expectedPath)
             }
             guard entry.uncompressedSize <= maximumPhotoBytes else {
-                throw V1BackupReaderError.entryTooLarge(expectedPath)
+                throw BackupArchiveReaderError.entryTooLarge(expectedPath)
             }
             validatedPhotoBytes += entry.uncompressedSize
             guard validatedPhotoBytes <= maximumPhotoTotalBytes else {
-                throw V1BackupReaderError.photoDataTooLarge
+                throw BackupArchiveReaderError.photoDataTooLarge
             }
 
             let data = try read(entry: entry, from: archive, maximumBytes: maximumPhotoBytes)
@@ -263,7 +251,7 @@ struct V1BackupReader: Sendable {
                 addedAt: date(fromMilliseconds: photo.addedAt),
                 relativeFileName: "\(id).\(imageInfo.mimeType.fileExtension)"
             ))
-            photoPlans.append(MigrationPhotoPlan(
+            photoPlans.append(BackupPhotoPlan(
                 photoID: id,
                 sourceEntryPath: expectedPath,
                 destinationRelativeFileName: "\(id).\(imageInfo.mimeType.fileExtension)",
@@ -275,14 +263,14 @@ struct V1BackupReader: Sendable {
         addIssue(
             code: "photo-dimension-mismatch",
             severity: .warning,
-            message: "Dekodierte Bildabmessungen weichen von V1-Metadaten ab.",
+            message: "Dekodierte Bildabmessungen weichen von den Backup-Metadaten ab.",
             count: dimensionMismatchCount,
             to: &issues
         )
         addIssue(
             code: "photo-mime-mismatch",
             severity: .warning,
-            message: "Der dekodierte Bildtyp weicht von V1 ab und wird anhand der Bilddaten normalisiert.",
+            message: "Der dekodierte Bildtyp weicht vom Backup ab und wird anhand der Bilddaten korrigiert.",
             count: mimeMismatchCount,
             to: &issues
         )
@@ -304,7 +292,7 @@ struct V1BackupReader: Sendable {
         addIssue(
             code: "preserved-v1-import-warnings",
             severity: .warning,
-            message: "V1-Importhinweise werden zur späteren Prüfung erhalten.",
+            message: "Importhinweise aus dem Backup werden zur späteren Prüfung erhalten.",
             count: preservedImportWarnings,
             to: &issues
         )
@@ -328,8 +316,7 @@ struct V1BackupReader: Sendable {
             photos: photoRecords
         )
 
-        let report = MigrationDryRunReport(
-            sourceKind: .zipBackup,
+        let report = BackupInspectionReport(
             sourceFileName: url.lastPathComponent,
             sourceByteCount: sourceByteCount,
             sourceSHA256: sourceSHA256,
@@ -344,7 +331,7 @@ struct V1BackupReader: Sendable {
             }
         )
 
-        return MigrationDryRunResult(report: report, snapshot: snapshot, photoPlans: photoPlans)
+        return BackupInspection(report: report, snapshot: snapshot, photoPlans: photoPlans)
     }
 
     private static func isAllowedArchivePath(_ path: String) -> Bool {
@@ -359,19 +346,19 @@ struct V1BackupReader: Sendable {
 
     private static func read(entry: Entry, from archive: Archive, maximumBytes: UInt64) throws -> Data {
         guard entry.uncompressedSize <= maximumBytes, entry.uncompressedSize <= UInt64(Int.max) else {
-            throw V1BackupReaderError.entryTooLarge(entry.path)
+            throw BackupArchiveReaderError.entryTooLarge(entry.path)
         }
 
         var result = Data()
         result.reserveCapacity(Int(entry.uncompressedSize))
         let checksum = try archive.extract(entry, skipCRC32: false) { chunk in
             guard result.count <= Int(maximumBytes) - chunk.count else {
-                throw V1BackupReaderError.entryTooLarge(entry.path)
+                throw BackupArchiveReaderError.entryTooLarge(entry.path)
             }
             result.append(chunk)
         }
         guard checksum == entry.checksum else {
-            throw V1BackupReaderError.checksumMismatch(entry.path)
+            throw BackupArchiveReaderError.checksumMismatch(entry.path)
         }
         return result
     }
@@ -381,10 +368,10 @@ struct V1BackupReader: Sendable {
         for value in values {
             let id = trimmed(value)
             guard isValidIdentifier(id) else {
-                throw V1BackupReaderError.invalidIdentifier(kind)
+                throw BackupArchiveReaderError.invalidIdentifier(kind)
             }
             guard result.insert(id).inserted else {
-                throw V1BackupReaderError.duplicateIdentifier(kind)
+                throw BackupArchiveReaderError.duplicateIdentifier(kind)
             }
         }
         return result
@@ -403,7 +390,7 @@ struct V1BackupReader: Sendable {
 
     private static func photoMIMEType(_ rawValue: String?) throws -> PhotoMIMEType {
         guard let rawValue, let type = PhotoMIMEType(rawValue: rawValue) else {
-            throw V1BackupReaderError.unsupportedPhotoType(rawValue ?? "")
+            throw BackupArchiveReaderError.unsupportedPhotoType(rawValue ?? "")
         }
         return type
     }
@@ -412,12 +399,12 @@ struct V1BackupReader: Sendable {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetCount(source) > 0,
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            throw V1BackupReaderError.invalidPhoto(path)
+            throw BackupArchiveReaderError.invalidPhoto(path)
         }
 
         guard let typeIdentifier = CGImageSourceGetType(source) as String?,
               let type = UTType(typeIdentifier) else {
-            throw V1BackupReaderError.invalidPhoto(path)
+            throw BackupArchiveReaderError.invalidPhoto(path)
         }
 
         let mimeType: PhotoMIMEType
@@ -432,7 +419,7 @@ struct V1BackupReader: Sendable {
         } else if type.conforms(to: .heic) || type.conforms(to: .heif) {
             mimeType = .heic
         } else {
-            throw V1BackupReaderError.unsupportedPhotoType(type.preferredMIMEType ?? typeIdentifier)
+            throw BackupArchiveReaderError.unsupportedPhotoType(type.preferredMIMEType ?? typeIdentifier)
         }
         return (image.width, image.height, mimeType)
     }
@@ -477,7 +464,7 @@ struct V1BackupReader: Sendable {
         switchIDs: Set<String>,
         pcbIDs: Set<String>,
         photoIDs: Set<String>,
-        issues: inout [MigrationIssue]
+        issues: inout [BackupIssue]
     ) {
         // Appended one kind at a time: one long `+` chain is too slow to type-check for Xcode 16.
         var allOwners: [(PhotoOwnerType, String, [String], String?)] = []
@@ -603,7 +590,7 @@ struct V1BackupReader: Sendable {
     private static func mapKeycapSet(
         _ value: V1KeycapSet,
         boardIDs: Set<String>,
-        issues: inout [MigrationIssue]
+        issues: inout [BackupIssue]
     ) -> KeycapSet {
         let sourceURL = safeHTTPS(value.sourceUrl, issues: &issues)
         let coverURL = safeHTTPS(value.coverUrl, issues: &issues)
@@ -636,7 +623,7 @@ struct V1BackupReader: Sendable {
     private static func mapArtisanSet(
         _ value: V1ArtisanSet,
         boardIDs: Set<String>,
-        issues: inout [MigrationIssue]
+        issues: inout [BackupIssue]
     ) -> ArtisanSet {
         let sourceURL = safeHTTPS(value.sourceUrl, issues: &issues)
         let coverURL = safeHTTPS(value.coverUrl, issues: &issues)
@@ -669,7 +656,7 @@ struct V1BackupReader: Sendable {
     private static func mapPCB(
         _ value: V1PCB,
         boardIDs: Set<String>,
-        issues: inout [MigrationIssue]
+        issues: inout [BackupIssue]
     ) -> PCB {
         let mountedBoardID = trimmed(value.mountedBoardId)
         return PCB(
@@ -737,7 +724,7 @@ struct V1BackupReader: Sendable {
         switchSets: [V1SwitchSet],
         boardIDs: Set<String>,
         switchIDs: Set<String>,
-        issues: inout [MigrationIssue]
+        issues: inout [BackupIssue]
     ) -> [SwitchInstallation] {
         var installations: [String: SwitchInstallation] = [:]
         var explicitPairs = Set<String>()
@@ -845,7 +832,7 @@ struct V1BackupReader: Sendable {
         "\(switchID)::\(boardID)"
     }
 
-    private static func safeHTTPS(_ rawValue: String?, issues: inout [MigrationIssue]) -> String {
+    private static func safeHTTPS(_ rawValue: String?, issues: inout [BackupIssue]) -> String {
         let value = trimmed(rawValue)
         guard !value.isEmpty else { return "" }
         guard let url = URL(string: value), url.scheme?.lowercased() == "https", url.host != nil else {
@@ -865,7 +852,7 @@ struct V1BackupReader: Sendable {
         _ values: [String?],
         kind: String,
         code: String,
-        to issues: inout [MigrationIssue]
+        to issues: inout [BackupIssue]
     ) {
         addIssue(
             code: code,
@@ -878,16 +865,16 @@ struct V1BackupReader: Sendable {
 
     private static func addIssue(
         code: String,
-        severity: MigrationIssueSeverity,
+        severity: BackupIssueSeverity,
         message: String,
         count: Int,
-        to issues: inout [MigrationIssue]
+        to issues: inout [BackupIssue]
     ) {
         guard count > 0 else { return }
         if let index = issues.firstIndex(where: { $0.code == code && $0.severity == severity }) {
             issues[index].affectedItems += count
         } else {
-            issues.append(MigrationIssue(
+            issues.append(BackupIssue(
                 code: code,
                 severity: severity,
                 message: message,
@@ -916,227 +903,6 @@ struct V1BackupReader: Sendable {
             hasher.update(data: data)
         }
 
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
-    }
-}
-
-struct V1LegacyJSONReader: Sendable {
-    private static let maximumSourceBytes: Int64 = 500 * 1_024 * 1_024
-    private static let maximumPhotoBytes = 30 * 1_024 * 1_024
-    private static let maximumPhotoTotalBytes = 500 * 1_024 * 1_024
-    private static let maximumItemsPerKind = 10_000
-    private static let maximumPhotos = 50_000
-
-    func inspect(at url: URL) async throws -> MigrationDryRunResult {
-        let temporaryDirectoryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("KeyboardManagerLegacy-\(UUID().uuidString)", isDirectory: true)
-        let canonicalArchiveURL = temporaryDirectoryURL.appendingPathComponent("Canonical.zip")
-        try FileManager.default.createDirectory(
-            at: temporaryDirectoryURL,
-            withIntermediateDirectories: false
-        )
-        defer { try? FileManager.default.removeItem(at: temporaryDirectoryURL) }
-        return try await prepareInspection(
-            at: url,
-            canonicalArchiveURL: canonicalArchiveURL
-        )
-    }
-
-    func prepareInspection(
-        at sourceURL: URL,
-        canonicalArchiveURL: URL
-    ) async throws -> MigrationDryRunResult {
-        let descriptor = try await Task.detached(priority: .userInitiated) {
-            try Self.createCanonicalArchive(
-                from: sourceURL,
-                at: canonicalArchiveURL
-            )
-        }.value
-        var result = try await V1BackupReader().inspect(at: canonicalArchiveURL)
-        result.report.sourceKind = .legacyJSON
-        result.report.sourceFileName = sourceURL.lastPathComponent
-        result.report.sourceByteCount = descriptor.sourceByteCount
-        result.report.sourceSHA256 = descriptor.sourceSHA256
-        result.report.sourceVersion = descriptor.sourceVersion
-        result.report.schemaVersion = descriptor.schemaVersion
-        result.report.issues.append(MigrationIssue(
-            code: "legacy-json-source",
-            severity: .warning,
-            message: "Eingebettete Legacy-Fotos werden vor dem Import in getrennte, geprüfte Dateien überführt.",
-            affectedItems: 1
-        ))
-        result.report.issues.sort {
-            if $0.severity != $1.severity { return $0.severity == .error }
-            return $0.code < $1.code
-        }
-        return result
-    }
-
-    private struct SourceDescriptor: Sendable {
-        var sourceByteCount: Int64
-        var sourceSHA256: String
-        var sourceVersion: String
-        var schemaVersion: Int
-    }
-
-    private static func createCanonicalArchive(
-        from sourceURL: URL,
-        at archiveURL: URL
-    ) throws -> SourceDescriptor {
-        let values = try sourceURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard values.isRegularFile == true else {
-            throw V1BackupReaderError.notARegularFile
-        }
-        let sourceByteCount = Int64(values.fileSize ?? 0)
-        guard sourceByteCount > 0, sourceByteCount <= maximumSourceBytes else {
-            throw V1BackupReaderError.archiveTooLarge
-        }
-
-        let sourceData = try Data(contentsOf: sourceURL, options: .mappedIfSafe)
-        guard var root = try JSONSerialization.jsonObject(with: sourceData) as? [String: Any],
-              root["boards"] is [Any],
-              root["lists"] is [String: Any] else {
-            throw V1BackupReaderError.invalidLegacyJSON
-        }
-
-        let originalSchema = (root["schemaVersion"] as? NSNumber)?.intValue ?? 0
-        guard (0...2).contains(originalSchema) else {
-            throw V1BackupReaderError.unsupportedLegacySchema(originalSchema)
-        }
-
-        let collectionKeys = ["boards", "keycapSets", "artisanSets", "switchSets"]
-        for key in collectionKeys {
-            let count = (root[key] as? [Any])?.count ?? 0
-            guard count <= maximumItemsPerKind else {
-                throw V1BackupReaderError.tooManyEntries
-            }
-            if root[key] == nil {
-                root[key] = []
-            }
-        }
-
-        let sourcePhotos = root["photos"] as? [[String: Any]] ?? []
-        guard sourcePhotos.count <= maximumPhotos else {
-            throw V1BackupReaderError.tooManyEntries
-        }
-
-        var canonicalPhotos: [[String: Any]] = []
-        var photoPayloads: [(path: String, data: Data)] = []
-        var totalPhotoBytes = 0
-        canonicalPhotos.reserveCapacity(sourcePhotos.count)
-        photoPayloads.reserveCapacity(sourcePhotos.count)
-
-        for var photo in sourcePhotos {
-            guard let photoID = photo["id"] as? String,
-                  isValidIdentifier(photoID),
-                  let dataURL = photo["dataUrl"] as? String,
-                  let payload = decodedPhotoDataURL(dataURL) else {
-                throw V1BackupReaderError.invalidLegacyPhoto(
-                    (photo["id"] as? String) ?? "unbekannt"
-                )
-            }
-            guard payload.data.count <= maximumPhotoBytes else {
-                throw V1BackupReaderError.invalidLegacyPhoto(photoID)
-            }
-            totalPhotoBytes += payload.data.count
-            guard totalPhotoBytes <= maximumPhotoTotalBytes else {
-                throw V1BackupReaderError.photoDataTooLarge
-            }
-
-            let declaredType = (photo["type"] as? String) ?? payload.mimeType.rawValue
-            guard declaredType == payload.mimeType.rawValue else {
-                throw V1BackupReaderError.invalidLegacyPhoto(photoID)
-            }
-            let path = "photos/\(photoID).\(payload.mimeType.fileExtension)"
-            photo["type"] = payload.mimeType.rawValue
-            photo["file"] = path
-            photo.removeValue(forKey: "dataUrl")
-            canonicalPhotos.append(photo)
-            photoPayloads.append((path, payload.data))
-        }
-
-        root["schemaVersion"] = 6
-        root["format"] = "keyboard-manager-zip"
-        root["photos"] = canonicalPhotos
-        let manifestData: Data
-        do {
-            manifestData = try JSONSerialization.data(
-                withJSONObject: root,
-                options: [.prettyPrinted, .sortedKeys]
-            )
-        } catch {
-            throw V1BackupReaderError.invalidLegacyJSON
-        }
-
-        guard manifestData.count <= 10 * 1_024 * 1_024 else {
-            throw V1BackupReaderError.manifestTooLarge
-        }
-        let archive = try Archive(url: archiveURL, accessMode: .create)
-        try add(manifestData, at: "manifest.json", to: archive)
-        for payload in photoPayloads {
-            try add(payload.data, at: payload.path, to: archive)
-        }
-
-        let meta = root["meta"] as? [String: Any]
-        return SourceDescriptor(
-            sourceByteCount: sourceByteCount,
-            sourceSHA256: try sha256(of: sourceURL),
-            sourceVersion: (meta?["version"] as? String) ?? "legacy",
-            schemaVersion: originalSchema
-        )
-    }
-
-    private static func decodedPhotoDataURL(
-        _ value: String
-    ) -> (mimeType: PhotoMIMEType, data: Data)? {
-        guard value.hasPrefix("data:"),
-              let separatorRange = value.range(of: ";base64,") else {
-            return nil
-        }
-        let mimeStart = value.index(value.startIndex, offsetBy: 5)
-        let rawMIME = String(value[mimeStart..<separatorRange.lowerBound])
-        guard let mimeType = PhotoMIMEType(rawValue: rawMIME),
-              mimeType != .heic,
-              let data = Data(
-                base64Encoded: String(value[separatorRange.upperBound...]),
-                options: []
-              ),
-              !data.isEmpty else {
-            return nil
-        }
-        return (mimeType, data)
-    }
-
-    private static func isValidIdentifier(_ value: String) -> Bool {
-        !value.isEmpty && value.unicodeScalars.allSatisfy { scalar in
-            switch scalar.value {
-            case 45, 48...57, 65...90, 95, 97...122:
-                true
-            default:
-                false
-            }
-        }
-    }
-
-    private static func add(_ data: Data, at path: String, to archive: Archive) throws {
-        try archive.addEntry(
-            with: path,
-            type: .file,
-            uncompressedSize: Int64(data.count),
-            compressionMethod: .deflate
-        ) { position, size in
-            let start = Int(position)
-            return data.subdata(in: start..<(start + size))
-        }
-    }
-
-    private static func sha256(of url: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while let data = try handle.read(upToCount: 1_024 * 1_024), !data.isEmpty {
-            hasher.update(data: data)
-        }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }

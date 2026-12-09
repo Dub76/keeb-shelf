@@ -103,7 +103,7 @@ final class InventoryReportServiceTests: XCTestCase {
     private func makeFixture() throws -> Fixture {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerReportTests-\(UUID().uuidString)", isDirectory: true)
-        let layout = MigrationStorageLayout(rootURL: directory.appendingPathComponent("AppData"))
+        let layout = InventoryStorageLayout(rootURL: directory.appendingPathComponent("AppData"))
         try FileManager.default.createDirectory(
             at: layout.currentPhotosDirectoryURL,
             withIntermediateDirectories: true

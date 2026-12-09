@@ -21,7 +21,6 @@
 		000000000000000000000006 /* InventorySnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000006 /* InventorySnapshot.swift */; };
 		000000000000000000000007 /* InventoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000007 /* InventoryStore.swift */; };
 		000000000000000000000008 /* InventoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000008 /* InventoryRepository.swift */; };
-		000000000000000000000009 /* V1MigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000009 /* V1MigrationService.swift */; };
 		00000000000000000000000A /* AppRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000000A /* AppRoute.swift */; };
 		00000000000000000000000B /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000000B /* ContentView.swift */; };
 		00000000000000000000000C /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000000C /* SidebarView.swift */; };
@@ -29,22 +28,21 @@
 		0000000000000000000000F1 /* StatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000000000000000000F1 /* StatisticsView.swift */; };
 		00000000000000000000000E /* CaptureView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000000E /* CaptureView.swift */; };
 		00000000000000000000000F /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000000F /* GalleryView.swift */; };
-		000000000000000000000010 /* MigrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000010 /* MigrationView.swift */; };
+		000000000000000000000010 /* BackupRestoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000010 /* BackupRestoreView.swift */; };
 		000000000000000000000011 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000011 /* SettingsView.swift */; };
 		000000000000000000000012 /* PhaseBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000012 /* PhaseBanner.swift */; };
 		000000000000000000000013 /* InventoryModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000013 /* InventoryModelsTests.swift */; };
-		000000000000000000000014 /* V1MigrationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000014 /* V1MigrationServiceTests.swift */; };
 		000000000000000000000015 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000001 /* ZIPFoundation */; };
 		000000000000000000000016 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000002 /* ZIPFoundation */; };
-		000000000000000000000017 /* MigrationModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000015 /* MigrationModels.swift */; };
-		000000000000000000000018 /* V1BackupModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000016 /* V1BackupModels.swift */; };
-		000000000000000000000019 /* V1BackupReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000017 /* V1BackupReader.swift */; };
-		00000000000000000000001A /* V1BackupReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000018 /* V1BackupReaderTests.swift */; };
-		00000000000000000000001B /* MigrationStorageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000019 /* MigrationStorageLayout.swift */; };
+		000000000000000000000017 /* BackupRestoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000015 /* BackupRestoreModels.swift */; };
+		000000000000000000000018 /* BackupArchiveModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000016 /* BackupArchiveModels.swift */; };
+		000000000000000000000019 /* BackupArchiveReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000017 /* BackupArchiveReader.swift */; };
+		00000000000000000000001A /* BackupArchiveReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000018 /* BackupArchiveReaderTests.swift */; };
+		00000000000000000000001B /* InventoryStorageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000019 /* InventoryStorageLayout.swift */; };
 		00000000000000000000001C /* SQLiteInventoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001A /* SQLiteInventoryRepository.swift */; };
 		00000000000000000000001D /* SQLiteInventoryRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001B /* SQLiteInventoryRepositoryTests.swift */; };
-		00000000000000000000001E /* MigrationCommitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001C /* MigrationCommitService.swift */; };
-		00000000000000000000001F /* MigrationCommitServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001D /* MigrationCommitServiceTests.swift */; };
+		00000000000000000000001E /* BackupRestoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001C /* BackupRestoreService.swift */; };
+		00000000000000000000001F /* BackupRestoreServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001D /* BackupRestoreServiceTests.swift */; };
 		000000000000000000000020 /* InventoryDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001E /* InventoryDraft.swift */; };
 		000000000000000000000021 /* InventoryEditingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000001F /* InventoryEditingService.swift */; };
 		000000000000000000000022 /* PhotoImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000020 /* PhotoImportService.swift */; };
@@ -65,10 +63,6 @@
 		000000000000000000000031 /* WindowCloseGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000002F /* WindowCloseGuard.swift */; };
 		000000000000000000000032 /* InventoryStoreWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000030 /* InventoryStoreWindowTests.swift */; };
 		000000000000000000000033 /* KeyboardManagerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000031 /* KeyboardManagerUITests.swift */; };
-		000000000000000000000034 /* V1SQLiteSourceReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000032 /* V1SQLiteSourceReader.swift */; };
-		000000000000000000000035 /* V1SQLiteSourceReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000033 /* V1SQLiteSourceReaderTests.swift */; };
-		000000000000000000000036 /* V1SourceDiscoveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000034 /* V1SourceDiscoveryService.swift */; };
-		000000000000000000000037 /* V1SourceDiscoveryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000035 /* V1SourceDiscoveryServiceTests.swift */; };
 		000000000000000000000038 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000036 /* AppLanguage.swift */; };
 		000000000000000000000039 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000037 /* Localizable.xcstrings */; };
 		00000000000000000000003A /* InventoryLargePhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000038 /* InventoryLargePhotoView.swift */; };
@@ -114,7 +108,6 @@
 		100000000000000000000006 /* InventorySnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventorySnapshot.swift; sourceTree = "<group>"; };
 		100000000000000000000007 /* InventoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryStore.swift; sourceTree = "<group>"; };
 		100000000000000000000008 /* InventoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryRepository.swift; sourceTree = "<group>"; };
-		100000000000000000000009 /* V1MigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1MigrationService.swift; sourceTree = "<group>"; };
 		10000000000000000000000A /* AppRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRoute.swift; sourceTree = "<group>"; };
 		10000000000000000000000B /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		10000000000000000000000C /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
@@ -122,20 +115,19 @@
 		1000000000000000000000F1 /* StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatisticsView.swift; sourceTree = "<group>"; };
 		10000000000000000000000E /* CaptureView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureView.swift; sourceTree = "<group>"; };
 		10000000000000000000000F /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
-		100000000000000000000010 /* MigrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationView.swift; sourceTree = "<group>"; };
+		100000000000000000000010 /* BackupRestoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreView.swift; sourceTree = "<group>"; };
 		100000000000000000000011 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		100000000000000000000012 /* PhaseBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseBanner.swift; sourceTree = "<group>"; };
 		100000000000000000000013 /* InventoryModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryModelsTests.swift; sourceTree = "<group>"; };
-		100000000000000000000014 /* V1MigrationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1MigrationServiceTests.swift; sourceTree = "<group>"; };
-		100000000000000000000015 /* MigrationModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationModels.swift; sourceTree = "<group>"; };
-		100000000000000000000016 /* V1BackupModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1BackupModels.swift; sourceTree = "<group>"; };
-		100000000000000000000017 /* V1BackupReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1BackupReader.swift; sourceTree = "<group>"; };
-		100000000000000000000018 /* V1BackupReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1BackupReaderTests.swift; sourceTree = "<group>"; };
-		100000000000000000000019 /* MigrationStorageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationStorageLayout.swift; sourceTree = "<group>"; };
+		100000000000000000000015 /* BackupRestoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreModels.swift; sourceTree = "<group>"; };
+		100000000000000000000016 /* BackupArchiveModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupArchiveModels.swift; sourceTree = "<group>"; };
+		100000000000000000000017 /* BackupArchiveReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupArchiveReader.swift; sourceTree = "<group>"; };
+		100000000000000000000018 /* BackupArchiveReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupArchiveReaderTests.swift; sourceTree = "<group>"; };
+		100000000000000000000019 /* InventoryStorageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryStorageLayout.swift; sourceTree = "<group>"; };
 		10000000000000000000001A /* SQLiteInventoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteInventoryRepository.swift; sourceTree = "<group>"; };
 		10000000000000000000001B /* SQLiteInventoryRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteInventoryRepositoryTests.swift; sourceTree = "<group>"; };
-		10000000000000000000001C /* MigrationCommitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationCommitService.swift; sourceTree = "<group>"; };
-		10000000000000000000001D /* MigrationCommitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationCommitServiceTests.swift; sourceTree = "<group>"; };
+		10000000000000000000001C /* BackupRestoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreService.swift; sourceTree = "<group>"; };
+		10000000000000000000001D /* BackupRestoreServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestoreServiceTests.swift; sourceTree = "<group>"; };
 		10000000000000000000001E /* InventoryDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryDraft.swift; sourceTree = "<group>"; };
 		10000000000000000000001F /* InventoryEditingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryEditingService.swift; sourceTree = "<group>"; };
 		100000000000000000000020 /* PhotoImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Photos/PhotoImportService.swift; sourceTree = "<group>"; };
@@ -156,10 +148,6 @@
 		10000000000000000000002F /* WindowCloseGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowCloseGuard.swift; sourceTree = "<group>"; };
 		100000000000000000000030 /* InventoryStoreWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryStoreWindowTests.swift; sourceTree = "<group>"; };
 		100000000000000000000031 /* KeyboardManagerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardManagerUITests.swift; sourceTree = "<group>"; };
-		100000000000000000000032 /* V1SQLiteSourceReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1SQLiteSourceReader.swift; sourceTree = "<group>"; };
-		100000000000000000000033 /* V1SQLiteSourceReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1SQLiteSourceReaderTests.swift; sourceTree = "<group>"; };
-		100000000000000000000034 /* V1SourceDiscoveryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1SourceDiscoveryService.swift; sourceTree = "<group>"; };
-		100000000000000000000035 /* V1SourceDiscoveryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V1SourceDiscoveryServiceTests.swift; sourceTree = "<group>"; };
 		100000000000000000000036 /* AppLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguage.swift; sourceTree = "<group>"; };
 		100000000000000000000037 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		100000000000000000000038 /* InventoryLargePhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryLargePhotoView.swift; sourceTree = "<group>"; };
@@ -250,7 +238,7 @@
 				100000000000000000000004 /* ComponentModels.swift */,
 				100000000000000000000005 /* PhotoRecord.swift */,
 				100000000000000000000006 /* InventorySnapshot.swift */,
-				100000000000000000000015 /* MigrationModels.swift */,
+				100000000000000000000015 /* BackupRestoreModels.swift */,
 				10000000000000000000001E /* InventoryDraft.swift */,
 				100000000000000000000022 /* InventoryPresentation.swift */,
 				100000000000000000000029 /* InventoryReport.swift */,
@@ -271,7 +259,6 @@
 			children = (
 				10000000000000000000003A /* AppUpdateService.swift */,
 				200000000000000000000007 /* Persistence */,
-				200000000000000000000008 /* Migration */,
 				20000000000000000000000D /* Backup */,
 				20000000000000000000000E /* Reports */,
 				100000000000000000000020 /* PhotoImportService.swift */,
@@ -290,23 +277,13 @@
 			path = Persistence;
 			sourceTree = "<group>";
 		};
-		200000000000000000000008 /* Migration */ = {
-			isa = PBXGroup;
-			children = (
-				100000000000000000000009 /* V1MigrationService.swift */,
-				100000000000000000000016 /* V1BackupModels.swift */,
-				100000000000000000000017 /* V1BackupReader.swift */,
-				100000000000000000000032 /* V1SQLiteSourceReader.swift */,
-				100000000000000000000034 /* V1SourceDiscoveryService.swift */,
-				10000000000000000000001C /* MigrationCommitService.swift */,
-			);
-			path = Migration;
-			sourceTree = "<group>";
-		};
 		20000000000000000000000D /* Backup */ = {
 			isa = PBXGroup;
 			children = (
+				100000000000000000000016 /* BackupArchiveModels.swift */,
+				100000000000000000000017 /* BackupArchiveReader.swift */,
 				100000000000000000000026 /* BackupExportService.swift */,
+				10000000000000000000001C /* BackupRestoreService.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
@@ -327,7 +304,7 @@
 				1000000000000000000000F4 /* PhotoTransfer.swift */,
 				100000000000000000000036 /* AppLanguage.swift */,
 				10000000000000000000000A /* AppRoute.swift */,
-				100000000000000000000019 /* MigrationStorageLayout.swift */,
+				100000000000000000000019 /* InventoryStorageLayout.swift */,
 				100000000000000000000027 /* BackupSavePanel.swift */,
 				10000000000000000000002C /* InventoryReportSavePanel.swift */,
 				10000000000000000000002F /* WindowCloseGuard.swift */,
@@ -346,7 +323,7 @@
 				1000000000000000000000F1 /* StatisticsView.swift */,
 				10000000000000000000000E /* CaptureView.swift */,
 				10000000000000000000000F /* GalleryView.swift */,
-				100000000000000000000010 /* MigrationView.swift */,
+				100000000000000000000010 /* BackupRestoreView.swift */,
 				100000000000000000000011 /* SettingsView.swift */,
 				100000000000000000000012 /* PhaseBanner.swift */,
 				100000000000000000000024 /* InventoryFilterBar.swift */,
@@ -363,16 +340,13 @@
 				1000000000000000000000F7 /* InventoryComfortTests.swift */,
 				10000000000000000000003B /* AppUpdateServiceTests.swift */,
 				100000000000000000000013 /* InventoryModelsTests.swift */,
-				100000000000000000000014 /* V1MigrationServiceTests.swift */,
-				100000000000000000000018 /* V1BackupReaderTests.swift */,
+				100000000000000000000018 /* BackupArchiveReaderTests.swift */,
 				10000000000000000000001B /* SQLiteInventoryRepositoryTests.swift */,
-				10000000000000000000001D /* MigrationCommitServiceTests.swift */,
+				10000000000000000000001D /* BackupRestoreServiceTests.swift */,
 				100000000000000000000021 /* InventoryEditingServiceTests.swift */,
 				100000000000000000000028 /* BackupExportServiceTests.swift */,
 				10000000000000000000002E /* InventoryReportServiceTests.swift */,
 				100000000000000000000030 /* InventoryStoreWindowTests.swift */,
-				100000000000000000000033 /* V1SQLiteSourceReaderTests.swift */,
-				100000000000000000000035 /* V1SourceDiscoveryServiceTests.swift */,
 			);
 			path = KeyboardManagerTests;
 			sourceTree = "<group>";
@@ -555,7 +529,6 @@
 				000000000000000000000006 /* InventorySnapshot.swift in Sources */,
 				000000000000000000000007 /* InventoryStore.swift in Sources */,
 				000000000000000000000008 /* InventoryRepository.swift in Sources */,
-				000000000000000000000009 /* V1MigrationService.swift in Sources */,
 				00000000000000000000000A /* AppRoute.swift in Sources */,
 				00000000000000000000000B /* ContentView.swift in Sources */,
 				00000000000000000000000C /* SidebarView.swift in Sources */,
@@ -563,17 +536,15 @@
 				0000000000000000000000F1 /* StatisticsView.swift in Sources */,
 				00000000000000000000000E /* CaptureView.swift in Sources */,
 				00000000000000000000000F /* GalleryView.swift in Sources */,
-				000000000000000000000010 /* MigrationView.swift in Sources */,
+				000000000000000000000010 /* BackupRestoreView.swift in Sources */,
 				000000000000000000000011 /* SettingsView.swift in Sources */,
 				000000000000000000000012 /* PhaseBanner.swift in Sources */,
-				000000000000000000000017 /* MigrationModels.swift in Sources */,
-				000000000000000000000018 /* V1BackupModels.swift in Sources */,
-				000000000000000000000019 /* V1BackupReader.swift in Sources */,
-				000000000000000000000034 /* V1SQLiteSourceReader.swift in Sources */,
-				000000000000000000000036 /* V1SourceDiscoveryService.swift in Sources */,
-				00000000000000000000001B /* MigrationStorageLayout.swift in Sources */,
+				000000000000000000000017 /* BackupRestoreModels.swift in Sources */,
+				000000000000000000000018 /* BackupArchiveModels.swift in Sources */,
+				000000000000000000000019 /* BackupArchiveReader.swift in Sources */,
+				00000000000000000000001B /* InventoryStorageLayout.swift in Sources */,
 				00000000000000000000001C /* SQLiteInventoryRepository.swift in Sources */,
-				00000000000000000000001E /* MigrationCommitService.swift in Sources */,
+				00000000000000000000001E /* BackupRestoreService.swift in Sources */,
 				000000000000000000000020 /* InventoryDraft.swift in Sources */,
 				000000000000000000000021 /* InventoryEditingService.swift in Sources */,
 				000000000000000000000022 /* PhotoImportService.swift in Sources */,
@@ -601,16 +572,13 @@
 			files = (
 				0000000000000000000000F7 /* InventoryComfortTests.swift in Sources */,
 				000000000000000000000013 /* InventoryModelsTests.swift in Sources */,
-				000000000000000000000014 /* V1MigrationServiceTests.swift in Sources */,
-				00000000000000000000001A /* V1BackupReaderTests.swift in Sources */,
+				00000000000000000000001A /* BackupArchiveReaderTests.swift in Sources */,
 				00000000000000000000001D /* SQLiteInventoryRepositoryTests.swift in Sources */,
-				00000000000000000000001F /* MigrationCommitServiceTests.swift in Sources */,
+				00000000000000000000001F /* BackupRestoreServiceTests.swift in Sources */,
 				000000000000000000000023 /* InventoryEditingServiceTests.swift in Sources */,
 				00000000000000000000002A /* BackupExportServiceTests.swift in Sources */,
 				000000000000000000000030 /* InventoryReportServiceTests.swift in Sources */,
 				000000000000000000000032 /* InventoryStoreWindowTests.swift in Sources */,
-				000000000000000000000035 /* V1SQLiteSourceReaderTests.swift in Sources */,
-				000000000000000000000037 /* V1SourceDiscoveryServiceTests.swift in Sources */,
 				00000000000000000000003D /* AppUpdateServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

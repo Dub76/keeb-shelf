@@ -125,27 +125,6 @@ final class KeyboardManagerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Noch keine Keyboards"].waitForExistence(timeout: 3))
     }
 
-    func testMigrationDiscoveryUsesIsolatedApplicationSupportRoot() {
-        continueAfterFailure = false
-        let app = launchIsolatedApp()
-        defer { app.terminate() }
-
-        let migration = app.descendants(matching: .any)["sidebar.migration"]
-        let data = app.descendants(matching: .any)["sidebar.data"]
-
-        XCTAssertTrue(data.waitForExistence(timeout: 3))
-        XCTAssertFalse(migration.exists)
-        data.click()
-        XCTAssertTrue(migration.waitForExistence(timeout: 3))
-        migration.click()
-
-        XCTAssertTrue(
-            app.descendants(matching: .any)["migration.discovery.notFound"]
-                .waitForExistence(timeout: 3)
-        )
-        XCTAssertTrue(app.staticTexts["3 bekannte Kandidaten wurden geprüft. ZIP, JSON oder ein anderer Datenordner können weiterhin manuell gewählt werden."].exists)
-    }
-
     private func makeIsolatedRoot() -> URL {
         URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
             .appendingPathComponent("KeyboardManagerUITests-\(UUID().uuidString)", isDirectory: true)

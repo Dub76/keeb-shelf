@@ -21,7 +21,7 @@ struct KeyboardManagerApp: App {
         if environment["XCTestConfigurationFilePath"] == nil {
             let lockDirectory = environment["KEYBOARD_MANAGER_UI_TEST_ROOT"]
                 .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
-                ?? MigrationStorageLayout.default.rootURL
+                ?? InventoryStorageLayout.default.rootURL
             let lock = InstanceLock(directoryURL: lockDirectory)
             guard lock.acquire() else {
                 RunningInstance.handOver()
@@ -39,41 +39,14 @@ struct KeyboardManagerApp: App {
             let rootURL = URL(fileURLWithPath: testRoot, isDirectory: true)
             let databaseURL = rootURL
                 .appendingPathComponent("inventory.sqlite")
-            let processDetector = V1ProcessDetector(lookup: { false })
-            let discoveryService = V1SourceDiscoveryService(
-                applicationSupportRoots: {
-                    [
-                        rootURL.appendingPathComponent(
-                            "V1 Application Support",
-                            isDirectory: true
-                        )
-                    ]
-                },
-                processDetector: processDetector
+            let layout = InventoryStorageLayout(
+                rootURL: rootURL.appendingPathComponent("Migration", isDirectory: true)
             )
             _store = State(
                 initialValue: InventoryStore(
                     repository: SQLiteInventoryRepository(databaseURL: databaseURL),
-                    migrationService: V1MigrationService(
-                        discoveryService: discoveryService
-                    ),
-                    migrationCommitService: MigrationCommitService(
-                        layout: MigrationStorageLayout(
-                            rootURL: rootURL.appendingPathComponent(
-                                "Migration",
-                                isDirectory: true
-                            )
-                        ),
-                        v1ProcessDetector: processDetector
-                    ),
-                    photoService: PhotoImportService(
-                        layout: MigrationStorageLayout(
-                            rootURL: rootURL.appendingPathComponent(
-                                "Migration",
-                                isDirectory: true
-                            )
-                        )
-                    ),
+                    backupRestoreService: BackupRestoreService(layout: layout),
+                    photoService: PhotoImportService(layout: layout),
                     automaticBackupService: AutomaticBackupService(
                         directoryURL: rootURL.appendingPathComponent(
                             "AutomaticBackups",
@@ -162,10 +135,9 @@ struct KeyboardManagerApp: App {
 
                 Divider()
 
-                Button("V1-Migration öffnen") {
-                    store.showMigration()
+                Button("Backup wiederherstellen …") {
+                    store.showBackupRestore()
                 }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
             }
         }
 
@@ -196,7 +168,7 @@ enum RunningInstance {
     /// Warns when another Mac has the shared data folder open, then marks it
     /// as used by this Mac until the app quits.
     static func claimDataFolder() {
-        let ownership = DataFolderOwnership(rootURL: MigrationStorageLayout.default.rootURL)
+        let ownership = DataFolderOwnership(rootURL: InventoryStorageLayout.default.rootURL)
         if let other = ownership.otherHolder() {
             let alert = NSAlert()
             alert.alertStyle = .warning
@@ -244,7 +216,7 @@ enum RunningInstance {
 @MainActor
 enum AboutPanel {
     static func show() {
-        let dataPath = MigrationStorageLayout.default.rootURL.path
+        let dataPath = InventoryStorageLayout.default.rootURL.path
             .replacingOccurrences(of: NSHomeDirectory(), with: "~")
         let text = [
             L10n.text("Mechanische Tastatur-Sammlungen lokal erfassen, verwalten und sichern."),

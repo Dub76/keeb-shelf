@@ -42,7 +42,7 @@ final class InventoryStoreWindowTests: XCTestCase {
             store.editorSaveState,
             .failed(InventoryStore.inventoryNotLoadedMessage)
         )
-        XCTAssertTrue(store.hasExistingV2Data)
+        XCTAssertTrue(store.hasExistingData)
         let saveCount = await repository.saveCount
         XCTAssertEqual(saveCount, 0)
     }
@@ -274,9 +274,64 @@ final class InventoryStoreWindowTests: XCTestCase {
         XCTAssertEqual(store.snapshot.boards.map(\.name), ["Eins"])
     }
 
+    func testChosenBackupFileIsCheckedBeforeItReplacesTheCollection() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        await store.waitForPendingWrites()
+        let backup = try XCTUnwrap(store.latestAutomaticBackup)
+
+        store.editItem(kind: .board, id: "board_1")
+        var draft = store.editorDraft()
+        draft.name = "Geändert"
+        _ = await store.save(draft, preparedPhotos: [])
+        await store.waitForPendingWrites()
+
+        store.showBackupRestore()
+        await store.inspectBackup(at: backup.url)
+        guard case let .ready(report) = store.backupFileRestoreState else {
+            return XCTFail("Backup should be ready: \(store.backupFileRestoreState)")
+        }
+        XCTAssertEqual(report.counts.boards, 1)
+        XCTAssertTrue(store.canRestoreInspectedBackup)
+        // Checking alone changes nothing.
+        XCTAssertEqual(store.snapshot.boards.map(\.name), ["Geändert"])
+
+        await store.restoreInspectedBackup()
+
+        guard case let .succeeded(_, previous) = store.backupFileRestoreState else {
+            return XCTFail("Restore should succeed: \(store.backupFileRestoreState)")
+        }
+        XCTAssertNotNil(previous)
+        XCTAssertEqual(store.snapshot.boards.map(\.name), ["Eins"])
+        let persisted = try await fixture.repository.loadSnapshot()
+        XCTAssertEqual(persisted.boards.map(\.name), ["Eins"])
+
+        store.closeBackupRestore()
+        XCTAssertFalse(store.isBackupRestorePresented)
+        XCTAssertEqual(store.backupFileRestoreState, .idle)
+    }
+
+    func testBackupFileThatIsNoBackupIsRejected() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        let notABackup = fixture.root.appendingPathComponent("notes.zip")
+        try Data("kein zip".utf8).write(to: notABackup)
+
+        await store.inspectBackup(at: notABackup)
+
+        guard case .failed = store.backupFileRestoreState else {
+            return XCTFail("Invalid file should fail: \(store.backupFileRestoreState)")
+        }
+        XCTAssertFalse(store.canRestoreInspectedBackup)
+    }
+
     private struct DataSafetyFixture {
         var root: URL
-        var layout: MigrationStorageLayout
+        var layout: InventoryStorageLayout
         var photoURL: URL
         var repository: SQLiteInventoryRepository
         var defaults: UserDefaults
@@ -286,7 +341,7 @@ final class InventoryStoreWindowTests: XCTestCase {
             let exporter = BackupExportService(layout: layout)
             return InventoryStore(
                 repository: repository,
-                migrationCommitService: MigrationCommitService(layout: layout),
+                backupRestoreService: BackupRestoreService(layout: layout),
                 backupExportService: exporter,
                 photoService: PhotoImportService(layout: layout),
                 automaticBackupService: AutomaticBackupService(
@@ -302,7 +357,7 @@ final class InventoryStoreWindowTests: XCTestCase {
     private func makeDataSafetyFixture() async throws -> DataSafetyFixture {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerDataSafety-\(UUID().uuidString)", isDirectory: true)
-        let layout = MigrationStorageLayout(rootURL: root)
+        let layout = InventoryStorageLayout(rootURL: root)
         try FileManager.default.createDirectory(
             at: layout.currentPhotosDirectoryURL,
             withIntermediateDirectories: true

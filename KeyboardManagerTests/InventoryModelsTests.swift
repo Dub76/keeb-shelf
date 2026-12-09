@@ -117,7 +117,7 @@ final class InventoryModelsTests: XCTestCase {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: base) }
-        let local = MigrationStorageLayout(rootURL: base.appendingPathComponent("Local"))
+        let local = InventoryStorageLayout(rootURL: base.appendingPathComponent("Local"))
         let cloud = base.appendingPathComponent("Cloud")
         try FileManager.default.createDirectory(at: local.currentPhotosDirectoryURL, withIntermediateDirectories: true)
         try Data("db".utf8).write(to: local.currentDatabaseURL)
@@ -132,7 +132,7 @@ final class InventoryModelsTests: XCTestCase {
 
         try DataFolderSwitch.perform(from: local, to: cloud, parkOldCollection: true, now: Date(timeIntervalSince1970: 42))
 
-        let target = MigrationStorageLayout(rootURL: cloud)
+        let target = InventoryStorageLayout(rootURL: cloud)
         XCTAssertEqual(try Data(contentsOf: target.currentDatabaseURL), Data("db".utf8))
         XCTAssertTrue(FileManager.default.fileExists(
             atPath: target.currentPhotosDirectoryURL.appendingPathComponent("a.jpg").path
@@ -147,8 +147,8 @@ final class InventoryModelsTests: XCTestCase {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: base) }
-        let local = MigrationStorageLayout(rootURL: base.appendingPathComponent("Local"))
-        let cloud = MigrationStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
+        let local = InventoryStorageLayout(rootURL: base.appendingPathComponent("Local"))
+        let cloud = InventoryStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
         for (layout, content) in [(local, "local"), (cloud, "cloud")] {
             try FileManager.default.createDirectory(at: layout.currentDirectoryURL, withIntermediateDirectories: true)
             try Data(content.utf8).write(to: layout.currentDatabaseURL)
@@ -164,7 +164,7 @@ final class InventoryModelsTests: XCTestCase {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: base) }
-        let cloud = MigrationStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
+        let cloud = InventoryStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
         let local = base.appendingPathComponent("Local")
         try FileManager.default.createDirectory(at: cloud.currentDirectoryURL, withIntermediateDirectories: true)
         try Data("cloud".utf8).write(to: cloud.currentDatabaseURL)
@@ -174,7 +174,7 @@ final class InventoryModelsTests: XCTestCase {
 
         XCTAssertEqual(try Data(contentsOf: cloud.currentDatabaseURL), Data("cloud".utf8))
         XCTAssertEqual(
-            try Data(contentsOf: MigrationStorageLayout(rootURL: local).currentDatabaseURL),
+            try Data(contentsOf: InventoryStorageLayout(rootURL: local).currentDatabaseURL),
             Data("cloud".utf8)
         )
         XCTAssertTrue(DataFolderSwitch.parksOldCollection(leaving: .localDefault))

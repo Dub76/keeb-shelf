@@ -8,7 +8,7 @@ Eine zweite App für Windows und Linux neben der nativen macOS-App. Die macOS-Ap
 Beide Apps tauschen Daten über das vorhandene ZIP-Backup (Schema 6) aus:
 
 - macOS „Backup exportieren“ → Desktop „Backup importieren“
-- Desktop „Backup exportieren“ → macOS „Daten übernehmen“ (V1-Migration liest Schema 6)
+- Desktop „Backup exportieren“ → macOS „Backup wiederherstellen …“ (liest ZIP-Schema 3–6)
 
 Die Desktop-App läuft technisch auch auf macOS (zum Entwickeln und Testen), wird dort aber nicht ausgeliefert.
 

@@ -301,7 +301,7 @@ final class InventoryEditingServiceTests: XCTestCase {
         )!
         try png.write(to: sourceURL)
 
-        let layout = MigrationStorageLayout(rootURL: root.appendingPathComponent("AppData"))
+        let layout = InventoryStorageLayout(rootURL: root.appendingPathComponent("AppData"))
         let photoService = PhotoImportService(layout: layout)
         let owner = PhotoOwner(type: .board, id: "board-1")
         let prepared = try await photoService.prepare(urls: [sourceURL], owner: owner)
@@ -330,7 +330,7 @@ final class InventoryEditingServiceTests: XCTestCase {
                 suggestedFileName: "cover.png"
             )
         )
-        let layout = MigrationStorageLayout(rootURL: root)
+        let layout = InventoryStorageLayout(rootURL: root)
         let service = PhotoImportService(
             layout: layout,
             externalImageFetcher: fetcher
@@ -426,7 +426,7 @@ final class InventoryEditingServiceTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("keyboard-manager-thumbnail-test-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let layout = MigrationStorageLayout(rootURL: root)
+        let layout = InventoryStorageLayout(rootURL: root)
         try FileManager.default.createDirectory(
             at: layout.currentPhotosDirectoryURL,
             withIntermediateDirectories: true

@@ -26,7 +26,6 @@ struct SettingsView: View {
             .foregroundStyle(.secondary)
 
             dataFolderSection
-            LabeledContent("Migrationsmodus", value: "Nur lesende V1-Quelle")
 
             if store.automaticBackupsDirectoryURL != nil {
                 automaticBackupSection
@@ -83,9 +82,9 @@ struct SettingsView: View {
                 Button("Ordner wählen …") {
                     chooseDataFolder()
                 }
-                if dataFolder.path != MigrationStorageLayout.localDefault.rootURL.path {
+                if dataFolder.path != InventoryStorageLayout.localDefault.rootURL.path {
                     Button("Lokal speichern") {
-                        switchDataFolder(to: MigrationStorageLayout.localDefault.rootURL)
+                        switchDataFolder(to: InventoryStorageLayout.localDefault.rootURL)
                     }
                 }
                 Button("Im Finder zeigen") {
@@ -99,7 +98,7 @@ struct SettingsView: View {
     }
 
     private var dataFolder: URL {
-        MigrationStorageLayout.default.rootURL
+        InventoryStorageLayout.default.rootURL
     }
 
     private func chooseDataFolder() {

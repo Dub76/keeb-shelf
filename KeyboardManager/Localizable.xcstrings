@@ -101,6 +101,26 @@
         }
       }
     },
+    "„%@“ wird geprüft …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking “%@”…"
+          }
+        }
+      }
+    },
+    "„%@“ wird wiederhergestellt …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring “%@”…"
+          }
+        }
+      }
+    },
     "„%@“ wurde gelöscht.": {
       "localizations": {
         "en": {
@@ -241,16 +261,6 @@
         }
       }
     },
-    "%lld bekannte Kandidaten wurden geprüft. ZIP, JSON oder ein anderer Datenordner können weiterhin manuell gewählt werden.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld known candidates were checked. A ZIP, JSON, or another data folder can still be selected manually."
-          }
-        }
-      }
-    },
     "%lld Einträge": {
       "localizations": {
         "en": {
@@ -317,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import %lld entries"
+          }
+        }
+      }
+    },
+    "%lld Einträge und %lld Fotos aus „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld entries and %lld photos from “%@”."
           }
         }
       }
@@ -393,22 +413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld total · %lld available"
-          }
-        }
-      }
-    },
-    "%lld Inventareinträge und %lld Fotos · SQLite-Integrität: %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "%1$lld Inventareinträge und %2$lld Fotos · SQLite-Integrität: %3$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld inventory entries and %lld photos · SQLite integrity: %@"
           }
         }
       }
@@ -495,6 +499,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apply current filters"
+          }
+        }
+      }
+    },
+    "Aktuelle Sammlung ersetzen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace current collection?"
           }
         }
       }
@@ -589,16 +603,6 @@
         }
       }
     },
-    "Älteres Vollbackup mit eingebetteten Fotos": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Older full backup with embedded photos"
-          }
-        }
-      }
-    },
     "Aluminium": {
       "localizations": {
         "en": {
@@ -609,12 +613,12 @@
         }
       }
     },
-    "Andere V1-Quelle auswählen …": {
+    "Anderes Backup …": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select another V1 source…"
+            "value": "Other Backup…"
           }
         }
       }
@@ -759,6 +763,16 @@
         }
       }
     },
+    "Backup auswählen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Backup…"
+          }
+        }
+      }
+    },
     "Backup fehlgeschlagen: %@": {
       "localizations": {
         "en": {
@@ -785,6 +799,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save backup"
+          }
+        }
+      }
+    },
+    "Backup wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Backup"
+          }
+        }
+      }
+    },
+    "Backup wiederherstellen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Backup…"
           }
         }
       }
@@ -849,32 +883,12 @@
         }
       }
     },
-    "Bekannte App-Support-Orte werden ausschließlich lesend geprüft …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Known Application Support locations are being checked read-only…"
-          }
-        }
-      }
-    },
     "Bereich": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Section"
-          }
-        }
-      }
-    },
-    "Bereitschaft": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Readiness"
           }
         }
       }
@@ -1019,48 +1033,12 @@
         }
       }
     },
-    "Betroffen: %lld · %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "new",
-            "value": "Betroffen: %1$lld · %2$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affected: %lld · %@"
-          }
-        }
-      }
-    },
     "Bilddaten konnten nicht dekodiert werden: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Image data could not be decoded: %@"
-          }
-        }
-      }
-    },
-    "Bitte den V1-Datenordner auswählen, der keyboard-manager.sqlite und photos/ enthält.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select the V1 data folder containing keyboard-manager.sqlite and photos/."
-          }
-        }
-      }
-    },
-    "Bitte ein V1-ZIP-Backup, ein Legacy-JSON-Backup oder den V1-Datenordner auswählen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a V1 ZIP backup, a legacy JSON backup, or the V1 data folder."
           }
         }
       }
@@ -1195,6 +1173,26 @@
         }
       }
     },
+    "Das Backup ersetzt die aktuelle Sammlung. Der bisherige Bestand wird vorher im Ordner „Backups“ aufbewahrt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup replaces the current collection. The previous inventory is kept in the “Backups” folder first."
+          }
+        }
+      }
+    },
+    "Das Backup hat sich seit der Prüfung verändert. Bitte erneut prüfen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup has changed since it was checked. Please check it again."
+          }
+        }
+      }
+    },
     "Das Backup überschreitet das Limit von 500 MiB.": {
       "localizations": {
         "en": {
@@ -1305,22 +1303,22 @@
         }
       }
     },
-    "Das Legacy-JSON ist nicht lesbar oder kein vollständiges V1-Backup.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The legacy JSON is unreadable or is not a complete V1 backup."
-          }
-        }
-      }
-    },
     "Das Manifest ist kein Keyboard-Manager-ZIP-Backup.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The manifest is not a Keyboard Manager ZIP backup."
+          }
+        }
+      }
+    },
+    "Das Manifest ist nicht lesbar oder unvollständig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The manifest is unreadable or incomplete."
           }
         }
       }
@@ -1351,16 +1349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The PDF cover page could not be read."
-          }
-        }
-      }
-    },
-    "Das V1-Manifest ist nicht lesbar oder unvollständig.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 manifest is unreadable or incomplete."
           }
         }
       }
@@ -1401,16 +1389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "File name:"
-          }
-        }
-      }
-    },
-    "Daten": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data"
           }
         }
       }
@@ -1465,12 +1443,12 @@
         }
       }
     },
-    "Dekodierte Bildabmessungen weichen von V1-Metadaten ab.": {
+    "Dekodierte Bildabmessungen weichen von den Backup-Metadaten ab.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Decoded image dimensions differ from the V1 metadata."
+            "value": "Decoded image dimensions differ from the backup metadata."
           }
         }
       }
@@ -1491,16 +1469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The current draft has not been saved yet."
-          }
-        }
-      }
-    },
-    "Der aktuelle V2-Bestand wird zuerst vollständig in Backups verschoben. Danach wird der geprüfte Staging-Bestand aktiviert. Die V1-Quelle wird nicht verändert.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The current V2 inventory is first moved completely into backups. The verified staging inventory is then activated. The V1 source is not changed."
           }
         }
       }
@@ -1575,12 +1543,12 @@
         }
       }
     },
-    "Der dekodierte Bildtyp weicht von V1 ab und wird anhand der Bilddaten normalisiert.": {
+    "Der dekodierte Bildtyp weicht vom Backup ab und wird anhand der Bilddaten korrigiert.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The decoded image type differs from V1 and is normalized based on the image data."
+            "value": "The decoded image type differs from the backup and is corrected from the image data."
           }
         }
       }
@@ -1631,26 +1599,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The saved V2 inventory is unreadable: %@"
-          }
-        }
-      }
-    },
-    "Der gewählte V1-Datenordner oder eine benötigte Quelle ist kein regulärer, sicher lesbarer Pfad.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The selected V1 data folder or a required source is not a regular, safely readable path."
-          }
-        }
-      }
-    },
-    "Der Import ist durch Fehler im Prüflauf blockiert.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The import is blocked by errors in the dry run."
           }
         }
       }
@@ -1735,32 +1683,22 @@
         }
       }
     },
-    "Der vorhandene V2-Datenordner ist kein reguläres Verzeichnis.": {
+    "Der vorhandene Datenordner ist kein reguläres Verzeichnis.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The existing V2 data folder is not a regular directory."
+            "value": "The existing data folder is not a regular directory."
           }
         }
       }
     },
-    "Der vorherige V2-Bestand wurde als Backup erhalten.": {
+    "Der wiederhergestellte Bestand hat die Abschlussprüfung nicht bestanden: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The previous V2 inventory was preserved as a backup."
-          }
-        }
-      }
-    },
-    "Der vorherige V2-Bestand wurde nicht verändert oder automatisch wiederhergestellt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The previous V2 inventory was not changed or was restored automatically."
+            "value": "The restored inventory failed the final check: %@"
           }
         }
       }
@@ -1861,16 +1799,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The CSV file contains no rows."
-          }
-        }
-      }
-    },
-    "Die direkte V1-Datenbank wurde ausschließlich lesend in einen konsistenten V2-Staging-Snapshot überführt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The direct V1 database was transferred read-only into a consistent V2 staging snapshot."
           }
         }
       }
@@ -2005,6 +1933,16 @@
         }
       }
     },
+    "Die Sammlung wird aus dem Backup aufgebaut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The collection is built from the backup."
+          }
+        }
+      }
+    },
     "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keeb Shelf wird danach beendet.": {
       "localizations": {
         "en": {
@@ -2065,32 +2003,12 @@
         }
       }
     },
-    "Die V1-App-Metadaten sind nicht lesbar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 app metadata is unreadable."
-          }
-        }
-      }
-    },
     "Die V1-Datenbank besitzt nicht das erwartete Schema: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The V1 database does not have the expected schema: %@"
-          }
-        }
-      }
-    },
-    "Die V1-Datenbank einschließlich WAL überschreitet das Limit von 100 MiB.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 database including its WAL exceeds the 100 MiB limit."
           }
         }
       }
@@ -2115,42 +2033,12 @@
         }
       }
     },
-    "Die V1-Datenbank referenziert Fotos, aber der Ordner photos/ fehlt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 database references photos, but the photos/ folder is missing."
-          }
-        }
-      }
-    },
     "Die V1-Fotodatei %@ überschreitet das Limit von 30 MiB.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The V1 photo file %@ exceeds the 30 MiB limit."
-          }
-        }
-      }
-    },
-    "Die V1-Fotodaten überschreiten das Limit von 500 MiB.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 photo data exceeds the 500 MiB limit."
-          }
-        }
-      }
-    },
-    "Die V1-Quelle hat sich seit dem Prüflauf verändert. Bitte erneut prüfen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 source has changed since the dry run. Please check it again."
           }
         }
       }
@@ -2195,6 +2083,16 @@
         }
       }
     },
+    "Die Wiederherstellung ist durch Fehler in der Prüfung blockiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The restore is blocked by errors found during the check."
+          }
+        }
+      }
+    },
     "Diese importierten Bildadressen werden nicht automatisch aufgerufen.": {
       "localizations": {
         "en": {
@@ -2221,6 +2119,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This backup cannot be restored."
+          }
+        }
+      }
+    },
+    "Dieses Backup kann wegen der Fehler oben nicht wiederhergestellt werden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup cannot be restored because of the errors above."
           }
         }
       }
@@ -2305,12 +2213,12 @@
         }
       }
     },
-    "Ein älteres V1-ZIP-Schema wird kontrolliert auf das aktuelle V2-Modell normalisiert.": {
+    "Ein älteres Backup-Schema wird auf das aktuelle Datenmodell umgestellt.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An older V1 ZIP schema is safely normalized to the current V2 model."
+            "value": "An older backup schema is converted to the current data model."
           }
         }
       }
@@ -2405,16 +2313,6 @@
         }
       }
     },
-    "Eingebettete Legacy-Fotos werden vor dem Import in getrennte, geprüfte Dateien überführt.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Embedded legacy photos are converted to separate, verified files before import."
-          }
-        }
-      }
-    },
     "Eingefügtes Foto": {
       "localizations": {
         "en": {
@@ -2485,22 +2383,22 @@
         }
       }
     },
-    "Erfasse einen Eintrag mit Foto oder importiere deinen V1-Bestand.": {
+    "Erfasse einen Eintrag mit Foto oder stelle ein Backup wieder her.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture an entry with a photo or import your V1 inventory."
+            "value": "Capture an entry with a photo or restore a backup."
           }
         }
       }
     },
-    "Erfasse einen neuen Eintrag oder importiere den V1-Bestand.": {
+    "Erfasse einen neuen Eintrag oder stelle ein Backup wieder her.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Capture a new entry or import the V1 inventory."
+            "value": "Capture a new entry or restore a backup."
           }
         }
       }
@@ -2515,32 +2413,12 @@
         }
       }
     },
-    "Erkannter Bestand": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detected inventory"
-          }
-        }
-      }
-    },
     "Erneut laden": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Reload"
-          }
-        }
-      }
-    },
-    "Erneut suchen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search again"
           }
         }
       }
@@ -2565,12 +2443,12 @@
         }
       }
     },
-    "Erstellt einen geprüften V2-Bestand; V1 bleibt unverändert": {
+    "Erstellt mit Version %@ · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Creates a verified V2 inventory; V1 remains unchanged"
+            "value": "Created with version %@ · %@"
           }
         }
       }
@@ -2731,6 +2609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close window with unsaved changes?"
+          }
+        }
+      }
+    },
+    "Fertig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
           }
         }
       }
@@ -2945,16 +2833,6 @@
         }
       }
     },
-    "Gefundene V1-Quelle prüfen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check detected V1 source"
-          }
-        }
-      }
-    },
     "Gemeinsam bearbeiten …": {
       "localizations": {
         "en": {
@@ -3165,32 +3043,12 @@
         }
       }
     },
-    "Im gewählten Ordner fehlt keyboard-manager.sqlite.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "keyboard-manager.sqlite is missing from the selected folder."
-          }
-        }
-      }
-    },
     "Im ZIP fehlt eine referenzierte Fotodatei: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A referenced photo file is missing from the ZIP: %@"
-          }
-        }
-      }
-    },
-    "Import in V2 übernehmen …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import into V2…"
           }
         }
       }
@@ -3225,6 +3083,16 @@
         }
       }
     },
+    "Importhinweise aus dem Backup werden zur späteren Prüfung erhalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import notes from the backup are kept for later review."
+          }
+        }
+      }
+    },
     "Importhinweise entfernen?": {
       "localizations": {
         "en": {
@@ -3255,16 +3123,6 @@
         }
       }
     },
-    "IndexedDB/localStorage-Export": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IndexedDB/localStorage export"
-          }
-        }
-      }
-    },
     "Installationen": {
       "localizations": {
         "en": {
@@ -3281,26 +3139,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installation quantities cannot be negative."
-          }
-        }
-      }
-    },
-    "Installierte V1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installed V1"
-          }
-        }
-      }
-    },
-    "Installierte V1-Datenbank": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installed V1 database"
           }
         }
       }
@@ -3395,6 +3233,46 @@
         }
       }
     },
+    "Keeb Shelf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeb Shelf"
+          }
+        }
+      }
+    },
+    "Keeb Shelf Bestand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeb Shelf inventory"
+          }
+        }
+      }
+    },
+    "Keeb Shelf Hauptfenster": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeb Shelf main window"
+          }
+        }
+      }
+    },
+    "Keeb Shelf läuft bereits.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeb Shelf is already running."
+          }
+        }
+      }
+    },
     "Kein Foto": {
       "localizations": {
         "en": {
@@ -3445,16 +3323,6 @@
         }
       }
     },
-    "Keine eindeutige V1-SQLite-Quelle gefunden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No unambiguous V1 SQLite source found"
-          }
-        }
-      }
-    },
     "Keine Einträge in diesem Bereich.": {
       "localizations": {
         "en": {
@@ -3491,56 +3359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keyboard"
-          }
-        }
-      }
-    },
-    "Keeb Shelf": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeb Shelf"
-          }
-        }
-      }
-    },
-    "Keeb Shelf Bestand": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeb Shelf inventory"
-          }
-        }
-      }
-    },
-    "Keeb Shelf Hauptfenster": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeb Shelf main window"
-          }
-        }
-      }
-    },
-    "Keeb Shelf läuft bereits.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeb Shelf is already running."
-          }
-        }
-      }
-    },
-    "Keyboard Manager V1 ist noch geöffnet. Bitte V1 vollständig beenden und die Suche erneut ausführen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keyboard Manager V1 is still open. Quit V1 completely and search again."
           }
         }
       }
@@ -3715,26 +3533,6 @@
         }
       }
     },
-    "Legacy-JSON-Backup": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Legacy JSON backup"
-          }
-        }
-      }
-    },
-    "Letzte Datenbankänderung: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last database change: %@"
-          }
-        }
-      }
-    },
     "Letztes Backup": {
       "localizations": {
         "en": {
@@ -3885,62 +3683,12 @@
         }
       }
     },
-    "Metadaten, Beziehungen, Prüfsummen und Bilddaten werden validiert …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Metadata, relationships, checksums, and image data are being validated…"
-          }
-        }
-      }
-    },
-    "Migration abgeschlossen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migration complete"
-          }
-        }
-      }
-    },
-    "Migration blockiert": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migration blocked"
-          }
-        }
-      }
-    },
-    "Migration fehlgeschlagen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migration failed"
-          }
-        }
-      }
-    },
     "Migrationshinweise": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Migration notes"
-          }
-        }
-      }
-    },
-    "Migrationsmodus": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migration mode"
           }
         }
       }
@@ -3961,16 +3709,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mounting"
-          }
-        }
-      }
-    },
-    "Nach Beenden erneut suchen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search again after quitting"
           }
         }
       }
@@ -4225,16 +3963,6 @@
         }
       }
     },
-    "Noch keine Quelle ausgewählt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No source selected yet"
-          }
-        }
-      }
-    },
     "Noch keine Switch-Sets vorhanden.": {
       "localizations": {
         "en": {
@@ -4271,26 +3999,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only checked fields are changed. A checked empty field is cleared on all entries."
-          }
-        }
-      }
-    },
-    "Nur lesen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read only"
-          }
-        }
-      }
-    },
-    "Nur lesende V1-Quelle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read-only V1 source"
           }
         }
       }
@@ -4525,16 +4233,6 @@
         }
       }
     },
-    "Probe, Validierung, Vorschau und explizite Bestätigung gehen jedem späteren Commit voraus.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dry run, validation, preview, and explicit confirmation precede every later commit."
-          }
-        }
-      }
-    },
     "Profil": {
       "localizations": {
         "en": {
@@ -4561,36 +4259,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check"
-          }
-        }
-      }
-    },
-    "Prüfergebnis": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check result"
-          }
-        }
-      }
-    },
-    "Prüflauf": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dry run"
-          }
-        }
-      }
-    },
-    "Prüfung fehlgeschlagen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check failed"
           }
         }
       }
@@ -4625,42 +4293,12 @@
         }
       }
     },
-    "Quelle enthält blockierende Fehler": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source contains blocking errors"
-          }
-        }
-      }
-    },
     "Quelle im Browser öffnen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open source in browser"
-          }
-        }
-      }
-    },
-    "Quelle ist für den Import bereit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source is ready for import"
-          }
-        }
-      }
-    },
-    "Quelle wird fixiert, Fotos werden kopiert und SQLite wird geprüft …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source is being fixed, photos are being copied, and SQLite is being checked…"
           }
         }
       }
@@ -4701,6 +4339,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Collection"
+          }
+        }
+      }
+    },
+    "Sammlung wiederhergestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collection restored"
+          }
+        }
+      }
+    },
+    "Sammlung wiederherstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Collection"
           }
         }
       }
@@ -4811,16 +4469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Key figures appear here once keyboards have been added."
-          }
-        }
-      }
-    },
-    "Sonderpfad für sehr alte Installationen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Special path for very old installations"
           }
         }
       }
@@ -5195,172 +4843,12 @@
         }
       }
     },
-    "Unterstützte Quellen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supported sources"
-          }
-        }
-      }
-    },
-    "V1-Bestand in V2 übernehmen?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import V1 inventory into V2?"
-          }
-        }
-      }
-    },
-    "V1-Importhinweise werden zur späteren Prüfung erhalten.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V1 import warnings are preserved for later review."
-          }
-        }
-      }
-    },
     "V1-kompatibles ZIP-Backup erstellen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Create V1-compatible ZIP backup"
-          }
-        }
-      }
-    },
-    "V1-Migration": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V1 migration"
-          }
-        }
-      }
-    },
-    "V1-Migration öffnen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open V1 migration"
-          }
-        }
-      }
-    },
-    "V1-Quelle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V1 source"
-          }
-        }
-      }
-    },
-    "V1-Quelle auswählen …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select V1 source…"
-          }
-        }
-      }
-    },
-    "V1-Quelle prüfen …": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check V1 source…"
-          }
-        }
-      }
-    },
-    "V1-Quelle wird geprüft": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V1 source is being checked"
-          }
-        }
-      }
-    },
-    "V1-Schema 3–6 mit Manifest und separaten Fotos": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V1 schema 3–6 with manifest and separate photos"
-          }
-        }
-      }
-    },
-    "V1-ZIP-Backup (empfohlen)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V1 ZIP backup (recommended)"
-          }
-        }
-      }
-    },
-    "V2 fixiert die Quelle zunächst in einem eigenen Staging-Bereich, prüft Hash, Fotos und SQLite erneut und aktiviert den Bestand erst nach erfolgreicher Abschlussprüfung. V1 bleibt unverändert.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V2 first fixes the source in a dedicated staging area, checks the hash, photos, and SQLite again, and activates the inventory only after successful final verification. V1 remains unchanged."
-          }
-        }
-      }
-    },
-    "V2-Bestand erstellen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create V2 inventory"
-          }
-        }
-      }
-    },
-    "V2-Bestand wird aufgebaut": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V2 inventory is being built"
-          }
-        }
-      }
-    },
-    "V2-Bestand wurde erfolgreich aktiviert": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "V2 inventory was activated successfully"
-          }
-        }
-      }
-    },
-    "Validierungshinweise": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Validation notes"
           }
         }
       }
@@ -5455,22 +4943,22 @@
         }
       }
     },
-    "Vorhandenen V2-Bestand sichern und ersetzen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back up and replace existing V2 inventory"
-          }
-        }
-      }
-    },
     "Vorhandenen Wert auswählen; freie Eingabe bleibt möglich.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Select an existing value; free-form input remains available."
+          }
+        }
+      }
+    },
+    "Vorherigen Bestand im Finder zeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Previous Inventory in Finder"
           }
         }
       }
@@ -5495,12 +4983,12 @@
         }
       }
     },
-    "Wähle ein V1-ZIP (Schema 3–6), ein älteres JSON-Vollbackup oder den V1-Datenordner mit keyboard-manager.sqlite und photos/. Beende V1 vor einer direkten SQLite-Prüfung. Die Quelle bleibt unverändert.": {
+    "Wähle ein ZIP-Backup aus Keeb Shelf. Es wird zuerst geprüft; ersetzt wird erst nach deiner Bestätigung.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select a V1 ZIP (schema 3–6), an older full JSON backup, or the V1 data folder containing keyboard-manager.sqlite and photos/. Quit V1 before a direct SQLite check. The source remains unchanged."
+            "value": "Choose a ZIP backup from Keeb Shelf. It is checked first; nothing is replaced until you confirm."
           }
         }
       }

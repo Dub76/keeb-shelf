@@ -19,7 +19,7 @@ final class BackupExportServiceTests: XCTestCase {
             exportedAt: fixture.exportedAt,
             appVersion: "0.1.0-test"
         )
-        let inspected = try await V1BackupReader().inspect(at: destination)
+        let inspected = try await BackupArchiveReader().inspect(at: destination)
         let after = try Data(contentsOf: fixture.photoURL)
 
         XCTAssertEqual(before, after, "Der Export darf das verwaltete Originalfoto nicht verändern.")
@@ -109,7 +109,7 @@ final class BackupExportServiceTests: XCTestCase {
             exportedAt: fixture.exportedAt.addingTimeInterval(2),
             appVersion: "second"
         )
-        let inspected = try await V1BackupReader().inspect(at: destination)
+        let inspected = try await BackupArchiveReader().inspect(at: destination)
 
         XCTAssertEqual(inspected.report.sourceVersion, "second")
         XCTAssertEqual(inspected.snapshot.boards.first?.name, "Ersetztes Board")
@@ -164,7 +164,7 @@ final class BackupExportServiceTests: XCTestCase {
             exportedAt: fixture.exportedAt,
             appVersion: "0.1.0-test"
         )
-        let inspected = try await V1BackupReader().inspect(at: destination)
+        let inspected = try await BackupArchiveReader().inspect(at: destination)
 
         XCTAssertEqual(result.transcodedHEICPhotoCount, 1)
         XCTAssertEqual(try Data(contentsOf: heicURL), before)
@@ -195,7 +195,7 @@ final class BackupExportServiceTests: XCTestCase {
         _ = try await fixture.service.export(snapshot: colored, to: coloredURL, exportedAt: fixture.exportedAt, appVersion: "test")
         _ = try await fixture.service.export(snapshot: fixture.snapshot, to: plainURL, exportedAt: fixture.exportedAt, appVersion: "test")
 
-        let restored = try await V1BackupReader().inspect(at: coloredURL)
+        let restored = try await BackupArchiveReader().inspect(at: coloredURL)
         XCTAssertEqual(restored.snapshot.boards.first?.color, "Navy")
         XCTAssertEqual(restored.snapshot.boards.first?.weightMaterial, "Messing")
         let restoredBoard = try XCTUnwrap(restored.snapshot.boards.first)
@@ -253,7 +253,7 @@ final class BackupExportServiceTests: XCTestCase {
         _ = try await fixture.service.export(snapshot: fixture.snapshot, to: plainURL, exportedAt: fixture.exportedAt, appVersion: "test")
 
         XCTAssertEqual(result.counts.pcbs, 1)
-        let restored = try await V1BackupReader().inspect(at: pcbURL)
+        let restored = try await BackupArchiveReader().inspect(at: pcbURL)
         XCTAssertEqual(restored.report.errorCount, 0, "Issues: \(restored.report.issues)")
         XCTAssertEqual(restored.snapshot.pcbs, [pcb])
 
@@ -385,7 +385,7 @@ final class BackupExportServiceTests: XCTestCase {
         )
         guard case let .created(entry) = outcome else { return XCTFail("Expected backup, got \(outcome)") }
 
-        let inspected = try await V1BackupReader().inspect(at: entry.url)
+        let inspected = try await BackupArchiveReader().inspect(at: entry.url)
         XCTAssertEqual(inspected.report.errorCount, 0, "Issues: \(inspected.report.issues)")
         XCTAssertEqual(inspected.snapshot.boards.map(\.name), fixture.snapshot.boards.map(\.name))
         XCTAssertEqual(inspected.snapshot.photos.count, fixture.snapshot.photos.count)
@@ -416,7 +416,7 @@ final class BackupExportServiceTests: XCTestCase {
             try source.write(to: url)
 
             let service = PhotoImportService(
-                layout: MigrationStorageLayout(rootURL: directory.appendingPathComponent("AppData-\(ext)"))
+                layout: InventoryStorageLayout(rootURL: directory.appendingPathComponent("AppData-\(ext)"))
             )
             let prepared = try await service.prepare(
                 urls: [url],
@@ -499,7 +499,7 @@ final class BackupExportServiceTests: XCTestCase {
     ) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerBackupTests-\(UUID().uuidString)", isDirectory: true)
-        let layout = MigrationStorageLayout(rootURL: directory.appendingPathComponent("AppData"))
+        let layout = InventoryStorageLayout(rootURL: directory.appendingPathComponent("AppData"))
         try FileManager.default.createDirectory(
             at: layout.currentPhotosDirectoryURL,
             withIntermediateDirectories: true

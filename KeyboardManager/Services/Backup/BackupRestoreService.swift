@@ -1,7 +1,7 @@
 import Foundation
 import ZIPFoundation
 
-enum MigrationCommitServiceError: LocalizedError, Sendable {
+enum BackupRestoreServiceError: LocalizedError, Sendable {
     case dryRunBlocked
     case sourceChanged
     case invalidPhotoPlan
@@ -13,160 +13,128 @@ enum MigrationCommitServiceError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .dryRunBlocked:
-            L10n.text("Der Import ist durch Fehler im Prüflauf blockiert.")
+            L10n.text("Die Wiederherstellung ist durch Fehler in der Prüfung blockiert.")
         case .sourceChanged:
-            L10n.text("Die V1-Quelle hat sich seit dem Prüflauf verändert. Bitte erneut prüfen.")
+            L10n.text("Das Backup hat sich seit der Prüfung verändert. Bitte erneut prüfen.")
         case .invalidPhotoPlan:
             L10n.text("Der interne Foto-Stagingplan ist ungültig.")
         case let .photoExtraction(message):
             L10n.text("Fotos konnten nicht sicher bereitgestellt werden: %@", arguments: message)
         case let .verification(message):
             L10n.text(
-                "Der bereitgestellte V2-Bestand hat die Abschlussprüfung nicht bestanden: %@",
+                "Der wiederhergestellte Bestand hat die Abschlussprüfung nicht bestanden: %@",
                 arguments: message
             )
         case .unsafeCurrentDirectory:
-            L10n.text("Der vorhandene V2-Datenordner ist kein reguläres Verzeichnis.")
+            L10n.text("Der vorhandene Datenordner ist kein reguläres Verzeichnis.")
         case .simulatedFailure:
             L10n.text("Simulierter Aktivierungsfehler.")
         }
     }
 }
 
-struct MigrationCommitService: Sendable {
-    let layout: MigrationStorageLayout
-    let failurePoint: MigrationCommitFailurePoint?
-    let v1ProcessDetector: V1ProcessDetector
+/// Replaces the collection with a checked ZIP backup. The backup is copied
+/// into a private staging folder and checked again there, the new collection
+/// is built and verified next to the current one, and only then swapped in.
+/// The replaced collection is kept in `Backups/<id>-previous`.
+struct BackupRestoreService: Sendable {
+    let layout: InventoryStorageLayout
+    let failurePoint: BackupRestoreFailurePoint?
 
     init(
-        layout: MigrationStorageLayout = .default,
-        failurePoint: MigrationCommitFailurePoint? = nil,
-        v1ProcessDetector: V1ProcessDetector = V1ProcessDetector()
+        layout: InventoryStorageLayout = .default,
+        failurePoint: BackupRestoreFailurePoint? = nil
     ) {
         self.layout = layout
         self.failurePoint = failurePoint
-        self.v1ProcessDetector = v1ProcessDetector
     }
 
-    func commit(
+    func restore(
         backupURL: URL,
-        expectedDryRun: MigrationDryRunResult
-    ) async throws -> MigrationCommitResult {
-        guard expectedDryRun.report.canImport else {
-            throw MigrationCommitServiceError.dryRunBlocked
-        }
-        if expectedDryRun.report.sourceKind == .sqliteDirectory,
-           await v1ProcessDetector.isV1Running() {
-            throw V1SourceDiscoveryError.v1IsRunning
+        expected inspection: BackupInspection
+    ) async throws -> BackupRestoreResult {
+        guard inspection.report.canImport else {
+            throw BackupRestoreServiceError.dryRunBlocked
         }
 
-        let migrationID = UUID().uuidString.lowercased()
+        let restoreID = UUID().uuidString.lowercased()
         let startedAt = Date.now
         let stageDirectoryURL = layout.stagingRootURL
-            .appendingPathComponent(migrationID, isDirectory: true)
-        let stagedSourceURL = stageDirectoryURL.appendingPathComponent(
-            expectedDryRun.report.sourceKind == .legacyJSON ? "Source.json" : "Source.zip"
-        )
+            .appendingPathComponent(restoreID, isDirectory: true)
+        let stagedSourceURL = stageDirectoryURL.appendingPathComponent("Source.zip")
         let stagedCurrentURL = stageDirectoryURL.appendingPathComponent("Current", isDirectory: true)
 
         do {
             try await prepareStagedSource(
                 sourceURL: backupURL,
                 stageDirectoryURL: stageDirectoryURL,
-                stagedSourceURL: stagedSourceURL,
-                sourceKind: expectedDryRun.report.sourceKind
+                stagedSourceURL: stagedSourceURL
             )
 
-            let stagedDryRun: MigrationDryRunResult
-            let extractionArchiveURL: URL
-            switch expectedDryRun.report.sourceKind {
-            case .zipBackup:
-                stagedDryRun = try await V1BackupReader().inspect(at: stagedSourceURL)
-                extractionArchiveURL = stagedSourceURL
-            case .legacyJSON:
-                extractionArchiveURL = stageDirectoryURL.appendingPathComponent("Canonical.zip")
-                stagedDryRun = try await V1LegacyJSONReader().prepareInspection(
-                    at: stagedSourceURL,
-                    canonicalArchiveURL: extractionArchiveURL
-                )
-            case .sqliteDirectory:
-                extractionArchiveURL = stageDirectoryURL.appendingPathComponent("Canonical.zip")
-                stagedDryRun = try await V1SQLiteSourceReader().prepareInspection(
-                    at: backupURL,
-                    canonicalArchiveURL: extractionArchiveURL
-                )
-            case .webStorageExport:
-                throw V1BackupReaderError.unsupportedSource
-            }
-            guard stagedDryRun.report.sourceKind == expectedDryRun.report.sourceKind,
-                  stagedDryRun.report.sourceSHA256 == expectedDryRun.report.sourceSHA256,
-                  stagedDryRun.snapshot == expectedDryRun.snapshot,
-                  stagedDryRun.photoPlans == expectedDryRun.photoPlans else {
-                throw MigrationCommitServiceError.sourceChanged
-            }
-            if expectedDryRun.report.sourceKind == .sqliteDirectory,
-               await v1ProcessDetector.isV1Running() {
-                throw V1SourceDiscoveryError.v1IsRunning
+            let staged = try await BackupArchiveReader().inspect(at: stagedSourceURL)
+            guard staged.report.sourceSHA256 == inspection.report.sourceSHA256,
+                  staged.snapshot == inspection.snapshot,
+                  staged.photoPlans == inspection.photoPlans else {
+                throw BackupRestoreServiceError.sourceChanged
             }
 
             let copiedPhotoByteCount = try await extractPhotos(
-                from: extractionArchiveURL,
-                plans: stagedDryRun.photoPlans,
-                snapshot: stagedDryRun.snapshot,
+                from: stagedSourceURL,
+                plans: staged.photoPlans,
+                snapshot: staged.snapshot,
                 stagedCurrentURL: stagedCurrentURL
             )
 
             let stagedDatabaseURL = stagedCurrentURL.appendingPathComponent("inventory.sqlite")
             let stagedRepository = SQLiteInventoryRepository(databaseURL: stagedDatabaseURL)
-            try await stagedRepository.saveSnapshot(stagedDryRun.snapshot)
+            try await stagedRepository.saveSnapshot(staged.snapshot)
             let reloadedSnapshot = try await stagedRepository.loadSnapshot()
-            guard reloadedSnapshot == stagedDryRun.snapshot else {
-                throw MigrationCommitServiceError.verification(
+            guard reloadedSnapshot == staged.snapshot else {
+                throw BackupRestoreServiceError.verification(
                     L10n.text("SQLite-Rückleseprobe weicht ab.")
                 )
             }
             try await stagedRepository.verifyIntegrity()
             try await verifyStagedPhotos(
-                plans: stagedDryRun.photoPlans,
+                plans: staged.photoPlans,
                 stagedCurrentURL: stagedCurrentURL
             )
 
             let replacedExistingData = try currentDirectoryExistsSafely()
-            let backupDirectoryName = replacedExistingData ? "\(migrationID)-previous" : nil
-            let completionReport = MigrationCompletionReport(
-                migrationID: migrationID,
-                sourceKind: expectedDryRun.report.sourceKind,
-                sourceFileName: expectedDryRun.report.sourceFileName,
-                sourceSHA256: expectedDryRun.report.sourceSHA256,
-                sourceVersion: stagedDryRun.report.sourceVersion,
-                sourceSchemaVersion: stagedDryRun.report.schemaVersion,
+            let backupDirectoryName = replacedExistingData ? "\(restoreID)-previous" : nil
+            let report = BackupRestoreReport(
+                restoreID: restoreID,
+                sourceFileName: inspection.report.sourceFileName,
+                sourceSHA256: inspection.report.sourceSHA256,
+                sourceVersion: staged.report.sourceVersion,
+                sourceSchemaVersion: staged.report.schemaVersion,
                 startedAt: startedAt,
                 completedAt: .now,
-                counts: stagedDryRun.snapshot.counts,
-                switchInstallationCount: stagedDryRun.snapshot.switchInstallations.count,
+                counts: staged.snapshot.counts,
+                switchInstallationCount: staged.snapshot.switchInstallations.count,
                 copiedPhotoByteCount: copiedPhotoByteCount,
-                warnings: stagedDryRun.report.issues.filter { $0.severity == .warning },
-                replacedExistingV2Data: replacedExistingData,
+                warnings: staged.report.issues.filter { $0.severity == .warning },
+                replacedExistingData: replacedExistingData,
                 backupDirectoryName: backupDirectoryName,
                 databaseIntegrityCheck: "ok"
             )
 
-            try await writeCompletionReport(
-                completionReport,
-                to: stagedCurrentURL.appendingPathComponent("MigrationReport.json")
+            try await writeReport(
+                report,
+                to: stagedCurrentURL.appendingPathComponent(Self.reportFileName)
             )
-            let backupURL = try await activate(
+            let previousCollectionURL = try await activate(
                 stagedCurrentURL: stagedCurrentURL,
                 stageDirectoryURL: stageDirectoryURL,
                 backupDirectoryName: backupDirectoryName,
-                migrationID: migrationID
+                restoreID: restoreID
             )
 
-            return MigrationCommitResult(
-                snapshot: stagedDryRun.snapshot,
-                report: completionReport,
-                reportURL: layout.currentDirectoryURL.appendingPathComponent("MigrationReport.json"),
-                backupURL: backupURL
+            return BackupRestoreResult(
+                snapshot: staged.snapshot,
+                report: report,
+                reportURL: layout.currentDirectoryURL.appendingPathComponent(Self.reportFileName),
+                backupURL: previousCollectionURL
             )
         } catch {
             try? await removeOwnedStagingDirectory(stageDirectoryURL)
@@ -174,11 +142,13 @@ struct MigrationCommitService: Sendable {
         }
     }
 
+    /// Name kept from earlier versions, so existing data folders stay consistent.
+    static let reportFileName = "MigrationReport.json"
+
     private func prepareStagedSource(
         sourceURL: URL,
         stageDirectoryURL: URL,
-        stagedSourceURL: URL,
-        sourceKind: MigrationSourceKind
+        stagedSourceURL: URL
     ) async throws {
         let stagingRootURL = layout.stagingRootURL
         try await Task.detached(priority: .userInitiated) {
@@ -188,21 +158,19 @@ struct MigrationCommitService: Sendable {
                 throw CocoaError(.fileWriteFileExists)
             }
             try fileManager.createDirectory(at: stageDirectoryURL, withIntermediateDirectories: false)
-            if sourceKind != .sqliteDirectory {
-                try fileManager.copyItem(at: sourceURL, to: stagedSourceURL)
-            }
+            try fileManager.copyItem(at: sourceURL, to: stagedSourceURL)
         }.value
     }
 
     private func extractPhotos(
         from archiveURL: URL,
-        plans: [MigrationPhotoPlan],
+        plans: [BackupPhotoPlan],
         snapshot: InventorySnapshot,
         stagedCurrentURL: URL
     ) async throws -> Int64 {
         try await Task.detached(priority: .userInitiated) {
             guard plans.count == snapshot.photos.count else {
-                throw MigrationCommitServiceError.invalidPhotoPlan
+                throw BackupRestoreServiceError.invalidPhotoPlan
             }
             let recordsByID = Dictionary(uniqueKeysWithValues: snapshot.photos.map { ($0.id, $0) })
             let archive = try Archive(url: archiveURL, accessMode: .read)
@@ -219,27 +187,27 @@ struct MigrationCommitService: Sendable {
                       entry.type == .file,
                       Int64(entry.uncompressedSize) == plan.uncompressedByteCount,
                       entry.checksum == plan.checksum else {
-                    throw MigrationCommitServiceError.invalidPhotoPlan
+                    throw BackupRestoreServiceError.invalidPhotoPlan
                 }
 
                 let destinationURL = photosURL
                     .appendingPathComponent(plan.destinationRelativeFileName)
                     .standardizedFileURL
                 guard destinationURL.path.hasPrefix(photosURL.standardizedFileURL.path + "/") else {
-                    throw MigrationCommitServiceError.invalidPhotoPlan
+                    throw BackupRestoreServiceError.invalidPhotoPlan
                 }
 
                 do {
                     let checksum = try archive.extract(entry, to: destinationURL, skipCRC32: false)
                     guard checksum == plan.checksum else {
-                        throw MigrationCommitServiceError.photoExtraction(
+                        throw BackupRestoreServiceError.photoExtraction(
                             "CRC-Prüfung fehlgeschlagen: \(plan.sourceEntryPath)"
                         )
                     }
-                } catch let error as MigrationCommitServiceError {
+                } catch let error as BackupRestoreServiceError {
                     throw error
                 } catch {
-                    throw MigrationCommitServiceError.photoExtraction(error.localizedDescription)
+                    throw BackupRestoreServiceError.photoExtraction(error.localizedDescription)
                 }
                 copiedBytes += plan.uncompressedByteCount
             }
@@ -248,7 +216,7 @@ struct MigrationCommitService: Sendable {
     }
 
     private func verifyStagedPhotos(
-        plans: [MigrationPhotoPlan],
+        plans: [BackupPhotoPlan],
         stagedCurrentURL: URL
     ) async throws {
         try await Task.detached(priority: .userInitiated) {
@@ -259,7 +227,7 @@ struct MigrationCommitService: Sendable {
                 let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
                 guard values.isRegularFile == true,
                       Int64(values.fileSize ?? -1) == plan.uncompressedByteCount else {
-                    throw MigrationCommitServiceError.verification(
+                    throw BackupRestoreServiceError.verification(
                         "Fotodatei fehlt oder besitzt eine falsche Größe."
                     )
                 }
@@ -276,13 +244,13 @@ struct MigrationCommitService: Sendable {
             forKeys: [.isDirectoryKey, .isSymbolicLinkKey]
         )
         guard values.isDirectory == true, values.isSymbolicLink != true else {
-            throw MigrationCommitServiceError.unsafeCurrentDirectory
+            throw BackupRestoreServiceError.unsafeCurrentDirectory
         }
         return true
     }
 
-    private func writeCompletionReport(
-        _ report: MigrationCompletionReport,
+    private func writeReport(
+        _ report: BackupRestoreReport,
         to url: URL
     ) async throws {
         try await Task.detached(priority: .utility) {
@@ -302,7 +270,7 @@ struct MigrationCommitService: Sendable {
         stagedCurrentURL: URL,
         stageDirectoryURL: URL,
         backupDirectoryName: String?,
-        migrationID: String
+        restoreID: String
     ) async throws -> URL? {
         let layout = layout
         let failurePoint = failurePoint
@@ -328,16 +296,16 @@ struct MigrationCommitService: Sendable {
                 }
 
                 if failurePoint == .afterBackupMove {
-                    throw MigrationCommitServiceError.simulatedFailure
+                    throw BackupRestoreServiceError.simulatedFailure
                 }
 
                 try fileManager.moveItem(at: stagedCurrentURL, to: layout.currentDirectoryURL)
                 activatedNewData = true
 
                 let reportSourceURL = layout.currentDirectoryURL
-                    .appendingPathComponent("MigrationReport.json")
+                    .appendingPathComponent(Self.reportFileName)
                 let archivedReportURL = layout.reportsRootURL
-                    .appendingPathComponent("\(migrationID).json")
+                    .appendingPathComponent("\(restoreID).json")
                 try fileManager.copyItem(at: reportSourceURL, to: archivedReportURL)
 
                 try fileManager.removeItem(at: stageDirectoryURL)
@@ -360,7 +328,7 @@ struct MigrationCommitService: Sendable {
         let stagingRootURL = layout.stagingRootURL.standardizedFileURL
         let candidate = url.standardizedFileURL
         guard candidate.deletingLastPathComponent() == stagingRootURL else {
-            throw MigrationCommitServiceError.invalidPhotoPlan
+            throw BackupRestoreServiceError.invalidPhotoPlan
         }
         try await Task.detached(priority: .utility) {
             if FileManager.default.fileExists(atPath: candidate.path) {

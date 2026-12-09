@@ -77,11 +77,11 @@ actor BackupExportService {
         charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
     )
 
-    private let layout: MigrationStorageLayout
+    private let layout: InventoryStorageLayout
     private let fileManager: FileManager
 
     init(
-        layout: MigrationStorageLayout = .default,
+        layout: InventoryStorageLayout = .default,
         fileManager: FileManager = .default
     ) {
         self.layout = layout
@@ -168,9 +168,9 @@ actor BackupExportService {
             throw BackupExportError.archiveTooLarge
         }
 
-        let validation: MigrationDryRunResult
+        let validation: BackupInspection
         do {
-            validation = try await V1BackupReader().inspect(at: partialURL)
+            validation = try await BackupArchiveReader().inspect(at: partialURL)
         } catch {
             throw BackupExportError.validationFailed(error.localizedDescription)
         }
@@ -735,8 +735,7 @@ enum AutomaticBackupOutcome: Equatable, Sendable {
 
 /// Writes the regular V1-compatible ZIP backup on its own schedule: at most
 /// once per day, only when the collection changed since the newest backup,
-/// and keeps the newest few. A backup is restored like any V1 ZIP through
-/// the migration assistant.
+/// and keeps the newest few. Settings restores one through BackupRestoreService.
 actor AutomaticBackupService {
     static let filePrefix = "keyboard-manager-auto-"
     static let minimumInterval: TimeInterval = 24 * 60 * 60
@@ -748,7 +747,7 @@ actor AutomaticBackupService {
     private let fileManager: FileManager
 
     init(
-        directoryURL: URL = MigrationStorageLayout.default.automaticBackupsRootURL,
+        directoryURL: URL = InventoryStorageLayout.default.automaticBackupsRootURL,
         exporter: BackupExportService = BackupExportService(),
         retainedCount: Int = AutomaticBackupService.defaultRetainedCount,
         fileManager: FileManager = .default
