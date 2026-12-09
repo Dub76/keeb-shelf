@@ -13,7 +13,7 @@ struct V1BackupManifest: Decodable, Sendable {
     var photos: [V1Photo]?
 }
 
-/// Written by V2 from 1.7.0 on; V1 backups have none.
+/// Written from 1.7.0 on; older backups have none.
 struct V1PCB: Decodable, Sendable {
     var id: String?
     var name: String?
@@ -48,7 +48,7 @@ struct V1Board: Decodable, Sendable {
     var name: String?
     var manufacturer: String?
     var format: String?
-    /// Not part of V1; written by V2 backups so a restore keeps the color.
+    /// Not in the original schema; written so a restore keeps the color.
     var color: String?
     var weightMaterial: String?
     var status: String?

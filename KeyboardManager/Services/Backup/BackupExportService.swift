@@ -543,7 +543,7 @@ private struct V1ExportManifest: Encodable {
     var keycapSets: [V1ExportKeycapSet]
     var artisanSets: [V1ExportArtisanSet]
     var switchSets: [V1ExportSwitchSet]
-    /// V2 only; left out when empty so a backup without PCBs stays V1-identical.
+    /// Left out when empty, so a backup without PCBs matches the original schema.
     var pcbs: [V1ExportPCB]?
     var photos: [V1ExportPhoto]
 }
@@ -566,7 +566,7 @@ private struct V1ExportBoard: Encodable {
     var name: String
     var manufacturer: String
     var format: String
-    /// V2-only; left out of the JSON when empty, so V1 sees its usual format.
+    /// Left out of the JSON when empty, so older readers see their usual format.
     var color: String?
     var weightMaterial: String?
     var status: String?
@@ -733,7 +733,7 @@ enum AutomaticBackupOutcome: Equatable, Sendable {
     case skippedRecent(AutomaticBackupEntry)
 }
 
-/// Writes the regular V1-compatible ZIP backup on its own schedule: at most
+/// Writes the regular ZIP backup on its own schedule: at most
 /// once per day, only when the collection changed since the newest backup,
 /// and keeps the newest few. Settings restores one through BackupRestoreService.
 actor AutomaticBackupService {

@@ -145,7 +145,7 @@ final class InventoryLargePhotoWindowController: NSObject, NSWindowDelegate {
             onPhotoSelection: onPhotoSelection,
             onDismiss: { [weak self] in self?.close() }
         )
-        // V1 keeps the large photo inside its application window. The
+        // The large photo stays inside the application window. The
         // Spotlight is a sheet, so its sheet parent is the actual visual
         // boundary for the overlay.
         let sizingWindow = parentWindow?.sheetParent ?? parentWindow

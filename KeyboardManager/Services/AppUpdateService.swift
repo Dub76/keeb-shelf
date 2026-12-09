@@ -313,7 +313,7 @@ final class AppUpdateController {
         }
     }
 
-    /// The launch-time check: asks GitHub at most once a day, like V1 did.
+    /// The launch-time check: asks GitHub at most once a day.
     /// A failed check is not counted, so the next launch tries again.
     func checkForUpdatesIfDue(now: Date = .now) async {
         if let lastCheckDate {

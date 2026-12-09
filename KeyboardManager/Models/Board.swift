@@ -102,7 +102,7 @@ struct Board: Identifiable, Codable, Hashable, Sendable {
     var stabMount: String
     var remark: String
 
-    // V1 compatibility fields remain until migration has resolved relations.
+    // Free-text names from older backups; used until a relation is resolved.
     var legacyKeycapsName: String
     var keycapSetID: String?
     var legacySwitchesName: String

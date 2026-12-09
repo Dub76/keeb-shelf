@@ -370,7 +370,7 @@ final class BackupExportServiceTests: XCTestCase {
         XCTAssertEqual(local.count, 2)
     }
 
-    func testAutomaticBackupIsRestorableThroughMigrationReader() async throws {
+    func testAutomaticBackupIsRestorableThroughArchiveReader() async throws {
         let fixture = try makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let service = AutomaticBackupService(

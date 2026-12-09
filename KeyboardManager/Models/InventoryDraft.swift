@@ -241,7 +241,7 @@ extension InventoryDraft {
 
     /// A new, unsaved copy of this entry. Relations that may exist only once
     /// (a keycap set sits on one board, switches are counted per board) and
-    /// V1 import metadata stay with the original. Photos are copied by the
+    /// import metadata stay with the original. Photos are copied by the
     /// caller, because the copy needs its own photo files.
     func duplicated(id: String = UUID().uuidString, now: Date = .now) -> InventoryDraft {
         var copy = self

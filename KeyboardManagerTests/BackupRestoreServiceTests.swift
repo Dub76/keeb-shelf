@@ -8,7 +8,7 @@ final class BackupRestoreServiceTests: XCTestCase {
         let fixture = try makeBackupFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let layout = InventoryStorageLayout(
-            rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
+            rootURL: fixture.directory.appendingPathComponent("Data", isDirectory: true)
         )
         let before = try Data(contentsOf: fixture.archiveURL)
         let dryRun = try await BackupArchiveReader().inspect(at: fixture.archiveURL)
@@ -38,7 +38,7 @@ final class BackupRestoreServiceTests: XCTestCase {
         let fixture = try makeBackupFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let layout = InventoryStorageLayout(
-            rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
+            rootURL: fixture.directory.appendingPathComponent("Data", isDirectory: true)
         )
         let previousSnapshot = oldSnapshot()
         try await SQLiteInventoryRepository(
@@ -67,7 +67,7 @@ final class BackupRestoreServiceTests: XCTestCase {
         let fixture = try makeBackupFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
         let layout = InventoryStorageLayout(
-            rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
+            rootURL: fixture.directory.appendingPathComponent("Data", isDirectory: true)
         )
         let previousSnapshot = oldSnapshot()
         try await SQLiteInventoryRepository(
