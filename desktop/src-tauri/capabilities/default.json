@@ -14,7 +14,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://github.com/Dub76/keyboard-manager-new/releases/*"
+          "url": "https://github.com/Dub76/keeb-shelf/releases/*"
         }
       ]
     }
