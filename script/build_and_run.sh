@@ -2,7 +2,7 @@
 set -euo pipefail
 
 MODE="${1:-run}"
-APP_NAME="Keyboard Manager"
+APP_NAME="Keeb Shelf"
 BUNDLE_ID="de.r3d42.KeyboardManagerV2"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

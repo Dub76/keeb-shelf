@@ -174,5 +174,5 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![load, save, add_photo, add_photo_data, clipboard_files, clipboard_image, remove_photo_file, photos_dir, backup_status, set_backup_mirror, read_text_file, write_text_file, write_xlsx, print_report, export_zip, import_zip])
         .run(tauri::generate_context!())
-        .expect("error while running Keyboard Manager");
+        .expect("error while running Keeb Shelf");
 }

@@ -120,7 +120,7 @@ export function buildReport(m: Manifest, kinds: Kind[] = KIND_ORDER, createdAt =
 
 export function reportFileName(ext: "xlsx" | "pdf", d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `keyboard-manager-bestand-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${ext}`;
+  return `keeb-shelf-bestand-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.${ext}`;
 }
 
 export function display(v: Value): string {
@@ -167,13 +167,13 @@ function sheet(widths: number[], rows: string[], merges: string[], extra = "", f
     + (links.length ? `<hyperlinks>${links.map(([ref, id]) => `<hyperlink ref="${ref}" r:id="${id}"/>`).join("")}</hyperlinks>` : "")
     + '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
     + '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
-    + "<headerFooter><oddFooter>&amp;LKeyboard Manager&amp;R" + xmlEscape(t("Seite")) + " &amp;P / &amp;N</oddFooter></headerFooter></worksheet>";
+    + "<headerFooter><oddFooter>&amp;LKeeb Shelf&amp;R" + xmlEscape(t("Seite")) + " &amp;P / &amp;N</oddFooter></headerFooter></worksheet>";
 }
 
 function summarySheet(r: Report): string {
   const total = r.sections.reduce((n, sec) => n + sec.rows.length, 0);
   const rows = [
-    row(1, [str("A1", t("Keyboard Manager Bestand"), 1)]),
+    row(1, [str("A1", t("Keeb Shelf Bestand"), 1)]),
     row(2, [str("A2", t("Übersicht des exportierten Bestands"), 2)]),
     row(4, [str("A4", t("Erstellt"), 3), str("B4", dateTime(r.createdAt), 4)]),
     row(5, [str("A5", "App-Version", 3), str("B5", r.appVersion, 5)]),
@@ -255,8 +255,8 @@ export function xlsxEntries(r: Report): [string, string][] {
       '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>',
       `<Relationship Id="rId3" Type="${REL}/extended-properties" Target="docProps/app.xml"/>`,
     ])],
-    ["docProps/app.xml", `${HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Keyboard Manager</Application><Sheets>${n}</Sheets></Properties>`],
-    ["docProps/core.xml", `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Keyboard Manager Bestand</dc:title><dc:creator>Keyboard Manager</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date(r.createdAt).toISOString().replace(/\.\d+Z$/, "Z")}</dcterms:created></cp:coreProperties>`],
+    ["docProps/app.xml", `${HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Keeb Shelf</Application><Sheets>${n}</Sheets></Properties>`],
+    ["docProps/core.xml", `${HEAD}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Keeb Shelf Bestand</dc:title><dc:creator>Keeb Shelf</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date(r.createdAt).toISOString().replace(/\.\d+Z$/, "Z")}</dcterms:created></cp:coreProperties>`],
     ["xl/workbook.xml", `${HEAD}<workbook ${NS}><bookViews><workbookView/></bookViews><sheets>`
       + [t("Übersicht"), ...r.sections.map((sec) => sec.title)].map((name, i) => `<sheet name="${xmlEscape(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")
       + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
@@ -283,7 +283,7 @@ const MAX_IMAGES = 200;
 export function printHtml(r: Report, photoSrc: (photoId: string) => string | undefined): string {
   const total = r.sections.reduce((n, sec) => n + sec.rows.length, 0);
   let images = 0;
-  const cover = `<section class="cover"><header><h1>Keyboard Manager</h1><p>${t("Bestandsbericht")}</p></header>
+  const cover = `<section class="cover"><header><h1>Keeb Shelf</h1><p>${t("Bestandsbericht")}</p></header>
     <dl><dt>${t("Erstellt")}</dt><dd>${xmlEscape(dateTime(r.createdAt))}</dd><dt>App-Version</dt><dd>${xmlEscape(r.appVersion)}</dd>
     <dt>${t("Umfang")}</dt><dd>${r.sections.length === 1 ? xmlEscape(r.sections[0].title) : t("Alle Bereiche")}</dd></dl>
     <p class="total">${t("{0} Einträge", total)}</p>

@@ -90,7 +90,7 @@ struct CaptureView: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text(
-                "Keyboard Manager verbindet sich einmalig mit \(externalImageHostSummary). "
+                "Keeb Shelf verbindet sich einmalig mit \(externalImageHostSummary). "
                 + "Die Antworten werden nur über HTTPS geladen, als Bilder geprüft und erst beim Speichern "
                 + "in den lokalen Fotobestand übernommen. Die externen Bildadressen werden danach aus diesem Eintrag entfernt."
             )

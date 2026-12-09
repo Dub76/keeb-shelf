@@ -164,7 +164,7 @@ enum InventoryCSV {
         case .switchSet: "Switches"
         case .pcb: "PCBs"
         }
-        return "Keyboard Manager \(name) \(date.formatted(dateFormat)).csv"
+        return "Keeb Shelf \(name) \(date.formatted(dateFormat)).csv"
     }
 
     // MARK: Import

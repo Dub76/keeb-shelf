@@ -127,7 +127,7 @@ actor InventoryReportExportService {
             )
         }
         let firstPageText = document.page(at: 0)?.string ?? ""
-        guard firstPageText.contains("Keyboard Manager") else {
+        guard firstPageText.contains("Keeb Shelf") else {
             throw InventoryReportError.validationFailed(
                 L10n.text("Das PDF-Deckblatt konnte nicht gelesen werden.")
             )
@@ -196,7 +196,7 @@ actor InventoryReportExportService {
     private func summarySheetXML(_ report: InventoryReport) -> String {
         var rows: [String] = []
         rows.append(rowXML(1, cells: [
-            stringCell("A1", L10n.text("Keyboard Manager Bestand", language: report.language), style: 1)
+            stringCell("A1", L10n.text("Keeb Shelf Bestand", language: report.language), style: 1)
         ]))
         rows.append(rowXML(2, cells: [
             stringCell(
@@ -358,7 +358,7 @@ actor InventoryReportExportService {
             + "\(merges)\(filter)\(links)"
             + "<pageMargins left=\"0.25\" right=\"0.25\" top=\"0.5\" bottom=\"0.5\" header=\"0.2\" footer=\"0.2\"/>"
             + "<pageSetup orientation=\"landscape\" fitToWidth=\"1\" fitToHeight=\"0\"/>"
-            + "<headerFooter><oddFooter>&amp;LKeyboard Manager V2&amp;RSeite &amp;P / &amp;N</oddFooter></headerFooter>"
+            + "<headerFooter><oddFooter>&amp;LKeeb Shelf&amp;RSeite &amp;P / &amp;N</oddFooter></headerFooter>"
             + "</worksheet>"
     }
 
@@ -426,7 +426,7 @@ actor InventoryReportExportService {
             + "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" "
             + "xmlns:dcterms=\"http://purl.org/dc/terms/\" "
             + "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">"
-            + "<dc:title>Keyboard Manager Bestand</dc:title><dc:creator>Keyboard Manager V2</dc:creator>"
+            + "<dc:title>Keeb Shelf Bestand</dc:title><dc:creator>Keeb Shelf</dc:creator>"
             + "<dcterms:created xsi:type=\"dcterms:W3CDTF\">\(formatter.string(from: createdAt))</dcterms:created>"
             + "</cp:coreProperties>"
     }
@@ -435,7 +435,7 @@ actor InventoryReportExportService {
         xmlHeader
             + "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" "
             + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\">"
-            + "<Application>Keyboard Manager V2</Application><Sheets>\(sheetCount)</Sheets></Properties>"
+            + "<Application>Keeb Shelf</Application><Sheets>\(sheetCount)</Sheets></Properties>"
     }
 
     private var packageRelationshipsXML: String {
@@ -637,7 +637,7 @@ private final class PDFReportRenderer {
 
     private func endPage() {
         drawText(
-            "Keyboard Manager V2",
+            "Keeb Shelf",
             rect: CGRect(x: margin, y: pageRect.height - 25, width: 250, height: 14),
             font: .systemFont(ofSize: 8),
             color: mutedInk
@@ -658,7 +658,7 @@ private final class PDFReportRenderer {
         NSColor(calibratedRed: 16 / 255, green: 43 / 255, blue: 70 / 255, alpha: 1).setFill()
         CGRect(x: 0, y: 0, width: pageRect.width, height: 178).fill()
         drawText(
-            "Keyboard Manager",
+            "Keeb Shelf",
             rect: CGRect(x: margin, y: 45, width: 600, height: 45),
             font: .systemFont(ofSize: 34, weight: .bold),
             color: .white

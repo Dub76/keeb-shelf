@@ -1,6 +1,8 @@
-# Keyboard Manager
+# Keeb Shelf
 
-Keyboard Manager ist eine native macOS-App zum Erfassen, Verwalten und Sichern mechanischer Tastatur-Sammlungen. Sie unterstützt Boards, Keycap-Sets, Artisans und Switch-Sets, lokale Fotos, Galerie und Detailansicht, PDF-/XLSX-Berichte sowie eine nicht-destruktive Übernahme bestehender Keyboard-Manager-V1-Daten.
+Keeb Shelf ist ein geänderter Fork von [Keyboard Manager](https://github.com/r3d42-git/keyboard-manager-new) (r3d42) unter derselben Lizenz (GPL-3.0-or-later). Geändert wurden unter anderem Name und App-Icon; die Bundle-ID `de.r3d42.KeyboardManagerV2` und der Datenordner bleiben gleich, damit bestehende Sammlungen weiter geladen werden.
+
+Keeb Shelf ist eine native macOS-App zum Erfassen, Verwalten und Sichern mechanischer Tastatur-Sammlungen. Sie unterstützt Boards, Keycap-Sets, Artisans und Switch-Sets, lokale Fotos, Galerie und Detailansicht, PDF-/XLSX-Berichte sowie eine nicht-destruktive Übernahme bestehender Keyboard-Manager-V1-Daten.
 
 Die frühere Electron-App dient ausschließlich als unveränderliche Migrationsreferenz. Diese App verwendet einen eigenen Quellcode und einen eigenen Nutzerdatenbereich.
 

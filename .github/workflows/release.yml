@@ -40,7 +40,7 @@ jobs:
   release:
     needs: credentials_ready
     if: needs.credentials_ready.outputs.ready == 'true'
-    runs-on: macos-15
+    runs-on: macos-26
     environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,5 +107,5 @@ jobs:
           SHA="$(find dist/release -maxdepth 1 -name '*.dmg.sha256' -print -quit)"
           test -n "$DMG"
           test -n "$SHA"
-          test "$(basename "$DMG")" = "Keyboard-Manager-${TAG#v}-universal.dmg"
-          gh release create "$TAG" "$DMG" "$SHA" --verify-tag --generate-notes --title "Keyboard Manager $TAG"
+          test "$(basename "$DMG")" = "Keeb-Shelf-${TAG#v}-universal.dmg"
+          gh release create "$TAG" "$DMG" "$SHA" --verify-tag --generate-notes --title "Keeb Shelf $TAG"

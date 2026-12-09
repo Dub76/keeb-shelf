@@ -120,13 +120,13 @@ struct SettingsView: View {
         let parks = DataFolderSwitch.parksOldCollection(leaving: .default)
         switch (DataFolderSwitch.containsCollection(url), parks) {
         case (true, true):
-            confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.")
+            confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keeb Shelf wird danach beendet.")
         case (false, true):
-            confirm.informativeText = L10n.text("Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.")
+            confirm.informativeText = L10n.text("Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keeb Shelf wird danach beendet.")
         case (true, false):
-            confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.")
+            confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keeb Shelf wird danach beendet.")
         case (false, false):
-            confirm.informativeText = L10n.text("Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.")
+            confirm.informativeText = L10n.text("Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keeb Shelf wird danach beendet.")
         }
         confirm.addButton(withTitle: L10n.text("Wechseln und beenden"))
         confirm.addButton(withTitle: L10n.text("Abbrechen"))

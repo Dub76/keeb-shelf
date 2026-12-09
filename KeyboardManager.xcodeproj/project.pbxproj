@@ -73,6 +73,7 @@
 		000000000000000000000039 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000037 /* Localizable.xcstrings */; };
 		00000000000000000000003A /* InventoryLargePhotoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000038 /* InventoryLargePhotoView.swift */; };
 		00000000000000000000003B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000039 /* Assets.xcassets */; };
+		E10000000000000000000001 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* AppIcon.icon */; };
 		00000000000000000000003C /* AppUpdateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000003A /* AppUpdateService.swift */; };
 		00000000000000000000003D /* AppUpdateServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000000000000000003B /* AppUpdateServiceTests.swift */; };
 		D10000000000000000000001 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = D20000000000000000000001 /* LICENSE */; };
@@ -163,9 +164,10 @@
 		100000000000000000000037 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		100000000000000000000038 /* InventoryLargePhotoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryLargePhotoView.swift; sourceTree = "<group>"; };
 		100000000000000000000039 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E20000000000000000000001 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		10000000000000000000003A /* AppUpdateService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateService.swift; sourceTree = "<group>"; };
 		10000000000000000000003B /* AppUpdateServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateServiceTests.swift; sourceTree = "<group>"; };
-		100000000000000000000101 /* Keyboard Manager.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Keyboard Manager.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		100000000000000000000101 /* Keeb Shelf.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Keeb Shelf.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		100000000000000000000102 /* KeyboardManagerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeyboardManagerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		100000000000000000000103 /* KeyboardManagerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeyboardManagerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D20000000000000000000001 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE"; sourceTree = "<group>"; };
@@ -218,6 +220,7 @@
 		200000000000000000000002 /* KeyboardManager */ = {
 			isa = PBXGroup;
 			children = (
+				E20000000000000000000001 /* AppIcon.icon */,
 				100000000000000000000039 /* Assets.xcassets */,
 				100000000000000000000037 /* Localizable.xcstrings */,
 				200000000000000000000003 /* App */,
@@ -377,7 +380,7 @@
 		20000000000000000000000C /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				100000000000000000000101 /* Keyboard Manager.app */,
+				100000000000000000000101 /* Keeb Shelf.app */,
 				100000000000000000000102 /* KeyboardManagerTests.xctest */,
 				100000000000000000000103 /* KeyboardManagerUITests.xctest */,
 			);
@@ -411,8 +414,8 @@
 			packageProductDependencies = (
 				B00000000000000000000001 /* ZIPFoundation */,
 			);
-			productName = "Keyboard Manager";
-			productReference = 100000000000000000000101 /* Keyboard Manager.app */;
+			productName = "Keeb Shelf";
+			productReference = 100000000000000000000101 /* Keeb Shelf.app */;
 			productType = "com.apple.product-type.application";
 		};
 		400000000000000000000002 /* KeyboardManagerTests */ = {
@@ -512,6 +515,7 @@
 				D10000000000000000000002 /* LICENSING.md in Resources */,
 				D10000000000000000000003 /* LICENSE-MIT in Resources */,
 				D10000000000000000000004 /* THIRD_PARTY_NOTICES.md in Resources */,
+				E10000000000000000000001 /* AppIcon.icon in Resources */,
 				00000000000000000000003B /* Assets.xcassets in Resources */,
 				000000000000000000000039 /* Localizable.xcstrings in Resources */,
 			);
@@ -677,9 +681,9 @@
 				CURRENT_PROJECT_VERSION = 13;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Keyboard Manager";
+				INFOPLIST_KEY_CFBundleDisplayName = "Keeb Shelf";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Keyboard Manager V2";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Keeb Shelf, geänderter Fork von Keyboard Manager (r3d42)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -688,7 +692,7 @@
 				MARKETING_VERSION = 1.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.r3d42.KeyboardManagerV2;
 				PRODUCT_MODULE_NAME = KeyboardManager;
-				PRODUCT_NAME = "Keyboard Manager";
+				PRODUCT_NAME = "Keeb Shelf";
 				OTHER_LDFLAGS = "-lsqlite3";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -704,9 +708,9 @@
 				CURRENT_PROJECT_VERSION = 13;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Keyboard Manager";
+				INFOPLIST_KEY_CFBundleDisplayName = "Keeb Shelf";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Keyboard Manager V2";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Keeb Shelf, geänderter Fork von Keyboard Manager (r3d42)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -715,7 +719,7 @@
 				MARKETING_VERSION = 1.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.r3d42.KeyboardManagerV2;
 				PRODUCT_MODULE_NAME = KeyboardManager;
-				PRODUCT_NAME = "Keyboard Manager";
+				PRODUCT_NAME = "Keeb Shelf";
 				OTHER_LDFLAGS = "-lsqlite3";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -734,7 +738,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keyboard Manager.app/Contents/MacOS/Keyboard Manager";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keeb Shelf.app/Contents/MacOS/Keeb Shelf";
 			};
 			name = Debug;
 		};
@@ -749,7 +753,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keyboard Manager.app/Contents/MacOS/Keyboard Manager";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Keeb Shelf.app/Contents/MacOS/Keeb Shelf";
 			};
 			name = Release;
 		};

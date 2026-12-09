@@ -4,7 +4,7 @@ set -euo pipefail
 # Produces the actual Developer-ID-signed, notarized DMG. Development builds
 # intentionally stay in build_and_run.sh and must never be mistaken for this.
 
-APP_NAME="Keyboard Manager"
+APP_NAME="Keeb Shelf"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT="$ROOT_DIR/KeyboardManager.xcodeproj"
 SCHEME="KeyboardManager"
@@ -76,12 +76,12 @@ codesign --verify --deep --strict --verbose=2 "$EXPORT_APP"
 "$ROOT_DIR/script/verify_universal.sh" "$EXPORT_APP/Contents/MacOS/$APP_NAME"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$EXPORT_APP/Contents/Info.plist")"
-DMG_PATH="$DIST_DIR/Keyboard-Manager-$VERSION-universal.dmg"
+DMG_PATH="$DIST_DIR/Keeb-Shelf-$VERSION-universal.dmg"
 SHA_PATH="$DMG_PATH.sha256"
 STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/keyboard-manager-release.XXXXXX")"
 
 # Staple the app before packaging so the delivered bundle carries its own ticket.
-APP_ZIP="$RELEASE_ROOT/Keyboard-Manager-$VERSION-notarization.zip"
+APP_ZIP="$RELEASE_ROOT/Keeb-Shelf-$VERSION-notarization.zip"
 ditto -c -k --keepParent "$EXPORT_APP" "$APP_ZIP"
 xcrun notarytool submit "$APP_ZIP" "${NOTARY_ARGS[@]}" --wait
 xcrun stapler staple "$EXPORT_APP"

@@ -1695,22 +1695,22 @@
         }
       }
     },
-    "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.": {
+    "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keeb Shelf wird danach beendet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The folder already contains a collection. It will be used from now on. This Mac's previous collection is moved to the “Backups” folder. Keyboard Manager then quits."
+            "value": "The folder already contains a collection. It will be used from now on. This Mac's previous collection is moved to the “Backups” folder. Keeb Shelf then quits."
           }
         }
       }
     },
-    "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.": {
+    "Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keeb Shelf wird danach beendet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The folder already contains a collection. It will be used from now on. The collection in the previous folder stays there unchanged. Keyboard Manager then quits."
+            "value": "The folder already contains a collection. It will be used from now on. The collection in the previous folder stays there unchanged. Keeb Shelf then quits."
           }
         }
       }
@@ -2005,22 +2005,22 @@
         }
       }
     },
-    "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keyboard Manager wird danach beendet.": {
+    "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die bisherige Kopie wird in den Ordner „Backups“ verschoben. Keeb Shelf wird danach beendet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The collection is copied to the folder and stored there from now on. The previous copy is moved to the “Backups” folder. Keyboard Manager then quits."
+            "value": "The collection is copied to the folder and stored there from now on. The previous copy is moved to the “Backups” folder. Keeb Shelf then quits."
           }
         }
       }
     },
-    "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keyboard Manager wird danach beendet.": {
+    "Die Sammlung wird in den Ordner kopiert und ab jetzt dort gespeichert. Die Sammlung im bisherigen Ordner bleibt dort unverändert. Keeb Shelf wird danach beendet.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The collection is copied to the folder and stored there from now on. The collection in the previous folder stays there unchanged. Keyboard Manager then quits."
+            "value": "The collection is copied to the folder and stored there from now on. The collection in the previous folder stays there unchanged. Keeb Shelf then quits."
           }
         }
       }
@@ -3495,42 +3495,42 @@
         }
       }
     },
-    "Keyboard Manager": {
+    "Keeb Shelf": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keyboard Manager"
+            "value": "Keeb Shelf"
           }
         }
       }
     },
-    "Keyboard Manager Bestand": {
+    "Keeb Shelf Bestand": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keyboard Manager inventory"
+            "value": "Keeb Shelf inventory"
           }
         }
       }
     },
-    "Keyboard Manager Hauptfenster": {
+    "Keeb Shelf Hauptfenster": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keyboard Manager main window"
+            "value": "Keeb Shelf main window"
           }
         }
       }
     },
-    "Keyboard Manager läuft bereits.": {
+    "Keeb Shelf läuft bereits.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keyboard Manager is already running."
+            "value": "Keeb Shelf is already running."
           }
         }
       }
@@ -4735,12 +4735,12 @@
         }
       }
     },
-    "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keyboard Manager auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.": {
+    "Seit %@. Wenn beide Macs gleichzeitig arbeiten, gehen Änderungen verloren. Beende Keeb Shelf auf dem anderen Mac und warte, bis iCloud synchronisiert hat. War die App dort abgestürzt, kannst du trotzdem öffnen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Since %@. If both Macs work at the same time, changes are lost. Quit Keyboard Manager on the other Mac and wait for iCloud to sync. If the app crashed there, you can open anyway."
+            "value": "Since %@. If both Macs work at the same time, changes are lost. Quit Keeb Shelf on the other Mac and wait for iCloud to sync. If the app crashed there, you can open anyway."
           }
         }
       }
@@ -5105,12 +5105,12 @@
         }
       }
     },
-    "Über Keyboard Manager": {
+    "Über Keeb Shelf": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About Keyboard Manager"
+            "value": "About Keeb Shelf"
           }
         }
       }

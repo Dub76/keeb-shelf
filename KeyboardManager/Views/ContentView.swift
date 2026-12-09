@@ -47,7 +47,7 @@ struct ContentView: View {
                 }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Keyboard Manager Hauptfenster")
+        .accessibilityLabel("Keeb Shelf Hauptfenster")
         .contextMenu {
             Button("Rückgängig", systemImage: "arrow.uturn.backward") {
                 performResponderAction(Selector(("undo:")))
