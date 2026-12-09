@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkDue, checkForUpdate, CHECK_INTERVAL_MS, newestUpdate, parseVersion } from "./update.ts";
 
-const rel = (tag: string, extra: object = {}) => ({ tag_name: tag, html_url: `https://github.com/Dub76/keeb-shelf/releases/tag/${tag}`, draft: false, prerelease: false, ...extra });
+const rel = (tag: string, extra: object = {}) => ({ tag_name: tag, html_url: `https://github.com/Dub76/keeb-shelf-desktop/releases/tag/${tag}`, draft: false, prerelease: false, ...extra });
 
 test("parses versions with and without prefix", () => {
   assert.deepEqual(parseVersion("0.1.0"), [0, 1, 0]);
@@ -30,7 +30,7 @@ test("picks the highest newer desktop release and ignores macOS, drafts and prer
 test("checkForUpdate asks the releases list", async () => {
   let asked = "";
   const update = await checkForUpdate("0.1.0", async (url) => { asked = url; return [rel("desktop-v0.2.0")]; });
-  assert.match(asked, /api\.github\.com\/repos\/Dub76\/keeb-shelf\/releases/);
+  assert.match(asked, /api\.github\.com\/repos\/Dub76\/keeb-shelf-desktop\/releases/);
   assert.equal(update?.version, "0.2.0");
 });
 
