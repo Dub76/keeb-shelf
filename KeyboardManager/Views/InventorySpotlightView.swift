@@ -400,9 +400,9 @@ struct ManagedPhotoView: View {
             } else if showsCompactPlaceholder {
                 VStack(spacing: 2) {
                     Image(systemName: "photo.on.rectangle.angled")
-                        .font(.system(size: 15, weight: .regular))
+                        .font(.title3)
                     Text("Kein Foto")
-                        .font(.system(size: 8, weight: .medium))
+                        .font(.caption2)
                         .lineLimit(1)
                 }
                 .foregroundStyle(.tertiary)
