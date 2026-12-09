@@ -27,7 +27,7 @@ Sammlung und Fotos bleiben lokal. Beim Fotoimport und in Backups entfernt die Ap
 
 ## Release
 
-**Releases dieses Forks** (`Dub76/keyboard-manager-new`) sind reine Apple-Silicon-Builds (`Keyboard-Manager-X.Y.Z-arm64.dmg`), ab macOS 14, nur ad hoc signiert und nicht von Apple notarisiert. macOS blockiert sie deshalb beim ersten Start; öffnen lassen sie sich über Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“. Die App heißt dort „Keyboard Manager V2.app“, damit eine installierte V1 nicht überschrieben wird.
+**Releases dieses Forks** (`Dub76/keeb-shelf`) sind reine Apple-Silicon-Builds (`Keeb-Shelf-X.Y.Z-arm64.dmg`, bis 1.9.0 `Keyboard-Manager-X.Y.Z-arm64.dmg`), ab macOS 14, nur ad hoc signiert und nicht von Apple notarisiert. macOS blockiert sie deshalb beim ersten Start; öffnen lassen sie sich über Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“. Die App heißt ab 1.10.0 „Keeb Shelf.app“ (bis 1.9.0 „Keyboard Manager V2.app“); nach dem Umstieg die alte App löschen.
 
 Der folgende Prozess beschreibt die signierten Releases des Originalprojekts:
 

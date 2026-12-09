@@ -88,7 +88,7 @@ enum AppUpdateError: LocalizedError, Equatable {
 }
 
 struct GitHubReleaseUpdateService: AppUpdateChecking {
-    static let repository = "Dub76/keyboard-manager-new"
+    static let repository = "Dub76/keeb-shelf"
 
     private let repository: String
     private let loadData: @Sendable (URL) async throws -> Data
