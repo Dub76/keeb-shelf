@@ -29,7 +29,7 @@ actor SQLiteInventoryRepository: InventoryRepository {
 
     let databaseURL: URL
 
-    init(databaseURL: URL = MigrationStorageLayout.default.currentDatabaseURL) {
+    init(databaseURL: URL = InventoryStorageLayout.default.currentDatabaseURL) {
         self.databaseURL = databaseURL.standardizedFileURL
     }
 

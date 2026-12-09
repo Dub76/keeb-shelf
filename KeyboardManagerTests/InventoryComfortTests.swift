@@ -43,7 +43,7 @@ final class InventoryComfortTests: XCTestCase {
     func testStoreDuplicateCopiesPhotosAndOpensUnsavedEditor() async throws {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
-        let photoService = PhotoImportService(layout: MigrationStorageLayout(rootURL: root))
+        let photoService = PhotoImportService(layout: InventoryStorageLayout(rootURL: root))
         let owner = PhotoOwner(type: .keycapSet, id: "set-1")
         let source = root.appendingPathComponent("a.png")
         try png.write(to: source)
@@ -154,7 +154,7 @@ final class InventoryComfortTests: XCTestCase {
     func testPhotosDroppedOnEntryAreAddedWithoutEditor() async throws {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
-        let photoService = PhotoImportService(layout: MigrationStorageLayout(rootURL: root.appendingPathComponent("AppData")))
+        let photoService = PhotoImportService(layout: InventoryStorageLayout(rootURL: root.appendingPathComponent("AppData")))
         let repository = InMemoryInventoryRepository(snapshot: InventorySnapshot(
             metadata: .empty,
             libraryValues: .empty,

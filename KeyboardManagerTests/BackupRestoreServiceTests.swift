@@ -3,19 +3,19 @@ import XCTest
 import ZIPFoundation
 @testable import KeyboardManager
 
-final class MigrationCommitServiceTests: XCTestCase {
+final class BackupRestoreServiceTests: XCTestCase {
     func testCommitBuildsVerifiedCurrentStateWithoutChangingSource() async throws {
         let fixture = try makeBackupFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let layout = MigrationStorageLayout(
+        let layout = InventoryStorageLayout(
             rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
         )
         let before = try Data(contentsOf: fixture.archiveURL)
-        let dryRun = try await V1BackupReader().inspect(at: fixture.archiveURL)
+        let dryRun = try await BackupArchiveReader().inspect(at: fixture.archiveURL)
 
-        let result = try await MigrationCommitService(layout: layout).commit(
+        let result = try await BackupRestoreService(layout: layout).restore(
             backupURL: fixture.archiveURL,
-            expectedDryRun: dryRun
+            expected: dryRun
         )
         let committedSnapshot = try await SQLiteInventoryRepository(
             databaseURL: layout.currentDatabaseURL
@@ -37,18 +37,18 @@ final class MigrationCommitServiceTests: XCTestCase {
     func testReplacingCurrentStateCreatesReadableBackup() async throws {
         let fixture = try makeBackupFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let layout = MigrationStorageLayout(
+        let layout = InventoryStorageLayout(
             rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
         )
         let previousSnapshot = oldSnapshot()
         try await SQLiteInventoryRepository(
             databaseURL: layout.currentDatabaseURL
         ).saveSnapshot(previousSnapshot)
-        let dryRun = try await V1BackupReader().inspect(at: fixture.archiveURL)
+        let dryRun = try await BackupArchiveReader().inspect(at: fixture.archiveURL)
 
-        let result = try await MigrationCommitService(layout: layout).commit(
+        let result = try await BackupRestoreService(layout: layout).restore(
             backupURL: fixture.archiveURL,
-            expectedDryRun: dryRun
+            expected: dryRun
         )
 
         let backupURL = try XCTUnwrap(result.backupURL)
@@ -60,13 +60,13 @@ final class MigrationCommitServiceTests: XCTestCase {
         ).loadSnapshot()
         XCTAssertEqual(backupSnapshot, previousSnapshot)
         XCTAssertEqual(currentSnapshot, dryRun.snapshot)
-        XCTAssertTrue(result.report.replacedExistingV2Data)
+        XCTAssertTrue(result.report.replacedExistingData)
     }
 
     func testActivationFailureRestoresPreviousCurrentState() async throws {
         let fixture = try makeBackupFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let layout = MigrationStorageLayout(
+        let layout = InventoryStorageLayout(
             rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
         )
         let previousSnapshot = oldSnapshot()
@@ -75,19 +75,19 @@ final class MigrationCommitServiceTests: XCTestCase {
         ).saveSnapshot(previousSnapshot)
         let markerURL = layout.currentDirectoryURL.appendingPathComponent("previous-marker")
         try Data("old".utf8).write(to: markerURL)
-        let dryRun = try await V1BackupReader().inspect(at: fixture.archiveURL)
-        let service = MigrationCommitService(
+        let dryRun = try await BackupArchiveReader().inspect(at: fixture.archiveURL)
+        let service = BackupRestoreService(
             layout: layout,
             failurePoint: .afterBackupMove
         )
 
         do {
-            _ = try await service.commit(
+            _ = try await service.restore(
                 backupURL: fixture.archiveURL,
-                expectedDryRun: dryRun
+                expected: dryRun
             )
             XCTFail("Der simulierte Aktivierungsfehler muss den Commit abbrechen.")
-        } catch let error as MigrationCommitServiceError {
+        } catch let error as BackupRestoreServiceError {
             guard case .simulatedFailure = error else {
                 return XCTFail("Unerwarteter Fehler: \(error)")
             }
@@ -110,12 +110,12 @@ final class MigrationCommitServiceTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerRealCommit-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let layout = MigrationStorageLayout(rootURL: directory)
-        let dryRun = try await V1BackupReader().inspect(at: backupURL)
+        let layout = InventoryStorageLayout(rootURL: directory)
+        let dryRun = try await BackupArchiveReader().inspect(at: backupURL)
 
-        let result = try await MigrationCommitService(layout: layout).commit(
+        let result = try await BackupRestoreService(layout: layout).restore(
             backupURL: backupURL,
-            expectedDryRun: dryRun
+            expected: dryRun
         )
         let reloaded = try await SQLiteInventoryRepository(
             databaseURL: layout.currentDatabaseURL
@@ -149,34 +149,6 @@ final class MigrationCommitServiceTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .appendingPathComponent("keyboard-manager-backup.zip")
-    }
-
-    func testLegacyJSONCommitUsesCanonicalArchiveAndPreservesSource() async throws {
-        let fixture = try makeLegacyJSONFixture()
-        defer { try? FileManager.default.removeItem(at: fixture.directory) }
-        let layout = MigrationStorageLayout(
-            rootURL: fixture.directory.appendingPathComponent("V2", isDirectory: true)
-        )
-        let sourceBefore = try Data(contentsOf: fixture.jsonURL)
-        let dryRun = try await V1LegacyJSONReader().inspect(at: fixture.jsonURL)
-
-        let result = try await MigrationCommitService(layout: layout).commit(
-            backupURL: fixture.jsonURL,
-            expectedDryRun: dryRun
-        )
-        let reloaded = try await SQLiteInventoryRepository(
-            databaseURL: layout.currentDatabaseURL
-        ).loadSnapshot()
-
-        XCTAssertEqual(try Data(contentsOf: fixture.jsonURL), sourceBefore)
-        XCTAssertEqual(reloaded, dryRun.snapshot)
-        XCTAssertEqual(result.report.sourceKind, .legacyJSON)
-        XCTAssertEqual(result.report.sourceSchemaVersion, 2)
-        XCTAssertTrue(FileManager.default.fileExists(
-            atPath: layout.currentPhotosDirectoryURL
-                .appendingPathComponent("photo_1.png").path
-        ))
-        XCTAssertTrue(try directoryContents(at: layout.stagingRootURL).isEmpty)
     }
 
     private func oldSnapshot() -> InventorySnapshot {
@@ -256,46 +228,6 @@ final class MigrationCommitServiceTests: XCTestCase {
         )
         try add(imageData, at: "photos/photo_1.png", to: archive)
         return (directory, archiveURL, imageData)
-    }
-
-    private func makeLegacyJSONFixture() throws -> (directory: URL, jsonURL: URL) {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("KeyboardManagerLegacyCommit-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let jsonURL = directory.appendingPathComponent("legacy.json")
-        let imageBase64 =
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
-        let payload: [String: Any] = [
-            "schemaVersion": 2,
-            "meta": [
-                "version": "1.1-legacy",
-                "createdAt": 1_700_000_000_000,
-                "updatedAt": 1_700_000_001_000,
-                "language": "de"
-            ],
-            "lists": [String: [String]](),
-            "boards": [[
-                "id": "board_1",
-                "name": "Legacy Board",
-                "photoIds": ["photo_1"],
-                "mainPhotoId": "photo_1"
-            ]],
-            "photos": [[
-                "id": "photo_1",
-                "boardId": "board_1",
-                "name": "pixel.png",
-                "type": "image/png",
-                "width": 1,
-                "height": 1,
-                "addedAt": 1_700_000_000_000,
-                "dataUrl": "data:image/png;base64,\(imageBase64)"
-            ]]
-        ]
-        try JSONSerialization.data(
-            withJSONObject: payload,
-            options: [.prettyPrinted, .sortedKeys]
-        ).write(to: jsonURL, options: [.atomic])
-        return (directory, jsonURL)
     }
 
     private func add(_ data: Data, at path: String, to archive: Archive) throws {

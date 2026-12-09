@@ -161,7 +161,7 @@ struct GalleryView: View {
         } description: {
             Text(
                 filters.isEmpty(for: store.selectedKind)
-                    ? "Erfasse einen Eintrag mit Foto oder importiere deinen V1-Bestand."
+                    ? "Erfasse einen Eintrag mit Foto oder stelle ein Backup wieder her."
                     : "Passe Suche oder Filter an."
             )
         } actions: {

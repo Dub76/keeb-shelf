@@ -2,8 +2,6 @@ import SwiftUI
 
 struct SidebarView: View {
     @Bindable var store: InventoryStore
-    @AppStorage("keyboardManager.sidebar.dataSectionExpanded")
-    private var isDataSectionExpanded = false
 
     var body: some View {
         List(selection: routeSelection) {
@@ -18,20 +16,6 @@ struct SidebarView: View {
                     .accessibilityIdentifier("sidebar.\(AppRoute.statistics.rawValue)")
             }
 
-            Section(isExpanded: $isDataSectionExpanded) {
-                Label(AppRoute.migration.title, systemImage: AppRoute.migration.systemImage)
-                    .tag(AppRoute.migration)
-                    .accessibilityIdentifier("sidebar.\(AppRoute.migration.rawValue)")
-            } header: {
-                Text("Daten")
-                    .accessibilityRepresentation {
-                        Button("Daten") {
-                            isDataSectionExpanded.toggle()
-                        }
-                        .accessibilityIdentifier("sidebar.data")
-                    }
-            }
-
             Section("Bestand") {
                 SidebarCountRow(title: "Boards", count: store.snapshot.counts.boards)
                 SidebarCountRow(title: "Keycap-Sets", count: store.snapshot.counts.keycapSets)
@@ -44,16 +28,6 @@ struct SidebarView: View {
         .listStyle(.sidebar)
         .id(store.navigationRevision)
         .navigationTitle("Keeb Shelf")
-        .onAppear {
-            if store.route == .migration {
-                isDataSectionExpanded = true
-            }
-        }
-        .onChange(of: store.route) { _, route in
-            if route == .migration {
-                isDataSectionExpanded = true
-            }
-        }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 3) {
                 storageStatus

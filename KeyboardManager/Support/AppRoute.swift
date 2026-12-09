@@ -5,7 +5,6 @@ enum AppRoute: String, CaseIterable, Hashable, Identifiable, Sendable {
     case capture
     case gallery
     case statistics
-    case migration
 
     var id: Self { self }
 
@@ -15,7 +14,6 @@ enum AppRoute: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .capture: L10n.text("Erfassen")
         case .gallery: L10n.text("Galerie")
         case .statistics: L10n.text("Statistik")
-        case .migration: L10n.text("V1-Migration")
         }
     }
 
@@ -25,7 +23,6 @@ enum AppRoute: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .capture: "square.and.pencil"
         case .gallery: "square.grid.2x2"
         case .statistics: "chart.bar"
-        case .migration: "arrow.trianglehead.2.clockwise.rotate.90"
         }
     }
 

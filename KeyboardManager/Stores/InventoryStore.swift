@@ -23,10 +23,8 @@ final class InventoryStore {
     var isWindowCloseConfirmationPresented = false
     var navigationRevision = 0
     private(set) var windowCloseRevision = 0
-    var migrationReadiness: MigrationReadiness = .notScanned
-    var migrationDiscoveryState: V1SourceDiscoveryState = .idle
-    var migrationInspectionState: MigrationInspectionState = .idle
-    var migrationCommitState: MigrationCommitState = .idle
+    var isBackupRestorePresented = false
+    private(set) var backupFileRestoreState: BackupFileRestoreState = .idle
     var backupExportState: BackupExportState = .idle
     var reportExportState: InventoryReportExportState = .idle
     private(set) var automaticBackupState: AutomaticBackupState = .idle
@@ -37,14 +35,11 @@ final class InventoryStore {
     private(set) var backupMirrorError: String?
     private(set) var undoableDeletion: UndoableDeletion?
     private(set) var languagePersistenceError: String?
-    private(set) var migrationReportURL: URL?
-    private(set) var pendingMigrationSnapshot: InventorySnapshot?
-    private var pendingMigrationResult: MigrationDryRunResult?
-    private var pendingMigrationSourceURL: URL?
+    private var pendingBackupInspection: BackupInspection?
+    private var pendingBackupURL: URL?
 
     private let repository: any InventoryRepository
-    private let migrationService: V1MigrationService
-    private let migrationCommitService: MigrationCommitService
+    private let backupRestoreService: BackupRestoreService
     private let backupExportService: BackupExportService
     private let reportExportService: InventoryReportExportService
     private let editingService = InventoryEditingService()
@@ -74,8 +69,7 @@ final class InventoryStore {
 
     init(
         repository: any InventoryRepository = SQLiteInventoryRepository(),
-        migrationService: V1MigrationService = V1MigrationService(),
-        migrationCommitService: MigrationCommitService = MigrationCommitService(),
+        backupRestoreService: BackupRestoreService = BackupRestoreService(),
         backupExportService: BackupExportService = BackupExportService(),
         reportExportService: InventoryReportExportService = InventoryReportExportService(),
         photoService: PhotoImportService = PhotoImportService(),
@@ -89,8 +83,7 @@ final class InventoryStore {
         backupDefaults: UserDefaults = .standard
     ) {
         self.repository = repository
-        self.migrationService = migrationService
-        self.migrationCommitService = migrationCommitService
+        self.backupRestoreService = backupRestoreService
         self.backupExportService = backupExportService
         self.reportExportService = reportExportService
         self.photoService = photoService
@@ -887,63 +880,34 @@ final class InventoryStore {
         }
     }
 
-    func showMigration() {
-        requestRoute(.migration)
-    }
+    // MARK: Restore from a ZIP backup
 
-    func discoverMigrationSources(force: Bool = false) async {
-        if !force, migrationDiscoveryState != .idle {
-            return
-        }
-        migrationDiscoveryState = .scanning
-        let canUpdateReadiness = migrationInspectionState == .idle
-
-        do {
-            let result = try await migrationService.discoverInstalledSource()
-            guard let source = result.source else {
-                migrationDiscoveryState = .notFound(
-                    searchedCandidateCount: result.searchedCandidateCount
-                )
-                if canUpdateReadiness {
-                    migrationReadiness = .notScanned
-                }
-                return
-            }
-
-            if result.isV1Running {
-                let reason = V1SourceDiscoveryError.v1IsRunning.localizedDescription
-                migrationDiscoveryState = .blocked(source, reason: reason)
-                if canUpdateReadiness {
-                    migrationReadiness = .blocked(reason: reason)
-                }
-            } else {
-                migrationDiscoveryState = .found(source)
-                if canUpdateReadiness {
-                    migrationReadiness = .ready(sourceCount: 1)
-                }
-            }
-        } catch {
-            migrationDiscoveryState = .failed(error.localizedDescription)
-            if canUpdateReadiness {
-                migrationReadiness = .blocked(reason: error.localizedDescription)
-            }
+    var isBackupFileRestoreBusy: Bool {
+        switch backupFileRestoreState {
+        case .inspecting, .restoring: true
+        case .idle, .ready, .succeeded, .failed: false
         }
     }
 
-    func inspectDiscoveredMigrationSource() async {
-        guard case let .found(source) = migrationDiscoveryState else { return }
-        await inspectMigrationSource(at: source.directoryURL)
+    func showBackupRestore() {
+        if !isBackupFileRestoreBusy {
+            resetBackupFileRestore()
+        }
+        isBackupRestorePresented = true
     }
 
-    func inspectMigrationSource(at url: URL) async {
-        let fileName = url.lastPathComponent
-        migrationReadiness = .scanning
-        migrationInspectionState = .inspecting(fileName: fileName)
-        migrationCommitState = .idle
-        migrationReportURL = nil
-        pendingMigrationSnapshot = nil
-        pendingMigrationResult = nil
-        pendingMigrationSourceURL = nil
+    func closeBackupRestore() {
+        guard !isBackupFileRestoreBusy else { return }
+        isBackupRestorePresented = false
+        resetBackupFileRestore()
+    }
+
+    /// Checks a ZIP backup without changing anything.
+    func inspectBackup(at url: URL) async {
+        guard !isBackupFileRestoreBusy else { return }
+        pendingBackupInspection = nil
+        pendingBackupURL = nil
+        backupFileRestoreState = .inspecting(fileName: url.lastPathComponent)
 
         let hasSecurityScope = url.startAccessingSecurityScopedResource()
         defer {
@@ -953,93 +917,89 @@ final class InventoryStore {
         }
 
         do {
-            let result = try await migrationService.inspectSource(at: url)
-            pendingMigrationSnapshot = result.snapshot
-            pendingMigrationResult = result
-            pendingMigrationSourceURL = url
-            migrationInspectionState = .ready(result.report)
-            migrationReadiness = .ready(sourceCount: 1)
+            let inspection = try await BackupArchiveReader().inspect(at: url)
+            pendingBackupInspection = inspection
+            pendingBackupURL = url
+            backupFileRestoreState = .ready(inspection.report)
         } catch {
-            let message = error.localizedDescription
-            migrationInspectionState = .failed(message)
-            migrationReadiness = .blocked(reason: message)
-            if let discoverySource = discoveredSource(matching: url),
-               error is V1SourceDiscoveryError {
-                migrationDiscoveryState = .blocked(discoverySource, reason: message)
-            }
+            backupFileRestoreState = .failed(error.localizedDescription)
         }
     }
 
-    var hasExistingV2Data: Bool {
+    var hasExistingData: Bool {
         // Without a loaded snapshot the stored state is unknown, so the UI
         // must assume data exists and warn before replacing it.
         guard loadState == .loaded else { return true }
         return snapshot.counts.totalItems > 0 || snapshot.counts.photos > 0
     }
 
-    var canCommitMigration: Bool {
-        // A failed load may still be replaced by a migration, because the
-        // commit moves the unreadable data into a backup first. While the
-        // initial load is pending the outcome is unknown, so wait for it.
+    var canRestoreInspectedBackup: Bool {
+        // A failed load may still be replaced by a backup, because the
+        // restore moves the unreadable data aside first. While the initial
+        // load is pending the outcome is unknown, so wait for it.
         switch loadState {
         case .idle, .loading:
             return false
         case .loaded, .failed:
             break
         }
-        guard case let .ready(report) = migrationInspectionState,
+        guard case let .ready(report) = backupFileRestoreState,
               report.canImport,
-              pendingMigrationResult != nil,
-              pendingMigrationSourceURL != nil else {
+              pendingBackupInspection != nil,
+              pendingBackupURL != nil else {
             return false
         }
-        if case .committing = migrationCommitState { return false }
-        if case .succeeded = migrationCommitState { return false }
         return true
     }
 
-    func commitPendingMigration() async {
-        await serializedWrite { await self.performCommitPendingMigration() }
+    func restoreInspectedBackup() async {
+        await serializedWrite { await self.performRestoreInspectedBackup() }
     }
 
-    private func performCommitPendingMigration() async {
-        guard let sourceURL = pendingMigrationSourceURL,
-              let dryRun = pendingMigrationResult,
-              canCommitMigration else {
+    private func performRestoreInspectedBackup() async {
+        guard let url = pendingBackupURL,
+              let inspection = pendingBackupInspection,
+              canRestoreInspectedBackup else {
+            return
+        }
+        guard !needsDiscardConfirmation else {
+            backupFileRestoreState = .failed(Self.finishDraftFirstMessage)
             return
         }
 
-        migrationCommitState = .committing(fileName: dryRun.report.sourceFileName)
-        let hasSecurityScope = sourceURL.startAccessingSecurityScopedResource()
+        backupFileRestoreState = .restoring(fileName: inspection.report.sourceFileName)
+        let hasSecurityScope = url.startAccessingSecurityScopedResource()
         defer {
             if hasSecurityScope {
-                sourceURL.stopAccessingSecurityScopedResource()
+                url.stopAccessingSecurityScopedResource()
             }
         }
 
         do {
-            let result = try await migrationCommitService.commit(
-                backupURL: sourceURL,
-                expectedDryRun: dryRun
-            )
-            await discardUndoableDeletion()
-            snapshot = result.snapshot
-            loadState = .loaded
-            migrationReportURL = result.reportURL
-            migrationCommitState = .succeeded(result.report)
+            let result = try await backupRestoreService.restore(backupURL: url, expected: inspection)
+            await applyRestoredCollection(result)
             scheduleAutomaticBackup()
-            migrationReadiness = .ready(sourceCount: 1)
+            backupFileRestoreState = .succeeded(result.report, previousCollectionURL: result.backupURL)
         } catch {
-            migrationCommitState = .failed(error.localizedDescription)
-            if dryRun.report.sourceKind == .sqliteDirectory,
-               let discoverySource = discoveredSource(matching: sourceURL),
-               error is V1SourceDiscoveryError {
-                migrationDiscoveryState = .blocked(
-                    discoverySource,
-                    reason: error.localizedDescription
-                )
-            }
+            backupFileRestoreState = .failed(error.localizedDescription)
         }
+        pendingBackupInspection = nil
+        pendingBackupURL = nil
+    }
+
+    private func applyRestoredCollection(_ result: BackupRestoreResult) async {
+        await discardUndoableDeletion()
+        snapshot = result.snapshot
+        loadState = .loaded
+        selectedItemID = nil
+        isEditorDirty = false
+        route = .overview
+    }
+
+    private func resetBackupFileRestore() {
+        backupFileRestoreState = .idle
+        pendingBackupInspection = nil
+        pendingBackupURL = nil
     }
 
     // MARK: Undo deletion
@@ -1104,7 +1064,7 @@ final class InventoryStore {
 
     // MARK: Restore from automatic backups
 
-    /// Replaces the collection with an automatic backup through the migration
+    /// Replaces the collection with an automatic backup through the restore
     /// pipeline: the backup is verified first and the current data is moved
     /// to `Backups/` before the restored state becomes active. Also works
     /// after a failed load, where it is the way back to a usable collection.
@@ -1131,22 +1091,12 @@ final class InventoryStore {
         }
         backupRestoreState = .restoring
         do {
-            let dryRun = try await migrationService.inspectSource(at: entry.url)
-            let result = try await migrationCommitService.commit(
+            let inspection = try await BackupArchiveReader().inspect(at: entry.url)
+            let result = try await backupRestoreService.restore(
                 backupURL: entry.url,
-                expectedDryRun: dryRun
+                expected: inspection
             )
-            await discardUndoableDeletion()
-            snapshot = result.snapshot
-            loadState = .loaded
-            selectedItemID = nil
-            isEditorDirty = false
-            route = .overview
-            pendingMigrationSnapshot = nil
-            pendingMigrationResult = nil
-            pendingMigrationSourceURL = nil
-            migrationInspectionState = .idle
-            migrationCommitState = .idle
+            await applyRestoredCollection(result)
             backupRestoreState = .succeeded(entry.createdAt)
         } catch {
             backupRestoreState = .failed(error.localizedDescription)
@@ -1262,20 +1212,6 @@ final class InventoryStore {
             _ = await task.value
         }
         return task
-    }
-
-    private func discoveredSource(matching url: URL) -> V1DiscoveredSource? {
-        let source: V1DiscoveredSource?
-        switch migrationDiscoveryState {
-        case let .found(value), let .blocked(value, _):
-            source = value
-        case .idle, .scanning, .notFound, .failed:
-            source = nil
-        }
-        guard source?.directoryURL.standardizedFileURL == url.standardizedFileURL else {
-            return nil
-        }
-        return source
     }
 }
 

@@ -33,12 +33,6 @@ struct ContentView: View {
                         .disabled(isBackupExporting || store.loadState != .loaded)
 
                         Button {
-                            store.showMigration()
-                        } label: {
-                            Label("V1-Migration", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
-                        }
-
-                        Button {
                             store.prepareNewItem(.board)
                         } label: {
                             Label("Neues Board", systemImage: "plus")
@@ -151,6 +145,13 @@ struct ContentView: View {
             }
         } message: {
             Text("Der aktuelle Entwurf wurde noch nicht gespeichert.")
+        }
+        .sheet(isPresented: $store.isBackupRestorePresented) {
+            BackupRestoreView(store: store)
+                .interactiveDismissDisabled(store.isBackupFileRestoreBusy)
+                .onDisappear {
+                    store.closeBackupRestore()
+                }
         }
     }
 
@@ -298,7 +299,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detailView: some View {
-        if case let .failed(message) = store.loadState, store.route != .migration {
+        if case let .failed(message) = store.loadState {
             loadFailureView(message)
         } else {
             routeView
@@ -319,6 +320,9 @@ struct ContentView: View {
                     await store.retryLoad()
                 }
             }
+            Button("Backup wiederherstellen …") {
+                store.showBackupRestore()
+            }
         }
         .accessibilityIdentifier("load-failure")
     }
@@ -334,8 +338,6 @@ struct ContentView: View {
             GalleryView(store: store)
         case .statistics:
             StatisticsView(store: store)
-        case .migration:
-            MigrationView(store: store)
         }
     }
 }

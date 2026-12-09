@@ -473,7 +473,7 @@ struct OverviewView: View {
             )
         } description: {
             if currentFilters.isEmpty(for: store.selectedKind) {
-                Text("Erfasse einen neuen Eintrag oder importiere den V1-Bestand.")
+                Text("Erfasse einen neuen Eintrag oder stelle ein Backup wieder her.")
             } else {
                 Text("Passe Suche oder Filter an.")
             }

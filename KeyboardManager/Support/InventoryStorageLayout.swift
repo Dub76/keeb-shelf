@@ -1,6 +1,6 @@
 import Foundation
 
-struct MigrationStorageLayout: Hashable, Sendable {
+struct InventoryStorageLayout: Hashable, Sendable {
     static let applicationDirectoryName = "de.r3d42.KeyboardManagerV2"
 
     var rootURL: URL
@@ -13,20 +13,20 @@ struct MigrationStorageLayout: Hashable, Sendable {
     /// e.g. in iCloud Drive to share the collection between two Macs.
     static let dataFolderPathKey = "dataFolderPath"
 
-    static var `default`: MigrationStorageLayout {
+    static var `default`: InventoryStorageLayout {
         if let path = UserDefaults.standard.string(forKey: dataFolderPathKey), !path.isEmpty {
-            return MigrationStorageLayout(rootURL: URL(fileURLWithPath: path, isDirectory: true))
+            return InventoryStorageLayout(rootURL: URL(fileURLWithPath: path, isDirectory: true))
         }
         return localDefault
     }
 
-    static var localDefault: MigrationStorageLayout {
+    static var localDefault: InventoryStorageLayout {
         let applicationSupport = FileManager.default.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
         ).first ?? FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support", isDirectory: true)
-        return MigrationStorageLayout(
+        return InventoryStorageLayout(
             rootURL: applicationSupport.appendingPathComponent(applicationDirectoryName, isDirectory: true)
         )
     }
@@ -55,8 +55,8 @@ struct MigrationStorageLayout: Hashable, Sendable {
         rootURL.appendingPathComponent("Backups", isDirectory: true)
     }
 
-    /// Daily ZIP backups, kept apart from the `<migration-id>-previous`
-    /// folders that a migration moves into `Backups/`.
+    /// Daily ZIP backups, kept apart from the `<restore-id>-previous`
+    /// folders that a restore moves into `Backups/`.
     var automaticBackupsRootURL: URL {
         backupsRootURL.appendingPathComponent("Automatic", isDirectory: true)
     }
@@ -66,6 +66,7 @@ struct MigrationStorageLayout: Hashable, Sendable {
         rootURL.appendingPathComponent("DeletedPhotos", isDirectory: true)
     }
 
+    /// Restore reports. The folder name is kept from earlier versions.
     var reportsRootURL: URL {
         rootURL.appendingPathComponent("MigrationReports", isDirectory: true)
     }
@@ -129,19 +130,19 @@ enum DataFolderSwitchError: LocalizedError, Equatable {
 }
 
 /// Moves the app to another data folder. Takes effect after a restart,
-/// because every service resolves `MigrationStorageLayout.default` once.
+/// because every service resolves `InventoryStorageLayout.default` once.
 enum DataFolderSwitch {
     static func containsCollection(_ rootURL: URL) -> Bool {
         FileManager.default.fileExists(
-            atPath: MigrationStorageLayout(rootURL: rootURL).currentDatabaseURL.path
+            atPath: InventoryStorageLayout(rootURL: rootURL).currentDatabaseURL.path
         )
     }
 
     /// Only the local folder's `Current` is parked when leaving it. A shared
     /// folder (iCloud Drive) keeps its collection for the other Mac.
-    static func parksOldCollection(leaving current: MigrationStorageLayout) -> Bool {
+    static func parksOldCollection(leaving current: InventoryStorageLayout) -> Bool {
         current.rootURL.resolvingSymlinksInPath().path
-            == MigrationStorageLayout.localDefault.rootURL.resolvingSymlinksInPath().path
+            == InventoryStorageLayout.localDefault.rootURL.resolvingSymlinksInPath().path
     }
 
     /// A collection already in `targetRoot` is used as is (the second Mac);
@@ -149,13 +150,13 @@ enum DataFolderSwitch {
     /// its `Current` folder is then parked in its `Backups` folder, so
     /// switching back later never picks up an outdated collection.
     static func perform(
-        from current: MigrationStorageLayout,
+        from current: InventoryStorageLayout,
         to targetRoot: URL,
         parkOldCollection: Bool? = nil,
         fileManager: FileManager = .default,
         now: Date = .now
     ) throws {
-        let target = MigrationStorageLayout(rootURL: targetRoot.resolvingSymlinksInPath())
+        let target = InventoryStorageLayout(rootURL: targetRoot.resolvingSymlinksInPath())
         let currentRoot = current.rootURL.resolvingSymlinksInPath()
         guard target.rootURL.path != currentRoot.path else {
             throw DataFolderSwitchError.sameFolder
@@ -191,10 +192,10 @@ enum DataFolderSwitch {
     }
 
     static func remember(_ rootURL: URL, defaults: UserDefaults = .standard) {
-        if rootURL.standardizedFileURL.path == MigrationStorageLayout.localDefault.rootURL.path {
-            defaults.removeObject(forKey: MigrationStorageLayout.dataFolderPathKey)
+        if rootURL.standardizedFileURL.path == InventoryStorageLayout.localDefault.rootURL.path {
+            defaults.removeObject(forKey: InventoryStorageLayout.dataFolderPathKey)
         } else {
-            defaults.set(rootURL.standardizedFileURL.path, forKey: MigrationStorageLayout.dataFolderPathKey)
+            defaults.set(rootURL.standardizedFileURL.path, forKey: InventoryStorageLayout.dataFolderPathKey)
         }
     }
 }
