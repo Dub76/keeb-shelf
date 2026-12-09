@@ -11,13 +11,13 @@ enum SQLiteInventoryRepositoryError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case let .open(message):
-            L10n.text("Die V2-Datenbank konnte nicht geöffnet werden: %@", arguments: message)
+            L10n.text("Die Datenbank konnte nicht geöffnet werden: %@", arguments: message)
         case let .execute(message):
-            L10n.text("Die V2-Datenbankoperation ist fehlgeschlagen: %@", arguments: message)
+            L10n.text("Die Datenbankoperation ist fehlgeschlagen: %@", arguments: message)
         case let .encode(message):
-            L10n.text("Der V2-Bestand konnte nicht serialisiert werden: %@", arguments: message)
+            L10n.text("Der Bestand konnte nicht serialisiert werden: %@", arguments: message)
         case let .decode(message):
-            L10n.text("Der gespeicherte V2-Bestand ist nicht lesbar: %@", arguments: message)
+            L10n.text("Der gespeicherte Bestand ist nicht lesbar: %@", arguments: message)
         case let .integrity(message):
             L10n.text("Die SQLite-Integritätsprüfung ist fehlgeschlagen: %@", arguments: message)
         }

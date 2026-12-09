@@ -427,16 +427,6 @@
         }
       }
     },
-    "%lld Quelle(n) bereit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld source(s) ready"
-          }
-        }
-      }
-    },
     "%lld von %lld": {
       "localizations": {
         "de": {
@@ -1413,16 +1403,6 @@
         }
       }
     },
-    "Datenhaltung": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data storage"
-          }
-        }
-      }
-    },
     "Datenordner": {
       "localizations": {
         "en": {
@@ -1473,16 +1453,6 @@
         }
       }
     },
-    "Der bereitgestellte V2-Bestand hat die Abschlussprüfung nicht bestanden: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The prepared V2 inventory failed final verification: %@"
-          }
-        }
-      }
-    },
     "Der Bericht enthält ungültige Daten: %@": {
       "localizations": {
         "en": {
@@ -1509,6 +1479,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The inventory is empty; there is nothing to back up."
+          }
+        }
+      }
+    },
+    "Der Bestand konnte nicht serialisiert werden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The inventory could not be serialized: %@"
           }
         }
       }
@@ -1593,12 +1573,12 @@
         }
       }
     },
-    "Der gespeicherte V2-Bestand ist nicht lesbar: %@": {
+    "Der gespeicherte Bestand ist nicht lesbar: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The saved V2 inventory is unreadable: %@"
+            "value": "The saved inventory is unreadable: %@"
           }
         }
       }
@@ -1669,16 +1649,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The folder contains a “Current” folder without a database. Please choose another or an empty folder."
-          }
-        }
-      }
-    },
-    "Der V2-Bestand konnte nicht serialisiert werden: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V2 inventory could not be serialized: %@"
           }
         }
       }
@@ -1803,6 +1773,26 @@
         }
       }
     },
+    "Die Datenbank konnte nicht geöffnet werden: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The database could not be opened: %@"
+          }
+        }
+      }
+    },
+    "Die Datenbankoperation ist fehlgeschlagen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The database operation failed: %@"
+          }
+        }
+      }
+    },
     "Die entpackten Fotodaten überschreiten das Limit von 500 MiB.": {
       "localizations": {
         "en": {
@@ -1873,12 +1863,12 @@
         }
       }
     },
-    "Die interne ID „%@“ ist nicht mit dem V1-Backupformat kompatibel.": {
+    "Die interne ID „%@“ passt nicht zum Backupformat.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The internal ID “%@” is not compatible with the V1 backup format."
+            "value": "The internal ID “%@” does not fit the backup format."
           }
         }
       }
@@ -1889,16 +1879,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Report verification failed: %@"
-          }
-        }
-      }
-    },
-    "Die kopierte V1-Datenbank hat die Integritätsprüfung nicht bestanden: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The copied V1 database failed integrity verification: %@"
           }
         }
       }
@@ -1999,66 +1979,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The URL “%@” must be a complete HTTPS address."
-          }
-        }
-      }
-    },
-    "Die V1-Datenbank besitzt nicht das erwartete Schema: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 database does not have the expected schema: %@"
-          }
-        }
-      }
-    },
-    "Die V1-Datenbank konnte nicht ausschließlich lesend geöffnet werden: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 database could not be opened read-only: %@"
-          }
-        }
-      }
-    },
-    "Die V1-Datenbank konnte nicht konsistent in V2-Staging kopiert werden: %@. Bitte V1 vollständig beenden und erneut versuchen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 database could not be copied consistently into V2 staging: %@. Quit V1 completely and try again."
-          }
-        }
-      }
-    },
-    "Die V1-Fotodatei %@ überschreitet das Limit von 30 MiB.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V1 photo file %@ exceeds the 30 MiB limit."
-          }
-        }
-      }
-    },
-    "Die V2-Datenbank konnte nicht geöffnet werden: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V2 database could not be opened: %@"
-          }
-        }
-      }
-    },
-    "Die V2-Datenbankoperation ist fehlgeschlagen: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The V2 database operation failed: %@"
           }
         }
       }
@@ -2233,16 +2153,6 @@
         }
       }
     },
-    "Ein Datensatz in %@ ist nicht lesbar oder seine ID stimmt nicht mit dem JSON-Inhalt überein.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A record in %@ is unreadable or its ID does not match the JSON content."
-          }
-        }
-      }
-    },
     "Ein Eintrag mit diesem Namen ist schon vorhanden.": {
       "localizations": {
         "en": {
@@ -2283,32 +2193,12 @@
         }
       }
     },
-    "Eine V1-Fotodatei fehlt oder besitzt einen unsicheren Dateinamen: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A V1 photo file is missing or has an unsafe file name: %@"
-          }
-        }
-      }
-    },
     "Einfügen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Paste"
-          }
-        }
-      }
-    },
-    "Eingebettete Bilddaten sind ungültig oder zu groß: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Embedded image data is invalid or too large: %@"
           }
         }
       }
@@ -2433,12 +2323,12 @@
         }
       }
     },
-    "Erstellt einen eigenständigen, kontrollierten Bericht aus dem aktuellen V2-Bestand.": {
+    "Erstellt einen eigenständigen, kontrollierten Bericht aus dem aktuellen Bestand.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Creates a standalone, verified report from the current V2 inventory."
+            "value": "Creates a standalone, verified report from the current inventory."
           }
         }
       }
@@ -2529,16 +2419,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "External imported image"
-          }
-        }
-      }
-    },
-    "Fachfeld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Category field"
           }
         }
       }
@@ -2993,16 +2873,6 @@
         }
       }
     },
-    "Höchstens ein Backup pro Tag und nur, wenn sich etwas geändert hat. Die letzten 7 bleiben erhalten. Wiederherstellen: „V1-Migration“ → „Andere V1-Quelle auswählen …“ und die gewünschte ZIP-Datei wählen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "At most one backup per day, and only when something changed. The latest 7 are kept. To restore: “V1 migration” → “Select another V1 source…” and choose the ZIP file."
-          }
-        }
-      }
-    },
     "Hotswap/Löten": {
       "localizations": {
         "en": {
@@ -3069,6 +2939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imported images are loading…"
+          }
+        }
+      }
+    },
+    "Importhinweise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import warnings"
           }
         }
       }
@@ -3189,16 +3069,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "JPEG, PNG, GIF, WebP, and HEIC; maximum 30 MiB. Large images are scaled to at most 1920 × 1080 pixels."
-          }
-        }
-      }
-    },
-    "JSON-Schema %lld ist kein unterstütztes Legacy-Backup.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "JSON schema %lld is not a supported legacy backup."
           }
         }
       }
@@ -3683,16 +3553,6 @@
         }
       }
     },
-    "Migrationshinweise": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migration notes"
-          }
-        }
-      }
-    },
     "Montage": {
       "localizations": {
         "en": {
@@ -3769,16 +3629,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name, required"
-          }
-        }
-      }
-    },
-    "Native V2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Native V2"
           }
         }
       }
@@ -3999,16 +3849,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only checked fields are changed. A checked empty field is cleared on all entries."
-          }
-        }
-      }
-    },
-    "Oder Fotos aus Finder, Fotos oder dem Browser hierher ziehen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Or drag photos here from Finder, Photos or a browser."
           }
         }
       }
@@ -4299,16 +4139,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open source in browser"
-          }
-        }
-      }
-    },
-    "Restparität": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remaining parity"
           }
         }
       }
@@ -4843,16 +4673,6 @@
         }
       }
     },
-    "V1-kompatibles ZIP-Backup erstellen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create V1-compatible ZIP backup"
-          }
-        }
-      }
-    },
     "Verbaut": {
       "localizations": {
         "en": {
@@ -4909,16 +4729,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %@"
-          }
-        }
-      }
-    },
-    "von %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "of %lld"
           }
         }
       }
@@ -5153,6 +4963,16 @@
         }
       }
     },
+    "ZIP-Backup erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create ZIP backup"
+          }
+        }
+      }
+    },
     "ZIP-Backup speichern": {
       "localizations": {
         "en": {
@@ -5219,16 +5039,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit to import locally"
-          }
-        }
-      }
-    },
-    "Zusatz": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Additional"
           }
         }
       }

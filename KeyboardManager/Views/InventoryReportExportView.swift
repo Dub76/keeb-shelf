@@ -12,7 +12,7 @@ struct InventoryReportExportView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text("Bestandsbericht exportieren")
                     .font(.title2.weight(.semibold))
-                Text("Erstellt einen eigenständigen, kontrollierten Bericht aus dem aktuellen V2-Bestand.")
+                Text("Erstellt einen eigenständigen, kontrollierten Bericht aus dem aktuellen Bestand.")
                     .foregroundStyle(.secondary)
             }
 
