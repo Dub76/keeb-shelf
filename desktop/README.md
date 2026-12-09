@@ -1,7 +1,6 @@
 # Keeb Shelf Desktop (Windows/Linux)
 
 Tauri-App neben der macOS-App. Speichert im ZIP-Backup-Format Schema 6, Austausch mit der macOS-App über Backups.
-Entwurf: [../documentation/Desktop_Tauri_Entwurf.md](../documentation/Desktop_Tauri_Entwurf.md).
 
 ## Entwickeln
 

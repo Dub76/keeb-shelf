@@ -41,9 +41,9 @@ struct PhotoRecord: Identifiable, Codable, Hashable, Sendable {
     var addedAt: Date
     var relativeFileName: String
 
-    /// The file name within V2's managed `Current/Photos` directory.
+    /// The file name within the managed `Current/Photos` directory.
     ///
-    /// Phase-1 imports stored an otherwise valid V1 path with a `Photos/`
+    /// Early imports stored an otherwise valid path with a `Photos/`
     /// prefix. Accept that one legacy representation while keeping all callers
     /// confined to the managed photo directory.
     var managedFileName: String? {

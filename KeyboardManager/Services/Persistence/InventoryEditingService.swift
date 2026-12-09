@@ -110,7 +110,7 @@ struct InventoryEditingService: Sendable {
         return snapshot
     }
 
-    /// Removes the preserved V1 import warnings of a switch set. The removal
+    /// Removes the preserved import warnings of a switch set. The removal
     /// is logged in the item's notes, so nothing disappears silently.
     func clearingImportWarnings(
         switchSetID: String,
