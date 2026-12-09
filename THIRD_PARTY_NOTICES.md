@@ -1,6 +1,6 @@
 # Third-party notices
 
-## ZIPFoundation 0.9.20
+## ZIPFoundation 0.9.21
 
 Keyboard Manager uses [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) for secure ZIP processing. ZIPFoundation is licensed under the MIT License.
 
