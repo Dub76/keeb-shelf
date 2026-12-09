@@ -99,12 +99,15 @@ struct KeyboardManagerApp: App {
                 }
             }
 
-            CommandMenu("Sammlung") {
+            // Replaces File > New Window, which also claimed ⌘N; the app runs as a single window.
+            CommandGroup(replacing: .newItem) {
                 Button("Neues Board") {
                     store.prepareNewItem(.board)
                 }
                 .keyboardShortcut("n", modifiers: .command)
+            }
 
+            CommandMenu("Sammlung") {
                 Menu("Neuer Eintrag") {
                     ForEach(InventoryItemKind.allCases) { kind in
                         Button(kind.singularName) {

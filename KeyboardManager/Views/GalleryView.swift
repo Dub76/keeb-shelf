@@ -23,14 +23,16 @@ struct GalleryView: View {
                 ScrollView {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 18) {
                         ForEach(filteredItems) { item in
-                            GalleryCard(
-                                store: store,
-                                item: item,
-                                mainPhoto: store.photoRecord(id: item.mainPhotoID ?? item.photoIDs.first)
-                            )
-                            .onTapGesture {
+                            Button {
                                 spotlightItemID = item.id
+                            } label: {
+                                GalleryCard(
+                                    store: store,
+                                    item: item,
+                                    mainPhoto: store.photoRecord(id: item.mainPhotoID ?? item.photoIDs.first)
+                                )
                             }
+                            .buttonStyle(.plain)
                             .dropDestination(for: DroppedImageFile.self) { files, _ in
                                 addDroppedPhotos(files, to: item)
                                 return true
