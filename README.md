@@ -29,9 +29,7 @@ Sammlung und Fotos bleiben lokal. Beim Fotoimport und in Backups entfernt die Ap
 
 **Releases dieses Forks** (`Dub76/keeb-shelf`) sind reine Apple-Silicon-Builds (`Keeb-Shelf-X.Y.Z-arm64.dmg`, bis 1.9.0 `Keyboard-Manager-X.Y.Z-arm64.dmg`), ab macOS 14, nur ad hoc signiert und nicht von Apple notarisiert. macOS blockiert sie deshalb beim ersten Start; öffnen lassen sie sich über Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“. Die App heißt ab 1.10.0 „Keeb Shelf.app“ (bis 1.9.0 „Keyboard Manager V2.app“); nach dem Umstieg die alte App löschen.
 
-Der folgende Prozess beschreibt die signierten Releases des Originalprojekts:
-
-Der auslieferbare Build ist ein Developer-ID-signiertes und von Apple notarisiertes universelles DMG. Anleitung, Voraussetzungen und GitHub-CI-Konfiguration: [RELEASE.md](RELEASE.md).
+Ablauf zum Bauen und Veröffentlichen: [RELEASE.md](RELEASE.md).
 
 Die App prüft beim Start höchstens einmal täglich das neueste stabile GitHub-Release. Wenn eine neuere Version verfügbar ist, kann der Nutzer das DMG laden; vor dem Öffnen wird es gegen die mitveröffentlichte SHA-256-Datei geprüft. Diese Prüfsumme erkennt beschädigte oder unvollständige Downloads. Weil sie aus demselben Release stammt, belegt sie nicht die Herkunft.
 
@@ -40,7 +38,7 @@ Die App prüft beim Start höchstens einmal täglich das neueste stabile GitHub-
 - `PROJECT_SUMMARY.md`: V1-Inventur, Zielarchitektur und Datenmodell
 - `documentation/Keyboard_Manager_V2_Fachliche_Beschreibung.md`: bebilderte fachliche Produktbeschreibung
 - `FEATURE_PARITY.md`: vollständige Funktions- und Umsetzungs-Matrix
-- `RELEASE.md`: Release- und Notarisierungsprozess
+- `RELEASE.md`: Release-Ablauf dieses Forks
 
 ## Lizenz
 
