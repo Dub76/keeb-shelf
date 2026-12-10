@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="desktop/src-tauri/icons/128x128@2x.png" width="128" height="128" alt="Keeb Shelf App-Icon">
+  <img src=".github/assets/icon.png" width="128" height="128" alt="Keeb Shelf App-Icon">
 </p>
 
 <h1 align="center">Keeb Shelf</h1>
@@ -26,7 +26,7 @@
 - 💾 **Backups:** ZIP-Backups, automatisch oder von Hand, mit geprüfter Wiederherstellung
 - ☁️ **iCloud Drive:** Sammlung und Backups optional in einem eigenen Ordner
 - 🔄 **Updates:** die App meldet neue Versionen und prüft den Download per SHA-256
-- 🪟 **Windows und Linux:** eigene Desktop-App, Austausch über Backups ([desktop/](desktop/README.md))
+- 🪟 **Windows und Linux:** eigene Desktop-App, Austausch über Backups ([Dub76/keeb-shelf-desktop](https://github.com/Dub76/keeb-shelf-desktop))
 
 ## Installieren
 

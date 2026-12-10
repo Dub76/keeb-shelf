@@ -69,7 +69,7 @@ final class BackupArchiveReaderTests: XCTestCase {
         }
     }
 
-    /// Backup written by the Windows/Linux desktop app (desktop/), see desktop/README.md.
+    /// Backup written by the Windows/Linux desktop app (github.com/Dub76/keeb-shelf-desktop).
     func testDesktopAppBackupIsImportable() async throws {
         let path = ProcessInfo.processInfo.environment["KEYBOARD_MANAGER_DESKTOP_BACKUP"] ?? ""
         try XCTSkipIf(path.isEmpty, "Set KEYBOARD_MANAGER_DESKTOP_BACKUP to a desktop backup ZIP.")

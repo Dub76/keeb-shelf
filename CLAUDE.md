@@ -2,12 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Keeb Shelf: inventory app for mechanical keyboards (boards, keycap sets, artisans, switches, PCBs, with photos). Two independent apps share one data format:
+Keeb Shelf: inventory app for mechanical keyboards (boards, keycap sets, artisans, switches, PCBs, with photos). This repository holds the native macOS app in `KeyboardManager/` (SwiftUI, Swift 6, macOS 14+, Apple Silicon; Xcode project, only dependency ZIPFoundation via SPM).
 
-- `KeyboardManager/`: native macOS app (SwiftUI, Swift 6, macOS 14+, Apple Silicon). Xcode project, only dependency ZIPFoundation (SPM).
-- `desktop/`: Windows/Linux app (Tauri 2: TypeScript frontend in `desktop/src`, Rust backend in `desktop/src-tauri/src`).
-
-The apps exchange data only through ZIP backups (schema 6). Changes to backup/manifest fields usually need both sides: `KeyboardManager/Services/Backup/*` and `desktop/src-tauri/src/store.rs` (which mirrors the macOS size limits).
+The Windows/Linux app (Tauri 2) lives in its own repository, Dub76/keeb-shelf-desktop. The apps exchange data only through ZIP backups (schema 6). Changes to backup/manifest fields usually need both repositories: `KeyboardManager/Services/Backup/*` here and `src-tauri/src/store.rs` there (which mirrors the macOS size limits).
 
 README, RELEASE.md, release notes and UI source strings are written in German.
 
@@ -28,16 +25,6 @@ xcodebuild test -project KeyboardManager.xcodeproj -scheme KeyboardManager -conf
 node tools/update_localizations.cjs  # sync English translations into Localizable.xcstrings
 ```
 
-Desktop app (run in `desktop/`; needs Node 24+, Rust stable):
-
-```bash
-npm ci
-npm run tauri dev
-npm run build                       # tsc --noEmit + vite build
-node --test src/*.test.ts           # frontend tests (single file: node --test src/csv.test.ts)
-cd src-tauri && cargo test          # Rust tests (single: cargo test <name>)
-KM_REAL_BACKUP=/path/backup.zip cargo test -- --ignored   # round trip with a real macOS backup
-```
 
 ## Architecture
 
@@ -54,19 +41,15 @@ KM_REAL_BACKUP=/path/backup.zip cargo test -- --ignored   # round trip with a re
 - Test hooks: `KEYBOARD_MANAGER_UI_TEST_ROOT` redirects data and UserDefaults for UI tests and disables update checks; under XCTest no instance lock is taken.
 - The Xcode project does not use synchronized folders: new Swift files must be added to `project.pbxproj`.
 
-### Desktop app
-
-- Rust (`main.rs`) exposes Tauri commands (`load`, `save`, photo add/remove, clipboard, backup status/mirror, file and XLSX writing). `store.rs` keeps the collection as `Current/manifest.json` plus `Current/photos/`, and handles backup import/export; before each import the old data goes to `Backups/before-import-<millis>`. `gps.rs` strips GPS from images.
-- Frontend: `main.ts` is the UI; logic lives in small tested modules (`csv`, `query`, `relations`, `report`, `stats`, `bulk`, `update`, `i18n`). Same German-source scheme as macOS: English texts in `en.ts`; the language is stored in the collection (`meta.language`) so it travels with backups.
 
 ## Fixed identifiers
 
-Never change the bundle ID `de.r3d42.KeyboardManagerV2` or the data folder name: existing collections, settings and the iCloud folder depend on them. The desktop data folder is `de.r3d42.KeyboardManagerDesktop`.
+Never change the bundle ID `de.r3d42.KeyboardManagerV2` or the data folder name: existing collections, settings and the iCloud folder depend on them.
 
 ## Releases
 
 Follow RELEASE.md. Key constraints:
-- Version bump: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in all configurations of `project.pbxproj`; desktop version in `package.json`, `tauri.conf.json` and `Cargo.toml` (then refresh both lockfiles); add `RELEASE_NOTES/X.Y.Z.md`.
-- Mac tag `vX.Y.Z` must match `MARKETING_VERSION` and its release must be "Latest". Desktop tag `desktop-vX.Y.Z` triggers `.github/workflows/desktop.yml`, which creates its release with `--latest=false`.
+- Version bump: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in all configurations of `project.pbxproj`, and add `RELEASE_NOTES/X.Y.Z.md`.
+- Mac tag `vX.Y.Z` must match `MARKETING_VERSION` and its release must be "Latest".
 - `script/build_and_run.sh` output is a Debug build and never shippable.
-- CI: `ci.yml` (macOS unit tests, skips `desktop/**` and Markdown changes) and `desktop.yml` (Windows/Linux tests and installers).
+- CI: `ci.yml` (macOS unit tests, skips Markdown changes).
