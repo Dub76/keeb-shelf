@@ -48,6 +48,12 @@ hdiutil create -volname "Keeb Shelf $VERSION" -srcfolder .build/stage -fs HFS+ -
 
 Vor dem Veröffentlichen das gemountete DMG prüfen: Die App zeigt Version `$VERSION`, `lipo -archs` meldet `arm64`, `codesign --verify --deep --strict` ist ok, und im App-Bundle liegen `LICENSE`, `LICENSE-MIT`, `LICENSING.md` und `THIRD_PARTY_NOTICES.md`.
 
+Das Binary darf keine Build-Pfade mit dem Benutzernamen enthalten. Dafür sorgen `DEPLOYMENT_POSTPROCESSING`/`STRIP_INSTALLED_PRODUCT` (Symbole entfernen) und `-file-prefix-map` in der Release-Konfiguration; die CI prüft es ebenfalls. Diese Prüfung muss leer bleiben:
+
+```bash
+strings -a "$APP/Contents/MacOS/Keeb Shelf" | grep -E '/Users/|/private/var/|/Volumes/'
+```
+
 ## 3. Tags und Releases
 
 ```bash
