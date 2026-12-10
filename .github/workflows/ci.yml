@@ -27,9 +27,19 @@ permissions:
 
 jobs:
   unit-tests:
-    runs-on: macos-26
+    # macos-15 instead of macos-26: since 2026-12-09 hosted macos-26 (arm64)
+    # jobs are often not acquired at all ("not acquired by Runner ... even
+    # after multiple attempts") and get cancelled after 15 minutes.
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
+      # The project needs Xcode 26; macos-15 defaults to Xcode 16. Pick the
+      # newest installed Xcode 26.x so image updates don't break the path.
+      - name: Select Xcode 26
+        run: |
+          xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          "$xcode/Contents/Developer/usr/bin/xcodebuild" -version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -43,6 +53,11 @@ jobs:
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
           -only-testing:KeyboardManagerTests
           CODE_SIGNING_ALLOWED=NO
+          EXCLUDED_SOURCE_FILE_NAMES=AppIcon.icon
+          ASSETCATALOG_COMPILER_APPICON_NAME=
+      # AppIcon.icon is left out above: on a macOS 15 host, Xcode 26 crashes
+      # compiling it (AssetCatalogAgent misses MediaToolbox symbols). Unit
+      # tests don't need the icon; release builds are made on macOS 26.
 
       # UI tests intentionally do not run here. They launch an app runner and
       # require an unlocked interactive macOS session with local signing.
