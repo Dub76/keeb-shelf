@@ -70,6 +70,7 @@ jobs:
             EXCLUDED_SOURCE_FILE_NAMES=AppIcon.icon \
             ASSETCATALOG_COMPILER_APPICON_NAME=
           bin="$RUNNER_TEMP/ReleaseData/Build/Products/Release/Keeb Shelf.app/Contents/MacOS/Keeb Shelf"
+          test -s "$bin"
           if strings -a "$bin" | grep -E '/Users/|/private/var/|/Volumes/'; then
             echo "::error::Release binary contains build paths"
             exit 1
