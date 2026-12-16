@@ -1,0 +1,26 @@
+name: Konsistenz
+
+# Läuft auf Linux: startet fast immer sofort, auch wenn macOS-Runner knapp sind.
+# Prüft Übersetzungen, Versionsnummern, Release-Notes, Projektdateien und Bundle-ID.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: consistency-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Konsistenzprüfungen
+        run: ./script/check_consistency.sh

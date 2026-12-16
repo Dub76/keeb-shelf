@@ -23,6 +23,7 @@ xcodebuild test -project KeyboardManager.xcodeproj -scheme KeyboardManager -conf
 ./script/build_and_run.sh          # build Debug into dist/Keeb Shelf.app and launch (kills a running dev instance)
 ./script/build_and_run.sh --build  # build only
 node tools/update_localizations.cjs  # sync English translations into Localizable.xcstrings
+./script/check_consistency.sh        # Linux-safe checks also run in CI: translations, versions, release notes, pbxproj entries, bundle ID
 ```
 
 
@@ -52,4 +53,4 @@ Follow RELEASE.md. Key constraints:
 - Version bump: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in all configurations of `project.pbxproj`, and add `RELEASE_NOTES/X.Y.Z.md`.
 - Mac tag `vX.Y.Z` must match `MARKETING_VERSION` and its release must be "Latest".
 - `script/build_and_run.sh` output is a Debug build and never shippable.
-- CI: `ci.yml` (macOS unit tests, skips Markdown changes).
+- CI: `ci.yml` (macOS unit tests, skips Markdown changes), `consistency.yml` (Linux, `script/check_consistency.sh`), `ci-rerun.yml` (re-runs a `ci.yml` run once when it was cancelled without ever getting a macOS runner).
