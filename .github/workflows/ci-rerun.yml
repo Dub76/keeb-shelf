@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   rerun:
-    if: github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.run_attempt == 1
+    # Ohne Runner ist nur der Job "cancelled", der ganze Lauf endet als "failure".
+    if: contains(fromJSON('["cancelled", "failure"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -36,7 +37,7 @@ jobs:
             echo "Neuerer Lauf $latest vorhanden, kein Neustart."
             exit 0
           fi
-          # Abgebrochene Jobs, die einen Runner bekamen, sind Timeouts oder
+          # Jobs, die einen Runner bekamen, sind Testfehler, Timeouts oder
           # manuelle Abbrüche: nicht neu starten.
           started="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
             --jq '[.jobs[] | select((.runner_name // "") != "" or ((.steps // []) | length) > 0)] | length')"
