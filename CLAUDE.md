@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Keeb Shelf: inventory app for mechanical keyboards (boards, keycap sets, artisans, switches, PCBs, with photos). This repository holds the native macOS app in `KeyboardManager/` (SwiftUI, Swift 6, macOS 14+, Apple Silicon; Xcode project, only dependency ZIPFoundation via SPM).
 
-The Windows/Linux app (Tauri 2) lives in its own repository, Dub76/keeb-shelf-desktop. The apps exchange data only through ZIP backups (export writes schema 6, import accepts 3–6). Changes to backup/manifest fields usually need both repositories: `KeyboardManager/Services/Backup/*` here and `src-tauri/src/store.rs` there (which mirrors the macOS size limits). A local `desktop/` folder is an untracked leftover of the moved app; ignore it.
+The Windows/Linux app (Tauri 2) lives in its own repository, Dub76/keeb-shelf-desktop. The apps exchange data only through ZIP backups (export writes schema 6, import accepts 3–6). Changes to backup/manifest fields usually need both repositories: `KeyboardManager/Services/Backup/*` here and `src-tauri/src/store.rs` there (which mirrors the macOS size limits).
 
 README, RELEASE.md, release notes and UI source strings are written in German.
 
