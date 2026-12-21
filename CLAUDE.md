@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Keeb Shelf: inventory app for mechanical keyboards (boards, keycap sets, artisans, switches, PCBs, with photos). This repository holds the native macOS app in `KeyboardManager/` (SwiftUI, Swift 6, macOS 14+, Apple Silicon; Xcode project, only dependency ZIPFoundation via SPM).
 
-The Windows/Linux app (Tauri 2) lives in its own repository, Dub76/keeb-shelf-desktop. The apps exchange data only through ZIP backups (schema 6). Changes to backup/manifest fields usually need both repositories: `KeyboardManager/Services/Backup/*` here and `src-tauri/src/store.rs` there (which mirrors the macOS size limits).
+The Windows/Linux app (Tauri 2) lives in its own repository, Dub76/keeb-shelf-desktop. The apps exchange data only through ZIP backups (export writes schema 6, import accepts 3–6). Changes to backup/manifest fields usually need both repositories: `KeyboardManager/Services/Backup/*` here and `src-tauri/src/store.rs` there (which mirrors the macOS size limits). A local `desktop/` folder is an untracked leftover of the moved app; ignore it.
 
 README, RELEASE.md, release notes and UI source strings are written in German.
 
@@ -32,7 +32,7 @@ node tools/update_localizations.cjs  # sync English translations into Localizabl
 
 - `Stores/InventoryStore.swift`: the single `@MainActor @Observable` store. Holds the whole `InventorySnapshot`, routing, selection, filters, editor state, and the state machines for backup export/restore, automatic backups and report export. Views call into it; writes are serialized through `writeChain`.
 - Persistence (`Services/Persistence`): `InventoryRepository` loads/saves the whole snapshot. `SQLiteInventoryRepository` stores it as one JSON blob in table `app_snapshot` (raw `SQLite3`, no ORM). Edits go through `InventoryEditingService`, not direct snapshot mutation.
-- `Support/InventoryStorageLayout.swift`: data folder layout (`Current/inventory.sqlite`, `Current/Photos`, `Current/Thumbnails`, `Staging`, `Backups`). The root is Application Support `de.r3d42.KeyboardManagerV2` or a user-chosen folder (e.g. iCloud Drive) stored in UserDefaults `dataFolderPath`. `InstanceLock` prevents two app instances on one data folder.
+- `Support/InventoryStorageLayout.swift`: data folder layout (`Current/inventory.sqlite`, `Current/Photos`, `Current/Thumbnails`, `Staging`, `Backups`). The root is Application Support `de.r3d42.KeyboardManagerV2` or a user-chosen folder (e.g. iCloud Drive) stored in UserDefaults `dataFolderPath`. `InstanceLock` prevents two app instances on one data folder, but only on the same Mac (not across Macs sharing iCloud Drive).
 - Backups (`Services/Backup`): `BackupExportService` writes ZIPs, `BackupArchiveReader` validates them (size/count limits), `BackupRestoreService` restores via `Staging` and keeps the previous state in `Backups/<restore-id>-previous`.
 - Photos: `PhotoImportService` strips GPS metadata on import; backups also strip it. Do not weaken this (see PRIVACY.md).
 - Reports/CSV in `Services/Reports` (PDF/XLSX export, CSV import/export).
