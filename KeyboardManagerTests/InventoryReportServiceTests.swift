@@ -79,9 +79,9 @@ final class InventoryReportServiceTests: XCTestCase {
         )
         XCTAssertEqual(workbook.components(separatedBy: "<sheet ").count - 1, 6)
         XCTAssertTrue(switchSheet.contains("ySplit=\"4\""))
-        XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:U5\"/>"))
+        XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:V5\"/>"))
         XCTAssertTrue(switchSheet.contains("<c r=\"O5\" s=\"4\"><v>90</v></c>"))
-        XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"I5\" r:id=\"rId1\"/>"))
+        XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"K5\" r:id=\"rId1\"/>"))
         XCTAssertTrue(keycapRelationships.contains("https://example.com/keycaps"))
     }
 
