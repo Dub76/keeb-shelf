@@ -294,6 +294,24 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertEqual(draft.kitPriceTexts, ["Base": "120", "Spacebars": "30"])
     }
 
+    func testKitKeepsItsPriceWhenItsNamePassesAnotherKit() {
+        func type(_ prices: [String: String], _ steps: [String]...) -> [String: String] {
+            var draft = InventoryDraft(kind: .keycapSet)
+            draft.listEntries = steps[0]
+            draft.kitPriceTexts = prices
+            steps.dropFirst().forEach { draft.updateListEntries($0) }
+            return draft.kitPriceTexts
+        }
+        let both = ["Base": "100", "Base2": "20"]
+        XCTAssertEqual(type(["Base2": "20"], ["Base", "Base2"], ["Base", "Base"], ["Base", "Base3"]), ["Base3": "20"])
+        XCTAssertEqual(type(both, ["Base", "Base2"], ["Base", "Base"], ["Base", "Base3"]), ["Base": "100", "Base3": "20"])
+        XCTAssertEqual(type(both, ["Base2", "Base"], ["Base", "Base"], ["Base3", "Base"]), ["Base": "100", "Base3": "20"])
+        // The other kit is renamed while the name is doubled.
+        XCTAssertEqual(type(both, ["Base", "Base2"], ["Base", "Base"], ["Core", "Base"]), ["Core": "100", "Base": "20"])
+        // The price of a removed kit does not replace the one of the renamed kit.
+        XCTAssertEqual(type(both, ["Base", "Base2"], ["Base"], ["Base2"], ["Base25"]), ["Base25": "100"])
+    }
+
     func testPriceAndGramsParsing() {
         let cases: [(String, Decimal?)] = [
             ("349,99", Decimal(string: "349.99")),

@@ -224,21 +224,28 @@ struct InventoryDraft: Hashable, Sendable {
     }
 
     /// Replaces the list while its text is being typed. A kit that is renamed
-    /// in place keeps its price.
+    /// in place keeps its price. While its name equals another kit's name, the
+    /// price waits under the position of the entry.
     mutating func updateListEntries(_ entries: [String]) {
+        func waiting(_ index: Int) -> String { "\n\(index)" } // no trimmed name starts with a line break
         let old = listEntries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let new = entries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        if old.count == new.count {
-            for (before, after) in zip(old, new) where before != after && !new.contains(before) {
-                guard let price = kitPriceTexts[before], kitPriceTexts[after] == nil else { continue }
-                kitPriceTexts[after] = price
-                kitPriceTexts[before] = nil
-            }
-        } else {
-            // A cleared name keeps its price only until entries are added or removed.
-            kitPriceTexts[""] = nil
-        }
         listEntries = entries
+        guard old.count == new.count else {
+            // A cleared or doubled name keeps its price only until entries are added or removed.
+            kitPriceTexts = kitPriceTexts.filter { !$0.key.isEmpty && !$0.key.hasPrefix("\n") }
+            return
+        }
+        for (index, before) in old.enumerated() where before != new[index] && kitPriceTexts[waiting(index)] == nil {
+            let isStillUsed = new.enumerated().contains { $0.element == before && kitPriceTexts[waiting($0.offset)] == nil }
+            guard !isStillUsed, let price = kitPriceTexts.removeValue(forKey: before) else { continue }
+            kitPriceTexts[waiting(index)] = price
+        }
+        for (index, name) in new.enumerated() where new.filter({ $0 == name }).count == 1 {
+            guard kitPriceTexts[name] == nil || !old.contains(name),
+                  let price = kitPriceTexts.removeValue(forKey: waiting(index)) else { continue }
+            kitPriceTexts[name] = price
+        }
     }
 
     var normalizedName: String {
