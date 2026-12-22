@@ -3283,6 +3283,16 @@
         }
       }
     },
+    "Kit-Preise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kit prices"
+          }
+        }
+      }
+    },
     "Kits": {
       "localizations": {
         "en": {
@@ -4069,6 +4079,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Price (€)"
+          }
+        }
+      }
+    },
+    "Preis für %@ (€)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price for %@ (€)"
+          }
+        }
+      }
+    },
+    "Preis je 10 Stück": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price per 10"
+          }
+        }
+      }
+    },
+    "Preis je 10 Stück (€)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price per 10 (€)"
           }
         }
       }

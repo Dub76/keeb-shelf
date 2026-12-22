@@ -101,7 +101,12 @@ enum InventoryReportBuilder {
                     [
                         .text(item.name), .text(item.manufacturer), .text(item.profile),
                         .text(item.material), .text(item.status),
-                        .text(item.kits.joined(separator: ", ")), .text(boardName),
+                        .text(item.purchasePrice.map {
+                            BoardValueFormat.displayPrice($0, language: AppLanguage.normalized(language))
+                        } ?? ""),
+                        .text(item.kits.joined(separator: ", ")),
+                        .text(item.kitPricesText(language: AppLanguage.normalized(language))),
+                        .text(boardName),
                         .text(item.sourceShop), .url(item.sourceURL), .text(item.notes),
                         .number(item.photoIDs.count), .date(item.updatedAt)
                     ]
@@ -149,6 +154,9 @@ enum InventoryReportBuilder {
                             .text(L10n.text(item.isFactoryLubed ? "Ja" : "Nein", language: language)),
                             .number(item.quantity), .number(installed),
                             .number(item.availableQuantity(in: snapshot.switchInstallations)),
+                            .text(item.pricePerTen.map {
+                                BoardValueFormat.displayPrice($0, language: AppLanguage.normalized(language))
+                            } ?? ""),
                             .text(boards), .text(item.notes),
                             .number(item.photoIDs.count), .date(item.updatedAt)
                         ],
@@ -323,7 +331,11 @@ enum InventoryReportBuilder {
     }
 
     private static func keycapColumns(language: String) -> [InventoryReportColumn] {
-        componentColumns(listTitle: "Kits", language: language)
+        var columns = componentColumns(listTitle: "Kits", language: language)
+        // "Preis" goes in front of the kits, their prices right behind them.
+        columns.insert(localizedColumn("Preis", 12, language: language), at: 5)
+        columns.insert(localizedColumn("Kit-Preise", 30, language: language), at: 7)
+        return columns
     }
 
     private static func artisanColumns(language: String) -> [InventoryReportColumn] {
@@ -389,6 +401,7 @@ enum InventoryReportBuilder {
             localizedColumn("Gesamt", 10, pdf: true, language: language),
             localizedColumn("Verbaut", 10, pdf: true, language: language),
             localizedColumn("Verfügbar", 10, pdf: true, language: language),
+            localizedColumn("Preis je 10 Stück", 16, language: language),
             localizedColumn("Keyboards", 26, pdf: true, language: language),
             localizedColumn("Notizen", 34, language: language),
             localizedColumn("Fotos", 9, language: language),

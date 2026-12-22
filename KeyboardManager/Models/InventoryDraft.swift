@@ -15,10 +15,13 @@ struct InventoryDraft: Hashable, Sendable {
     var mountedBoardID: String?
     var notes = ""
     var listEntries: [String] = []
+    /// Price texts of single kits, keyed by the trimmed kit name.
+    var kitPriceTexts: [String: String] = [:]
 
     var format = ""
     var color = ""
     var weightMaterial = ""
+    /// Price of a board or keycap set; for switches the price of ten pieces.
     var purchasePriceText = ""
     var purchaseDate: Date?
     var purchaseShop = ""
@@ -117,6 +120,13 @@ struct InventoryDraft: Hashable, Sendable {
         material = keycapSet.material
         status = keycapSet.status
         listEntries = keycapSet.kits
+        purchasePriceText = keycapSet.purchasePrice.map { BoardValueFormat.priceText($0) } ?? ""
+        kitPriceTexts = Dictionary(
+            (keycapSet.kitPrices ?? [:]).map {
+                ($0.key.trimmingCharacters(in: .whitespacesAndNewlines), BoardValueFormat.priceText($0.value))
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
         sourceURL = keycapSet.sourceURL
         sourceShop = keycapSet.sourceShop
         mountedBoardID = keycapSet.mountedBoardID
@@ -166,6 +176,7 @@ struct InventoryDraft: Hashable, Sendable {
         hasLEDDiffuser = switchSet.hasLEDDiffuser
         isFactoryLubed = switchSet.isFactoryLubed
         quantity = switchSet.quantity
+        purchasePriceText = switchSet.pricePerTen.map { BoardValueFormat.priceText($0) } ?? ""
         importedBoardText = switchSet.importedBoardText
         importedBoardAllocations = switchSet.importedBoardAllocations
         importSource = switchSet.importSource
@@ -210,6 +221,24 @@ struct InventoryDraft: Hashable, Sendable {
             guard seen.insert(key).inserted else { return nil }
             return trimmed
         }
+    }
+
+    /// Replaces the list while its text is being typed. A kit that is renamed
+    /// in place keeps its price.
+    mutating func updateListEntries(_ entries: [String]) {
+        let old = listEntries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let new = entries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        if old.count == new.count {
+            for (before, after) in zip(old, new) where before != after && !new.contains(before) {
+                guard let price = kitPriceTexts[before], kitPriceTexts[after] == nil else { continue }
+                kitPriceTexts[after] = price
+                kitPriceTexts[before] = nil
+            }
+        } else {
+            // A cleared name keeps its price only until entries are added or removed.
+            kitPriceTexts[""] = nil
+        }
+        listEntries = entries
     }
 
     var normalizedName: String {

@@ -17,6 +17,7 @@ struct InventoryItemSummary: Identifiable, Hashable, Sendable {
     var weightMaterial = ""
     var priceText = ""
     var priceValue: Decimal = 0
+    var kitPricesSummary = ""
     var profile: String
     var status: String
     var switchType: String
@@ -292,6 +293,9 @@ enum InventoryQuery {
                     primaryDetail: keycapSet.profile,
                     secondaryDetail: keycapSet.status,
                     format: "",
+                    priceText: keycapSet.purchasePrice.map { BoardValueFormat.displayPrice($0) } ?? "",
+                    priceValue: keycapSet.purchasePrice ?? 0,
+                    kitPricesSummary: keycapSet.kitPricesText(),
                     profile: keycapSet.profile,
                     status: keycapSet.status,
                     switchType: "",
@@ -317,6 +321,11 @@ enum InventoryQuery {
                         .init(label: L10n.text("Material"), value: keycapSet.material),
                         .init(label: L10n.text("Status"), value: keycapSet.status),
                         .init(label: "Kits", value: keycapSet.kits.joined(separator: ", ")),
+                        .init(
+                            label: L10n.text("Preis"),
+                            value: keycapSet.purchasePrice.map { BoardValueFormat.displayPrice($0) } ?? ""
+                        ),
+                        .init(label: L10n.text("Kit-Preise"), value: keycapSet.kitPricesText()),
                         .init(label: L10n.text("Board"), value: mountedBoard),
                         .init(label: L10n.text("Shop"), value: keycapSet.sourceShop)
                     ],
@@ -400,6 +409,8 @@ enum InventoryQuery {
                     primaryDetail: switchSet.switchType,
                     secondaryDetail: switchSet.pins.displayName,
                     format: "",
+                    priceText: switchSet.pricePerTen.map { BoardValueFormat.displayPrice($0) } ?? "",
+                    priceValue: switchSet.pricePerTen ?? 0,
                     profile: "",
                     status: "",
                     switchType: switchSet.switchType,
@@ -424,6 +435,10 @@ enum InventoryQuery {
                         .init(label: L10n.text("Gesamt"), value: "\(switchSet.quantity)"),
                         .init(label: L10n.text("Verbaut"), value: "\(installed)"),
                         .init(label: L10n.text("Verfügbar"), value: "\(available)"),
+                        .init(
+                            label: L10n.text("Preis je 10 Stück"),
+                            value: switchSet.pricePerTen.map { BoardValueFormat.displayPrice($0) } ?? ""
+                        ),
                         .init(label: L10n.text("Board"), value: mountedBoards)
                     ],
                     updatedAt: switchSet.updatedAt

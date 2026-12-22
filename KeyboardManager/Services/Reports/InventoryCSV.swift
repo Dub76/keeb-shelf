@@ -273,10 +273,7 @@ enum InventoryCSV {
                 text("Stabilisatoren", \.stabilizers),
                 text("Stab-Montage", \.stabMount),
                 boardStatus,
-                InventoryCSVColumn(header: "Preis (€)", read: { draft, _ in
-                    BoardValueFormat.parsePrice(draft.purchasePriceText)
-                        .map { BoardValueFormat.priceText($0, language: .german) } ?? ""
-                }, write: { draft, value in draft.purchasePriceText = value }),
+                price("Preis (€)"),
                 purchaseDate,
                 text("Shop", \.purchaseShop),
                 InventoryCSVColumn(header: "Keycap-Set", read: { draft, snapshot in
@@ -291,25 +288,10 @@ enum InventoryCSV {
                 }, write: nil),
                 text("Notizen", \.notes)
             ]
-        case .keycapSet, .artisanSet:
-            [
-                text("Name", \.name),
-                text("Hersteller", \.manufacturer),
-                text("Profil", \.profile),
-                text("Material", \.material),
-                text("Status", \.status),
-                InventoryCSVColumn(
-                    header: kind == .keycapSet ? "Kits" : "Tags",
-                    read: { draft, _ in draft.normalizedListEntries.joined(separator: ", ") },
-                    write: { draft, value in draft.listEntries = value.components(separatedBy: ",") }
-                ),
-                text("Shop", \.sourceShop),
-                text("Quelle", \.sourceURL),
-                InventoryCSVColumn(header: "Board", read: { draft, snapshot in
-                    snapshot.boards.first { $0.id == draft.mountedBoardID }?.name ?? ""
-                }, write: nil),
-                text("Notizen", \.notes)
-            ]
+        case .keycapSet:
+            componentColumns(listTitle: "Kits", prices: [price("Preis (€)"), kitPrices])
+        case .artisanSet:
+            componentColumns(listTitle: "Tags", prices: [])
         case .pcb:
             [
                 text("Name", \.name),
@@ -352,6 +334,7 @@ enum InventoryCSV {
                     }
                     draft.quantity = quantity
                 }),
+                price("Preis je 10 (€)"),
                 flag("LED-Diffusor", \.hasLEDDiffuser),
                 flag("Werkseitig geschmiert", \.isFactoryLubed),
                 text("Top Housing", \.topHousingMaterial),
@@ -374,6 +357,65 @@ enum InventoryCSV {
                 text("Notizen", \.notes)
             ]
         }
+    }
+
+    private static func componentColumns(
+        listTitle: String,
+        prices: [InventoryCSVColumn]
+    ) -> [InventoryCSVColumn] {
+        var columns = [
+            text("Name", \.name),
+            text("Hersteller", \.manufacturer),
+            text("Profil", \.profile),
+            text("Material", \.material),
+            text("Status", \.status),
+            InventoryCSVColumn(
+                header: listTitle,
+                read: { draft, _ in draft.normalizedListEntries.joined(separator: ", ") },
+                write: { draft, value in draft.listEntries = value.components(separatedBy: ",") }
+            )
+        ]
+        columns += prices
+        columns += [
+            text("Shop", \.sourceShop),
+            text("Quelle", \.sourceURL),
+            InventoryCSVColumn(header: "Board", read: { draft, snapshot in
+                snapshot.boards.first { $0.id == draft.mountedBoardID }?.name ?? ""
+            }, write: nil),
+            text("Notizen", \.notes)
+        ]
+        return columns
+    }
+
+    private static func price(_ header: String) -> InventoryCSVColumn {
+        InventoryCSVColumn(header: header, read: { draft, _ in
+            BoardValueFormat.parsePrice(draft.purchasePriceText)
+                .map { BoardValueFormat.priceText($0, language: .german) } ?? ""
+        }, write: { draft, value in draft.purchasePriceText = value })
+    }
+
+    /// "Base: 120; Novelties: 45,5" in one cell.
+    private static var kitPrices: InventoryCSVColumn {
+        let header = "Kit-Preise (€)"
+        return InventoryCSVColumn(header: header, read: { draft, _ in
+            draft.normalizedListEntries.compactMap { kit in
+                draft.kitPriceTexts[kit].flatMap(BoardValueFormat.parsePrice)
+                    .map { "\(kit): \(BoardValueFormat.priceText($0, language: .german))" }
+            }
+            .joined(separator: "; ")
+        }, write: { draft, value in
+            for part in value.components(separatedBy: ";") {
+                let entry = part.trimmingCharacters(in: .whitespaces)
+                guard !entry.isEmpty else { continue }
+                guard let colon = entry.lastIndex(of: ":"),
+                      BoardValueFormat.parsePrice(String(entry[entry.index(after: colon)...])) != nil else {
+                    throw InventoryCSVError.invalidValue(column: header, value: entry)
+                }
+                let kit = entry[..<colon].trimmingCharacters(in: .whitespaces)
+                draft.kitPriceTexts[kit] = entry[entry.index(after: colon)...]
+                    .trimmingCharacters(in: .whitespaces)
+            }
+        })
     }
 
     private static func text(

@@ -8,6 +8,10 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
     var material: String
     var status: String
     var kits: [String]
+    /// Price of the set itself. Kits bought in addition have their own price.
+    var purchasePrice: Decimal?
+    /// Prices of single kits, keyed by their name in `kits`; nil without any.
+    var kitPrices: [String: Decimal]?
     var sourceURL: String
     var sourceShop: String
     var mountedBoardID: String?
@@ -29,6 +33,8 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         material: String = "",
         status: String = "owned",
         kits: [String] = [],
+        purchasePrice: Decimal? = nil,
+        kitPrices: [String: Decimal]? = nil,
         sourceURL: String = "",
         sourceShop: String = "",
         mountedBoardID: String? = nil,
@@ -49,6 +55,8 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         self.material = material
         self.status = status
         self.kits = kits
+        self.purchasePrice = purchasePrice
+        self.kitPrices = kitPrices
         self.sourceURL = sourceURL
         self.sourceShop = sourceShop
         self.mountedBoardID = mountedBoardID
@@ -61,6 +69,14 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         self.trelloListName = trelloListName
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    /// "Base 120,00 € · Novelties 45,00 €", in the order of the kits.
+    func kitPricesText(language: AppLanguage = .current) -> String {
+        kits.compactMap { kit in
+            kitPrices?[kit].map { "\(kit) \(BoardValueFormat.displayPrice($0, language: language))" }
+        }
+        .joined(separator: " · ")
     }
 }
 
@@ -151,6 +167,8 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
     var hasLEDDiffuser: Bool
     var isFactoryLubed: Bool
     var quantity: Int
+    /// Switches are priced per ten pieces.
+    var pricePerTen: Decimal?
     var importedBoardText: String
     var importedBoardAllocations: [ImportedBoardAllocation]
     var importSource: String
@@ -180,6 +198,7 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
         hasLEDDiffuser: Bool = false,
         isFactoryLubed: Bool = false,
         quantity: Int = 0,
+        pricePerTen: Decimal? = nil,
         importedBoardText: String = "",
         importedBoardAllocations: [ImportedBoardAllocation] = [],
         importSource: String = "",
@@ -208,6 +227,7 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
         self.hasLEDDiffuser = hasLEDDiffuser
         self.isFactoryLubed = isFactoryLubed
         self.quantity = max(quantity, 0)
+        self.pricePerTen = pricePerTen
         self.importedBoardText = importedBoardText
         self.importedBoardAllocations = importedBoardAllocations
         self.importSource = importSource

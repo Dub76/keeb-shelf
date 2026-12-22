@@ -605,6 +605,8 @@ struct BackupArchiveReader: Sendable {
             material: trimmed(value.material),
             status: trimmed(value.status).nilIfEmpty ?? "owned",
             kits: value.kits ?? [],
+            purchasePrice: value.purchasePrice,
+            kitPrices: value.kitPrices,
             sourceURL: sourceURL,
             sourceShop: trimmed(value.sourceShop),
             mountedBoardID: boardIDs.contains(mountedBoardID) ? mountedBoardID : nil,
@@ -699,6 +701,7 @@ struct BackupArchiveReader: Sendable {
             hasLEDDiffuser: value.ledDiffuser ?? false,
             isFactoryLubed: value.factoryLubed ?? false,
             quantity: max(value.quantity ?? 0, 0),
+            pricePerTen: value.pricePer10,
             importedBoardText: trimmed(value.importedBoardText),
             importedBoardAllocations: (value.importedBoardAllocations ?? []).map {
                 ImportedBoardAllocation(
