@@ -90,6 +90,9 @@ struct ContentView: View {
                 await updateController.checkForUpdatesIfDue()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await store.refreshFromOtherMac() }
+        }
         .onChange(of: preferredLanguage) { _, newValue in
             guard didInitializeLanguage else { return }
             Task {

@@ -295,6 +295,70 @@ final class InventoryStoreWindowTests: XCTestCase {
         XCTAssertTrue(savedAfterReload)
     }
 
+    func testRefreshShowsTheOtherMacsChangeButNeverTouchesAnOpenEditor() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        await store.waitForPendingWrites()
+        let language = store.snapshot.metadata.preferredLanguage
+        let otherMac = SQLiteInventoryRepository(databaseURL: fixture.layout.currentDatabaseURL)
+        var foreign = try await otherMac.loadSnapshot()
+        foreign.boards[0].name = "Vom anderen Mac"
+        foreign.metadata.preferredLanguage = language == "en" ? "de" : "en"
+        try await otherMac.saveSnapshot(foreign)
+
+        store.editItem(kind: .board, id: "board_1")
+        await store.refreshFromOtherMac()
+        XCTAssertEqual(store.snapshot.boards.map(\.name), ["Eins"])
+        var draft = store.editorDraft()
+        draft.name = "Von hier"
+        let savedOverForeign = await store.save(draft, preparedPhotos: [])
+        XCTAssertFalse(savedOverForeign, "A skipped refresh must not count the foreign state as known")
+
+        store.isEditorDirty = false
+        store.requestRoute(.overview)
+        await store.refreshFromOtherMac()
+        XCTAssertEqual(store.snapshot.boards.map(\.name), ["Vom anderen Mac"])
+        XCTAssertEqual(store.snapshot.metadata.preferredLanguage, language)
+        let deleted = await store.deleteItem(kind: .board, id: "board_1")
+        XCTAssertTrue(deleted)
+    }
+
+    func testRefreshIgnoresAMissingDatabase() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        await store.waitForPendingWrites()
+        try FileManager.default.removeItem(at: fixture.layout.currentDatabaseURL)
+
+        await store.refreshFromOtherMac()
+
+        XCTAssertEqual(store.snapshot.boards.map(\.name), ["Eins"])
+    }
+
+    func testReloadShowsTheOtherStateEvenIfAPhotoCannotBeBroughtBack() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        await store.waitForPendingWrites()
+        let withBoard = store.snapshot
+        let deleted = await store.deleteItem(kind: .board, id: "board_1")
+        XCTAssertTrue(deleted)
+        // A file in place of the photo folder makes bringing the photo back fail.
+        try FileManager.default.removeItem(at: fixture.layout.currentPhotosDirectoryURL)
+        try Data().write(to: fixture.layout.currentPhotosDirectoryURL)
+        let otherMac = SQLiteInventoryRepository(databaseURL: fixture.layout.currentDatabaseURL)
+        _ = try await otherMac.loadSnapshot()
+        try await otherMac.saveSnapshot(withBoard)
+
+        await store.reloadChangedCollection()
+
+        XCTAssertEqual(store.snapshot, withBoard)
+    }
+
     func testReloadBringsBackPhotosOfAnEntryTheOtherMacStillHas() async throws {
         let fixture = try await makeDataSafetyFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }

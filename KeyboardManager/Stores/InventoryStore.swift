@@ -131,14 +131,7 @@ final class InventoryStore {
     func reloadChangedCollection() async {
         await serializedWrite {
             do {
-                let stored = try await self.repository.loadSnapshot()
-                // The other Mac may still have the entry deleted here, then its photos are needed again.
-                if let undo = self.undoableDeletion,
-                   !Set(undo.photos.map(\.id)).isDisjoint(with: stored.photos.map(\.id)) {
-                    try await self.photoService.restoreHeld(undo.photos, holdID: undo.holdID)
-                }
-                await self.discardUndoableDeletion()
-                self.snapshot = stored
+                await self.adopt(try await self.repository.loadSnapshot())
                 self.selectedItemID = nil
                 self.isEditorDirty = false
                 self.editorSaveState = .idle
@@ -147,6 +140,29 @@ final class InventoryStore {
                 self.editorSaveState = .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// Shows changes another Mac saved, unless an entry is open in the editor; then saving reports them.
+    func refreshFromOtherMac() async {
+        await serializedWrite {
+            guard self.loadState == .loaded, self.route != .capture,
+                  let stored = try? await self.repository.loadForeignChange() else { return }
+            await self.adopt(stored)
+        }
+    }
+
+    /// Must always end with `stored` as the snapshot: the repository already counts it as known, so the next save would overwrite it.
+    private func adopt(_ stored: InventorySnapshot) async {
+        var stored = stored
+        // Each Mac keeps its own language, otherwise two Macs would keep changing it back.
+        stored.metadata.preferredLanguage = snapshot.metadata.preferredLanguage
+        // The other Mac may still have the entry deleted here, then its photos are needed again.
+        if let undo = undoableDeletion,
+           !Set(undo.photos.map(\.id)).isDisjoint(with: stored.photos.map(\.id)) {
+            try? await photoService.restoreHeld(undo.photos, holdID: undo.holdID)
+        }
+        await discardUndoableDeletion()
+        snapshot = stored
     }
 
     /// Only a successfully loaded snapshot may be the base of a write.
