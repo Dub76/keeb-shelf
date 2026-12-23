@@ -28,7 +28,7 @@ func text(_ string: String, y: Double, font: NSFont, _ ink: Int) {
     line.draw(at: NSPoint(x: (size.width - line.size().width) / 2, y: y))
 }
 
-/// A keyboard with the key layout of the app icon, standing on the shelf at `bottom`.
+/// A keyboard with the key layout of the app icon, standing at `bottom`.
 func keyboard(x: Double, bottom: Double, width: Double, body: (Int, Int), key: (Int, Int), accent: (Int, Int)) {
     let unit = width / 720
     let top = bottom - 364 * unit
@@ -49,35 +49,69 @@ func keyboard(x: Double, bottom: Double, width: Double, body: (Int, Int), key: (
     }
 }
 
+/// Glowing neon tubes. All glows come first, so that none tints a neighboring tube.
+/// The glow is made of wide faint strokes, because a shadow blur would differ between the 1x and 2x image.
+func neon(_ tubes: [(path: NSBezierPath, hex: Int, width: Double)]) {
+    for tube in tubes {
+        tube.path.lineCapStyle = .round
+        tube.path.lineJoinStyle = .round
+        color(tube.hex, 0.03).setStroke()
+        for glow in stride(from: 26.0, through: 4, by: -2) {
+            tube.path.lineWidth = tube.width + glow
+            tube.path.stroke()
+        }
+    }
+    for tube in tubes {
+        color(tube.hex).setStroke()
+        tube.path.lineWidth = tube.width
+        tube.path.stroke()
+    }
+}
+
+/// One of the nested tubes: in from the right as the shelf, around the left side, then behind the app towards the folder.
+func tube(_ offset: Double) -> NSBezierPath {
+    let left = 45 - offset, shelf = 361 + offset, top = 185 - offset, radius = 50 + offset
+    let path = NSBezierPath()
+    path.move(to: NSPoint(x: 620, y: shelf))
+    path.appendArc(from: NSPoint(x: left, y: shelf), to: NSPoint(x: left, y: top), radius: radius)
+    path.appendArc(from: NSPoint(x: left, y: top), to: NSPoint(x: 336, y: top), radius: radius)
+    path.line(to: NSPoint(x: 336 - abs(offset), y: top))
+    return path
+}
+
 func draw() {
-    // Wall. Light, because Finder writes the icon names in black on a picture.
-    box(NSRect(origin: .zero, size: size), 0, 0xF1F6EF, 0xC9DDCF)
-    NSGradient(starting: color(0xFFFFFF, 0.8), ending: color(0xFFFFFF, 0))!
-        .draw(fromCenter: NSPoint(x: 300, y: 150), radius: 0, toCenter: NSPoint(x: 300, y: 150), radius: 330, options: [])
+    // Dark wall with a soft green light behind the icons.
+    box(NSRect(origin: .zero, size: size), 0, 0x14201A, 0x1B2A22)
+    NSGraphicsContext.saveGraphicsState()
+    let flatten = NSAffineTransform()
+    flatten.translateX(by: 300, yBy: 190)
+    flatten.scaleX(by: 330, yBy: 135)
+    flatten.concat()
+    NSGradient(starting: color(0x7FE3AE, 0.38), ending: color(0x7FE3AE, 0))!
+        .draw(fromCenter: .zero, radius: 0, toCenter: .zero, radius: 1, options: [])
+    NSGraphicsContext.restoreGraphicsState()
 
-    text("Keeb Shelf installieren", y: 28, font: .systemFont(ofSize: 24, weight: .bold), 0x1D4A33)
-    text("App auf den Ordner „Applications“ ziehen", y: 60, font: .systemFont(ofSize: 13, weight: .medium), 0x3D5E4B)
+    text("Keeb Shelf installieren", y: 26, font: .systemFont(ofSize: 26, weight: .bold), 0xF2F7F3)
+    text("App auf den Ordner „Applications“ ziehen", y: 59, font: .systemFont(ofSize: 13, weight: .medium), 0xB9CDBF)
 
-    let arrow = NSBezierPath()
-    arrow.move(to: NSPoint(x: 262, y: 182))
-    arrow.line(to: NSPoint(x: 336, y: 182))
-    arrow.move(to: NSPoint(x: 316, y: 162))
-    arrow.line(to: NSPoint(x: 338, y: 182))
-    arrow.line(to: NSPoint(x: 316, y: 202))
-    arrow.lineWidth = 7
-    arrow.lineCapStyle = .round
-    arrow.lineJoinStyle = .round
-    color(0x2F9D5F).setStroke()
-    arrow.stroke()
+    // The tubes are shelf and arrow in one.
+    let arrowHead = NSBezierPath()
+    arrowHead.move(to: NSPoint(x: 329, y: 157))
+    arrowHead.line(to: NSPoint(x: 357, y: 185))
+    arrowHead.line(to: NSPoint(x: 329, y: 213))
+    let tubes = [(0xF2786B, 16.0), (0xFFB13B, 8), (0x3DB46F, 0), (0x5B8FD6, -8), (0x8F7BE0, -16)]
+    neon(tubes.map { (tube($0.1), $0.0, 4) } + [(arrowHead, 0xFFB13B, 6)])
 
-    // Shelf with its shadow on the wall, then the keyboards on top.
-    withShadow(18, 10, 0.35) { box(NSRect(x: 24, y: 362, width: 552, height: 15), 3, 0xB98352, 0x8F5F38) }
-    box(NSRect(x: 24, y: 362, width: 552, height: 4), 2, 0xDDAE7C, 0xC99663)
-    keyboard(x: 48, bottom: 362, width: 146, body: (0xF4EBDD, 0xD9CBB6), key: (0x4A6FA5, 0x34527F), accent: (0xF2786B, 0xC95548))
-    keyboard(x: 220, bottom: 362, width: 160, body: (0x2B2D2C, 0x161817), key: (0x3DB46F, 0x24814B), accent: (0xFFB13B, 0xD0851A))
-    keyboard(x: 406, bottom: 362, width: 146, body: (0x5B4B8A, 0x40336A), key: (0xF3E9FA, 0xCDBCDD), accent: (0x5FD3C6, 0x37A398))
+    // Light plates, because Finder writes the icon names in black on a picture. Centered on the icons in settings.py.
+    for x in [160.0, 440] {
+        box(NSRect(x: x - 54, y: 249, width: 108, height: 20), 5, 0xE9F1EA, 0xE9F1EA)
+    }
 
-    text("Beim ersten Start blockiert? Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“", y: 390, font: .systemFont(ofSize: 11, weight: .medium), 0x2F4D3C)
+    keyboard(x: 94, bottom: 343, width: 128, body: (0xF4EBDD, 0xD9CBB6), key: (0x4A6FA5, 0x34527F), accent: (0xF2786B, 0xC95548))
+    keyboard(x: 236, bottom: 343, width: 128, body: (0x2B2D2C, 0x161817), key: (0x3DB46F, 0x24814B), accent: (0xFFB13B, 0xD0851A))
+    keyboard(x: 378, bottom: 343, width: 128, body: (0x5B4B8A, 0x40336A), key: (0xF3E9FA, 0xCDBCDD), accent: (0x5FD3C6, 0x37A398))
+
+    text("Beim ersten Start blockiert? Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“", y: 388, font: .systemFont(ofSize: 11, weight: .medium), 0xD3E0D7)
 }
 
 // One image for normal and one for Retina displays.
