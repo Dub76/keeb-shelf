@@ -4703,6 +4703,16 @@
         }
       }
     },
+    "Unlesbare Werte werden weggelassen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable values are left out."
+          }
+        }
+      }
+    },
     "Unsicherer oder unerwarteter ZIP-Eintrag: %@": {
       "localizations": {
         "en": {

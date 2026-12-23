@@ -17,6 +17,8 @@ struct BackupIssue: Identifiable, Codable, Hashable, Sendable {
         switch code {
         case "legacy-zip-schema":
             L10n.text("Ein älteres Backup-Schema wird auf das aktuelle Datenmodell umgestellt.")
+        case "unreadable-values":
+            L10n.text("Unlesbare Werte werden weggelassen.")
         case "empty-board-name":
             L10n.text("%@ ohne Namen können nicht importiert werden.", arguments: "Boards")
         case "empty-keycap-name":
