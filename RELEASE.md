@@ -38,13 +38,14 @@ xcodebuild build -project KeyboardManager.xcodeproj -scheme KeyboardManager \
 
 ```bash
 APP=".build/release/Build/Products/Release/Keeb Shelf.app"
-rm -rf .build/stage && mkdir -p .build/stage dist/release
-ditto "$APP" ".build/stage/Keeb Shelf.app"
-ln -s /Applications .build/stage/Applications
-hdiutil create -volname "Keeb Shelf $VERSION" -srcfolder .build/stage -fs HFS+ -format UDZO \
+mkdir -p dist/release
+python3 -m venv .build/dmgenv && .build/dmgenv/bin/pip install -q dmgbuild==1.6.5
+.build/dmgenv/bin/dmgbuild -s script/dmg/settings.py -D app="$APP" "Keeb Shelf $VERSION" \
   "dist/release/Keeb-Shelf-$VERSION-arm64.dmg"
 (cd dist/release && shasum -a 256 "Keeb-Shelf-$VERSION-arm64.dmg" > "Keeb-Shelf-$VERSION-arm64.dmg.sha256")
 ```
+
+Fenster und Hintergrund des DMG stehen in `script/dmg/`. Das Bild zeichnet `swift script/dmg/background.swift script/dmg/background.tiff`. Nach einer Änderung das DMG im Finder öffnen und ansehen.
 
 Vor dem Veröffentlichen das gemountete DMG prüfen: Die App zeigt Version `$VERSION`, `lipo -archs` meldet `arm64`, `codesign --verify --deep --strict` ist ok, und im App-Bundle liegen `LICENSE`, `LICENSE-MIT`, `LICENSING.md` und `THIRD_PARTY_NOTICES.md`.
 
