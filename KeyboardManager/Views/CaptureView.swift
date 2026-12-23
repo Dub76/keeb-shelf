@@ -39,6 +39,8 @@ struct CaptureView: View {
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
+            // The editor closes after saving, so input made meanwhile would be lost.
+            .disabled(store.editorSaveState == .saving)
             .overlay {
                 if isPhotoDropTargeted {
                     photoDropOverlay
