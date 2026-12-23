@@ -623,6 +623,16 @@
         }
       }
     },
+    "Änderungen verwerfen und beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard changes and quit"
+          }
+        }
+      }
+    },
     "Änderungen verwerfen und schließen": {
       "localizations": {
         "en": {
@@ -859,6 +869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quit"
+          }
+        }
+      }
+    },
+    "Beenden und installieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit and Install"
           }
         }
       }
@@ -1573,6 +1593,26 @@
         }
       }
     },
+    "Der geladene Installer stimmt nicht mit der veröffentlichten Prüfsumme überein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded installer does not match the published checksum."
+          }
+        }
+      }
+    },
+    "Der geöffnete Eintrag ist nicht gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The open entry is not saved."
+          }
+        }
+      }
+    },
     "Der Gesamtbestand darf nicht negativ sein.": {
       "localizations": {
         "en": {
@@ -1659,6 +1699,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The folder contains a “Current” folder without a database. Please choose another or an empty folder."
+          }
+        }
+      }
+    },
+    "Der Update-Server hat keine gültige Antwort geliefert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update server did not send a valid response."
           }
         }
       }
@@ -1873,6 +1923,16 @@
         }
       }
     },
+    "Die installierte App-Version konnte nicht gelesen werden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installed app version could not be read."
+          }
+        }
+      }
+    },
     "Die interne ID „%@“ passt nicht zum Backupformat.": {
       "localizations": {
         "en": {
@@ -2009,6 +2069,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The linked item “%@” no longer exists."
+          }
+        }
+      }
+    },
+    "Die veröffentlichte Prüfsumme ist ungültig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The published checksum is invalid."
           }
         }
       }
@@ -2689,6 +2759,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "For “%@”, %lld of %lld switches would be installed."
+          }
+        }
+      }
+    },
+    "Für dieses Repository wurde noch kein Release veröffentlicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No release has been published for this repository yet."
+          }
+        }
+      }
+    },
+    "Für dieses Update fehlt die veröffentlichte Prüfsumme.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The published checksum for this update is missing."
+          }
+        }
+      }
+    },
+    "Für dieses Update wurde kein macOS-Installer gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No macOS installer was found for this update."
           }
         }
       }
@@ -4763,6 +4863,26 @@
         }
       }
     },
+    "Update fehlgeschlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update failed"
+          }
+        }
+      }
+    },
+    "Update jetzt installieren?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the update now?"
+          }
+        }
+      }
+    },
     "Verbaut": {
       "localizations": {
         "en": {
@@ -4819,6 +4939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version %@"
+          }
+        }
+      }
+    },
+    "Version %@ ist geladen, aber noch nicht installiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is downloaded but not installed yet."
           }
         }
       }
@@ -5039,6 +5169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Row %lld%@"
+          }
+        }
+      }
+    },
+    "Ziehe danach im Installationsfenster Keeb Shelf auf „Applications“ und wähle „Ersetzen“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then drag Keeb Shelf onto “Applications” in the installer window and choose “Replace”."
           }
         }
       }
