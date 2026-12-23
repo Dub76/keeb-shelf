@@ -132,6 +132,17 @@ struct ContentView: View {
                 "Version \(update.version.description) ist verfügbar. Der Installer wird vor dem Öffnen gegen die veröffentlichte SHA-256-Prüfsumme geprüft."
             )
         }
+        .alert(
+            "Die Sammlung wurde inzwischen auf einem anderen Mac geändert.",
+            isPresented: $store.isReloadConfirmationPresented
+        ) {
+            Button("Neu laden") {
+                Task { await store.reloadChangedCollection() }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Deine letzte Änderung ist nicht gespeichert. Beim Neuladen geht sie verloren.")
+        }
         .confirmationDialog(
             "Fenster mit ungespeicherten Änderungen schließen?",
             isPresented: $store.isWindowCloseConfirmationPresented,

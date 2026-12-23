@@ -21,6 +21,7 @@ final class InventoryStore {
     var isEditorDirty = false
     var isDiscardConfirmationPresented = false
     var isWindowCloseConfirmationPresented = false
+    var isReloadConfirmationPresented = false
     var navigationRevision = 0
     private(set) var windowCloseRevision = 0
     var isBackupRestorePresented = false
@@ -116,6 +117,38 @@ final class InventoryStore {
         await load()
     }
 
+    /// Every write of the collection. A change made on another Mac is never overwritten; the user is asked to reload.
+    private func persist(_ updated: InventorySnapshot) async throws {
+        do {
+            try await repository.saveSnapshot(updated)
+        } catch SQLiteInventoryRepositoryError.changedElsewhere {
+            isReloadConfirmationPresented = true
+            throw SQLiteInventoryRepositoryError.changedElsewhere
+        }
+    }
+
+    /// Shows the collection as the other Mac saved it. The change that could not be saved is dropped.
+    func reloadChangedCollection() async {
+        await serializedWrite {
+            do {
+                let stored = try await self.repository.loadSnapshot()
+                // The other Mac may still have the entry deleted here, then its photos are needed again.
+                if let undo = self.undoableDeletion,
+                   !Set(undo.photos.map(\.id)).isDisjoint(with: stored.photos.map(\.id)) {
+                    try await self.photoService.restoreHeld(undo.photos, holdID: undo.holdID)
+                }
+                await self.discardUndoableDeletion()
+                self.snapshot = stored
+                self.selectedItemID = nil
+                self.isEditorDirty = false
+                self.editorSaveState = .idle
+                self.route = .overview
+            } catch {
+                self.editorSaveState = .failed(error.localizedDescription)
+            }
+        }
+    }
+
     /// Only a successfully loaded snapshot may be the base of a write.
     /// Writing on top of the `.empty` placeholder would replace the stored
     /// collection with just the edited item.
@@ -137,7 +170,7 @@ final class InventoryStore {
         var updated = snapshot
         updated.metadata.preferredLanguage = normalized
         do {
-            try await repository.saveSnapshot(updated)
+            try await persist(updated)
             await discardUndoableDeletion()
             snapshot = updated
             languagePersistenceError = nil
@@ -370,7 +403,7 @@ final class InventoryStore {
             let result = try editingService.saving(draft, newPhotos: photos.map(\.record), in: snapshot)
             try await photoService.commit(photos)
             do {
-                try await repository.saveSnapshot(result.snapshot)
+                try await persist(result.snapshot)
             } catch {
                 await photoService.remove(photos.map(\.record))
                 throw error
@@ -417,7 +450,7 @@ final class InventoryStore {
         do {
             let previous = snapshot
             let updated = try editingService.applyingBulkEdit(changes, kind: kind, ids: ordered, in: snapshot)
-            try await repository.saveSnapshot(updated)
+            try await persist(updated)
             await discardUndoableDeletion()
             undoableDeletion = UndoableDeletion(
                 kind: kind,
@@ -467,7 +500,7 @@ final class InventoryStore {
             for draft in preview.drafts {
                 updated = try editingService.saving(draft, newPhotos: [], in: updated).snapshot
             }
-            try await repository.saveSnapshot(updated)
+            try await persist(updated)
             await discardUndoableDeletion()
             undoableDeletion = UndoableDeletion(
                 kind: kind,
@@ -565,7 +598,7 @@ final class InventoryStore {
             )
             try await photoService.commit(preparedPhotos)
             do {
-                try await repository.saveSnapshot(result.snapshot)
+                try await persist(result.snapshot)
             } catch {
                 await photoService.remove(preparedPhotos.map(\.record))
                 throw error
@@ -607,7 +640,7 @@ final class InventoryStore {
             let previousSnapshot = snapshot
             let itemName = InventoryQuery.items(in: previousSnapshot, kind: kind)
                 .first { $0.id == id }?.name ?? ""
-            try await repository.saveSnapshot(result.snapshot)
+            try await persist(result.snapshot)
             await discardUndoableDeletion()
             let holdID = UUID().uuidString
             if await photoService.hold(result.removedPhotos, holdID: holdID) {
@@ -659,7 +692,7 @@ final class InventoryStore {
         do {
             let updated = try editingService.clearingImportWarnings(switchSetID: id, in: snapshot)
             guard updated != snapshot else { return true }
-            try await repository.saveSnapshot(updated)
+            try await persist(updated)
             await discardUndoableDeletion()
             snapshot = updated
             editorSaveState = .saved(L10n.text("Die Importhinweise wurden entfernt und in den Notizen festgehalten."))
@@ -989,6 +1022,8 @@ final class InventoryStore {
 
     private func applyRestoredCollection(_ result: BackupRestoreResult) async {
         await discardUndoableDeletion()
+        // The restore replaced the database file; without this the next save would take it for a foreign change.
+        _ = try? await repository.loadSnapshot()
         snapshot = result.snapshot
         loadState = .loaded
         selectedItemID = nil
@@ -1036,7 +1071,7 @@ final class InventoryStore {
         do {
             try await photoService.restoreHeld(undo.photos, holdID: undo.holdID)
             do {
-                try await repository.saveSnapshot(undo.previousSnapshot)
+                try await persist(undo.previousSnapshot)
             } catch {
                 _ = await photoService.hold(undo.photos, holdID: undo.holdID)
                 throw error

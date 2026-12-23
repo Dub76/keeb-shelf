@@ -7,6 +7,8 @@ enum SQLiteInventoryRepositoryError: LocalizedError, Sendable {
     case encode(String)
     case decode(String)
     case integrity(String)
+    /// Another Mac saved into the shared data folder since this one last read it.
+    case changedElsewhere
 
     var errorDescription: String? {
         switch self {
@@ -20,6 +22,8 @@ enum SQLiteInventoryRepositoryError: LocalizedError, Sendable {
             L10n.text("Der gespeicherte Bestand ist nicht lesbar: %@", arguments: message)
         case let .integrity(message):
             L10n.text("Die SQLite-Integritätsprüfung ist fehlgeschlagen: %@", arguments: message)
+        case .changedElsewhere:
+            L10n.text("Nicht gespeichert: Die Sammlung wurde inzwischen auf einem anderen Mac geändert.")
         }
     }
 }
@@ -28,6 +32,8 @@ actor SQLiteInventoryRepository: InventoryRepository {
     static let schemaVersion = 1
 
     let databaseURL: URL
+    /// `updated_at` of the state this app last loaded or saved.
+    private var knownUpdate: Double?
 
     init(databaseURL: URL = InventoryStorageLayout.default.currentDatabaseURL) {
         self.databaseURL = databaseURL.standardizedFileURL
@@ -35,15 +41,18 @@ actor SQLiteInventoryRepository: InventoryRepository {
 
     func loadSnapshot() async throws -> InventorySnapshot {
         let databaseURL = databaseURL
-        return try await Task.detached(priority: .userInitiated) {
+        let loaded = try await Task.detached(priority: .userInitiated) {
             try Self.loadSynchronously(from: databaseURL)
         }.value
+        knownUpdate = loaded.updatedAt
+        return loaded.snapshot
     }
 
     func saveSnapshot(_ snapshot: InventorySnapshot) async throws {
         let databaseURL = databaseURL
-        try await Task.detached(priority: .userInitiated) {
-            try Self.saveSynchronously(snapshot, to: databaseURL)
+        let knownUpdate = knownUpdate
+        self.knownUpdate = try await Task.detached(priority: .userInitiated) {
+            try Self.saveSynchronously(snapshot, to: databaseURL, knownUpdate: knownUpdate)
         }.value
     }
 
@@ -61,9 +70,9 @@ actor SQLiteInventoryRepository: InventoryRepository {
         }.value
     }
 
-    private static func loadSynchronously(from url: URL) throws -> InventorySnapshot {
+    private static func loadSynchronously(from url: URL) throws -> (snapshot: InventorySnapshot, updatedAt: Double?) {
         guard FileManager.default.fileExists(atPath: url.path) else {
-            return .empty
+            return (.empty, nil)
         }
 
         let database = try openDatabase(at: url, createIfNeeded: false)
@@ -72,7 +81,7 @@ actor SQLiteInventoryRepository: InventoryRepository {
         try createSchema(in: database)
 
         let statement = try prepare(
-            "SELECT snapshot_json FROM app_snapshot WHERE id = 1;",
+            "SELECT snapshot_json, updated_at FROM app_snapshot WHERE id = 1;",
             in: database
         )
         defer { sqlite3_finalize(statement) }
@@ -87,18 +96,22 @@ actor SQLiteInventoryRepository: InventoryRepository {
             let byteCount = Int(sqlite3_column_bytes(statement, 0))
             let data = Data(bytes: bytes, count: byteCount)
             do {
-                return try decoder().decode(InventorySnapshot.self, from: data)
+                return (try decoder().decode(InventorySnapshot.self, from: data), sqlite3_column_double(statement, 1))
             } catch {
                 throw SQLiteInventoryRepositoryError.decode(error.localizedDescription)
             }
         case SQLITE_DONE:
-            return .empty
+            return (.empty, nil)
         default:
             throw SQLiteInventoryRepositoryError.execute(errorMessage(database))
         }
     }
 
-    private static func saveSynchronously(_ snapshot: InventorySnapshot, to url: URL) throws {
+    private static func saveSynchronously(
+        _ snapshot: InventorySnapshot,
+        to url: URL,
+        knownUpdate: Double?
+    ) throws -> Double {
         do {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(),
@@ -121,7 +134,13 @@ actor SQLiteInventoryRepository: InventoryRepository {
         try createSchema(in: database)
         try execute("BEGIN IMMEDIATE TRANSACTION;", in: database)
 
+        let updatedAt = Date.now.timeIntervalSince1970
         do {
+            // Inside the transaction, so nothing can change between check and write.
+            // A missing row has nothing to protect and is written as before.
+            if let storedUpdate = try storedUpdate(in: database), storedUpdate != knownUpdate {
+                throw SQLiteInventoryRepositoryError.changedElsewhere
+            }
             let statement = try prepare(
                 """
                 INSERT INTO app_snapshot (id, schema_version, snapshot_json, updated_at)
@@ -148,7 +167,7 @@ actor SQLiteInventoryRepository: InventoryRepository {
                 )
             }
             guard bindResult == SQLITE_OK,
-                  sqlite3_bind_double(statement, 3, Date.now.timeIntervalSince1970) == SQLITE_OK,
+                  sqlite3_bind_double(statement, 3, updatedAt) == SQLITE_OK,
                   sqlite3_step(statement) == SQLITE_DONE else {
                 throw SQLiteInventoryRepositoryError.execute(errorMessage(database))
             }
@@ -161,6 +180,17 @@ actor SQLiteInventoryRepository: InventoryRepository {
         } catch {
             try? execute("ROLLBACK;", in: database)
             throw error
+        }
+        return updatedAt
+    }
+
+    private static func storedUpdate(in database: OpaquePointer) throws -> Double? {
+        let statement = try prepare("SELECT updated_at FROM app_snapshot WHERE id = 1;", in: database)
+        defer { sqlite3_finalize(statement) }
+        switch sqlite3_step(statement) {
+        case SQLITE_ROW: return sqlite3_column_double(statement, 0)
+        case SQLITE_DONE: return nil
+        default: throw SQLiteInventoryRepositoryError.execute(errorMessage(database))
         }
     }
 
