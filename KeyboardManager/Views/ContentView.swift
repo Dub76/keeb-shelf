@@ -136,7 +136,7 @@ struct ContentView: View {
             "Die Sammlung wurde inzwischen auf einem anderen Mac geändert.",
             isPresented: $store.isReloadConfirmationPresented
         ) {
-            Button("Neu laden") {
+            Button("Neu laden", role: .destructive) { // not the default button: it discards the change
                 Task { await store.reloadChangedCollection() }
             }
             Button("Abbrechen", role: .cancel) {}
