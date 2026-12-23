@@ -172,8 +172,7 @@ struct InventorySpotlightView: View {
                         Label("Externes Importbild", systemImage: "icloud.and.arrow.down")
                     } description: {
                         Text(
-                            "\(item.externalImageCount) externe \(item.externalImageCount == 1 ? "Bildadresse" : "Bildadressen") "
-                            + "werden aus Datenschutzgründen nicht automatisch geladen."
+                            "Externe Bildadressen (\(item.externalImageCount)) werden aus Datenschutzgründen nicht automatisch geladen."
                         )
                     } actions: {
                         Button("Zum lokalen Übernehmen bearbeiten") {

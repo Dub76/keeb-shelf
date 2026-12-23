@@ -233,9 +233,7 @@ struct ContentView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                 Text(
-                    "Bericht gespeichert: \(result.destinationURL.lastPathComponent) · "
-                    + "\(result.itemCount) Einträge · "
-                    + result.byteCount.formatted(.byteCount(style: .file))
+                    "Bericht gespeichert: \(result.destinationURL.lastPathComponent) · \(result.itemCount) Einträge · \(result.byteCount.formatted(.byteCount(style: .file)))"
                 )
                 Spacer()
                 Button("Schließen") {
@@ -272,8 +270,7 @@ struct ContentView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
                 Text(
-                    "Backup gespeichert: \(result.destinationURL.lastPathComponent) · "
-                    + result.byteCount.formatted(.byteCount(style: .file))
+                    "Backup gespeichert: \(result.destinationURL.lastPathComponent) · \(result.byteCount.formatted(.byteCount(style: .file)))"
                 )
                 if result.transcodedHEICPhotoCount > 0 {
                     Text("· \(result.transcodedHEICPhotoCount) HEIC als JPEG kopiert")

@@ -144,8 +144,8 @@ struct InventoryFilterBar: View {
     }
 
     private func stringPicker(
-        title: String,
-        allTitle: String,
+        title: LocalizedStringKey,
+        allTitle: LocalizedStringKey,
         selection: Binding<String>,
         values: [String],
         width: CGFloat = 190

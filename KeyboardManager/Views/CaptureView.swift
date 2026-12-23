@@ -92,9 +92,7 @@ struct CaptureView: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text(
-                "Keeb Shelf verbindet sich einmalig mit \(externalImageHostSummary). "
-                + "Die Antworten werden nur über HTTPS geladen, als Bilder geprüft und erst beim Speichern "
-                + "in den lokalen Fotobestand übernommen. Die externen Bildadressen werden danach aus diesem Eintrag entfernt."
+                "Keeb Shelf verbindet sich einmalig mit \(externalImageHostSummary). Die Antworten werden nur über HTTPS geladen, als Bilder geprüft und erst beim Speichern in den lokalen Fotobestand übernommen. Die externen Bildadressen werden danach aus diesem Eintrag entfernt."
             )
         }
         .confirmationDialog(
@@ -685,8 +683,11 @@ struct CaptureView: View {
         if uniqueHosts.count <= 3 {
             return uniqueHosts.joined(separator: ", ")
         }
-        return uniqueHosts.prefix(3).joined(separator: ", ")
-            + " und \(uniqueHosts.count - 3) weiteren Hosts"
+        return L10n.text(
+            "%@ und %lld weiteren Hosts",
+            arguments: uniqueHosts.prefix(3).joined(separator: ", "),
+            uniqueHosts.count - 3
+        )
     }
 
     private var photoErrorPresented: Binding<Bool> {
@@ -1184,7 +1185,7 @@ private struct PhotoEditorTile: View {
 }
 
 private struct LibraryTextField: View {
-    var title: String
+    var title: LocalizedStringKey
     @Binding var text: String
     var values: [String]
 
@@ -1199,7 +1200,7 @@ private struct LibraryTextField: View {
                         }
                     }
                 } label: {
-                    Label("\(title)-Bibliothek", systemImage: "chevron.down")
+                    Label("\(Text(title))-Bibliothek", systemImage: "chevron.down")
                         .labelStyle(.iconOnly)
                 }
                 .menuStyle(.borderlessButton)

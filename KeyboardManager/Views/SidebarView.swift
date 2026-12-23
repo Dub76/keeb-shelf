@@ -87,7 +87,7 @@ struct SidebarView: View {
 }
 
 private struct SidebarCountRow: View {
-    var title: String
+    var title: LocalizedStringKey
     var count: Int
 
     var body: some View {

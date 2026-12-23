@@ -20,6 +20,11 @@ struct InventoryStorageLayout: Hashable, Sendable {
         return localDefault
     }
 
+    /// The user chose this folder, so it must already exist and hold a collection.
+    static var usesChosenFolder: Bool {
+        `default`.rootURL.path != localDefault.rootURL.path
+    }
+
     static var localDefault: InventoryStorageLayout {
         let applicationSupport = FileManager.default.urls(
             for: .applicationSupportDirectory,
@@ -177,6 +182,10 @@ enum DataFolderSwitch {
                     try? fileManager.removeItem(at: target.currentDirectoryURL)
                     throw error
                 }
+            }
+            // A chosen folder without a database counts as missing at the next launch.
+            if !containsCollection(target.rootURL) {
+                try SQLiteInventoryRepository.createEmptyDatabase(at: target.currentDatabaseURL)
             }
         }
         if hasCurrentData, parkOldCollection ?? parksOldCollection(leaving: current) {

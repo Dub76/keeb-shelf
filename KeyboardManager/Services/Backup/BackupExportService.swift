@@ -177,7 +177,7 @@ actor BackupExportService {
         guard validation.report.canImport,
               validation.report.counts == snapshot.counts else {
             throw BackupExportError.validationFailed(
-                "Bestandszähler oder Beziehungen weichen nach dem Rücklesen ab."
+                L10n.text("Bestandszähler oder Beziehungen weichen nach dem Rücklesen ab.")
             )
         }
 

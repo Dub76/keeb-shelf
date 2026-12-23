@@ -9,6 +9,8 @@ enum SQLiteInventoryRepositoryError: LocalizedError, Sendable {
     case integrity(String)
     /// Another Mac saved into the shared data folder since this one last read it.
     case changedElsewhere
+    /// The folder the user chose holds no database: moved, renamed or on a drive that is not connected.
+    case collectionMissing(String)
 
     var errorDescription: String? {
         switch self {
@@ -24,6 +26,11 @@ enum SQLiteInventoryRepositoryError: LocalizedError, Sendable {
             L10n.text("Die SQLite-Integritätsprüfung ist fehlgeschlagen: %@", arguments: message)
         case .changedElsewhere:
             L10n.text("Nicht gespeichert: Die Sammlung wurde inzwischen auf einem anderen Mac geändert.")
+        case let .collectionMissing(path):
+            L10n.text(
+                "Im Datenordner „%@“ wurde keine Sammlung gefunden. Verbinde das Laufwerk oder warte auf iCloud und versuche es erneut. Wurde der Ordner verschoben, wähle ihn in den Einstellungen unter „Datenordner“ neu aus.",
+                arguments: path
+            )
         }
     }
 }
@@ -34,12 +41,30 @@ actor SQLiteInventoryRepository: InventoryRepository {
     let databaseURL: URL
     /// `updated_at` of the state this app last loaded or saved.
     private var knownUpdate: Double?
+    /// A missing database is then an error instead of an empty collection.
+    private let requiresDatabase: Bool
 
-    init(databaseURL: URL = InventoryStorageLayout.default.currentDatabaseURL) {
+    init(
+        databaseURL: URL = InventoryStorageLayout.default.currentDatabaseURL,
+        requiresDatabase: Bool = false
+    ) {
         self.databaseURL = databaseURL.standardizedFileURL
+        self.requiresDatabase = requiresDatabase
+    }
+
+    static func createEmptyDatabase(at url: URL) throws {
+        _ = try saveSynchronously(.empty, to: url, knownUpdate: nil)
+    }
+
+    private func checkDatabaseExists() throws {
+        guard requiresDatabase, !FileManager.default.fileExists(atPath: databaseURL.path) else { return }
+        throw SQLiteInventoryRepositoryError.collectionMissing(
+            databaseURL.deletingLastPathComponent().deletingLastPathComponent().path
+        )
     }
 
     func loadSnapshot() async throws -> InventorySnapshot {
+        try checkDatabaseExists()
         let databaseURL = databaseURL
         let loaded = try await Task.detached(priority: .userInitiated) {
             try Self.loadSynchronously(from: databaseURL)
@@ -60,6 +85,7 @@ actor SQLiteInventoryRepository: InventoryRepository {
     }
 
     func saveSnapshot(_ snapshot: InventorySnapshot) async throws {
+        try checkDatabaseExists()
         let databaseURL = databaseURL
         let knownUpdate = knownUpdate
         self.knownUpdate = try await Task.detached(priority: .userInitiated) {

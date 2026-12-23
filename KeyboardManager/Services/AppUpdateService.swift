@@ -360,7 +360,10 @@ final class AppUpdateController {
 
     /// Finder cannot replace a running app, so opening the installer also quits.
     func quitAndInstall(_ diskImageURL: URL) {
-        NSWorkspace.shared.open(diskImageURL)
+        guard NSWorkspace.shared.open(diskImageURL) else {
+            state = .failed(L10n.text("Der Installer konnte nicht geöffnet werden. Bitte lade das Update erneut."))
+            return
+        }
         NSApplication.shared.terminate(nil)
     }
 }

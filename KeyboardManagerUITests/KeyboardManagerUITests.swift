@@ -12,6 +12,7 @@ final class KeyboardManagerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Gallery"].exists)
         XCTAssertTrue(app.staticTexts["Capture"].exists)
         XCTAssertTrue(app.buttons["New board"].exists)
+        XCTAssertTrue(app.staticTexts["Photos"].firstMatch.exists, "Titles passed into subviews are translated too.")
     }
 
     func testPrimaryNavigationOrderAndDirtyWindowCloseProtection() {

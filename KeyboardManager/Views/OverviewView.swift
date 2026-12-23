@@ -892,7 +892,7 @@ final class TableLocatorView: NSView {
 }
 
 private struct CountCard: View {
-    var title: String
+    var title: LocalizedStringKey
     var value: Int
     var systemImage: String
 

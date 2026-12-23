@@ -125,6 +125,8 @@ struct SettingsView: View {
         confirm.messageText = L10n.text("Datenordner wechseln?")
         let parks = DataFolderSwitch.parksOldCollection(leaving: .default)
         switch (DataFolderSwitch.containsCollection(url), parks) {
+        case (false, _) where !DataFolderSwitch.containsCollection(dataFolder):
+            confirm.informativeText = L10n.text("Im bisherigen Ordner gibt es keine Sammlung zum Kopieren. Im neuen Ordner beginnt eine leere Sammlung. Keeb Shelf wird danach beendet.")
         case (true, true):
             confirm.informativeText = L10n.text("Der Ordner enthält bereits eine Sammlung. Sie wird ab jetzt verwendet. Die bisherige Sammlung dieses Macs wird in den Ordner „Backups“ verschoben. Keeb Shelf wird danach beendet.")
         case (false, true):

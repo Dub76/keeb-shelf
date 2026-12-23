@@ -160,6 +160,22 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: local.currentDirectoryURL.path))
     }
 
+    func testDataFolderSwitchWithoutCollectionStartsAnEmptyOne() async throws {
+        let base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let local = InventoryStorageLayout(rootURL: base.appendingPathComponent("Local"))
+        let cloud = InventoryStorageLayout(rootURL: base.appendingPathComponent("Cloud"))
+
+        try DataFolderSwitch.perform(from: local, to: cloud.rootURL)
+
+        let loaded = try await SQLiteInventoryRepository(
+            databaseURL: cloud.currentDatabaseURL,
+            requiresDatabase: true
+        ).loadSnapshot()
+        XCTAssertEqual(loaded.counts.totalItems, 0)
+    }
+
     func testLeavingSharedFolderKeepsItsCollectionForTheOtherMac() throws {
         let base = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerSwitch-\(UUID().uuidString)", isDirectory: true)
