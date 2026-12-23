@@ -501,6 +501,7 @@ const translations = {
   "Der wiederhergestellte Bestand hat die Abschlussprüfung nicht bestanden: %@": "The restored inventory failed the final check: %@",
   "Die Sammlung wird aus dem Backup aufgebaut.": "The collection is built from the backup.",
   "Die Wiederherstellung ist durch Fehler in der Prüfung blockiert.": "The restore is blocked by errors found during the check.",
+  "Unlesbare Werte werden weggelassen.": "Unreadable values are left out.",
   "Ein älteres Backup-Schema wird auf das aktuelle Datenmodell umgestellt.": "An older backup schema is converted to the current data model.",
   "Importhinweise aus dem Backup werden zur späteren Prüfung erhalten.": "Import notes from the backup are kept for later review.",
   "Backup wiederherstellen": "Restore Backup",

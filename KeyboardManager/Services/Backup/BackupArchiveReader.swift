@@ -79,6 +79,7 @@ struct BackupArchiveReader: Sendable {
     private static let maximumPhotoTotalBytes: UInt64 = 500 * 1_024 * 1_024
     private static let maximumItemsPerKind = 10_000
     private static let maximumPhotos = 50_000
+    private static let maximumUnreadableValues = 100
 
     func inspect(at url: URL) async throws -> BackupInspection {
         try await Task.detached(priority: .userInitiated) {
@@ -128,12 +129,7 @@ struct BackupArchiveReader: Sendable {
         }
 
         let manifestData = try read(entry: manifestEntry, from: archive, maximumBytes: maximumManifestBytes)
-        let manifest: V1BackupManifest
-        do {
-            manifest = try JSONDecoder().decode(V1BackupManifest.self, from: manifestData)
-        } catch {
-            throw BackupArchiveReaderError.invalidManifest
-        }
+        let (manifest, unreadableValues) = try decodeManifest(manifestData)
 
         guard let schemaVersion = manifest.schemaVersion else {
             throw BackupArchiveReaderError.invalidManifest
@@ -174,6 +170,13 @@ struct BackupArchiveReader: Sendable {
             severity: .warning,
             message: "Ein älteres Backup-Schema wird auf das aktuelle Datenmodell umgestellt.",
             count: schemaVersion < 6 ? 1 : 0,
+            to: &issues
+        )
+        addIssue(
+            code: "unreadable-values",
+            severity: .warning,
+            message: "Unlesbare Werte werden weggelassen.",
+            count: unreadableValues,
             to: &issues
         )
         addEmptyNameIssue(v1Boards.map(\.name), kind: "Boards", code: "empty-board-name", to: &issues)
@@ -864,6 +867,40 @@ struct BackupArchiveReader: Sendable {
             count: values.filter { trimmed($0).isEmpty }.count,
             to: &issues
         )
+    }
+
+    /// One field with a wrong type must not make the whole backup unreadable: leaves out such values and counts them.
+    private static func decodeManifest(_ data: Data) throws -> (manifest: V1BackupManifest, unreadableValues: Int) {
+        var data = data
+        var removed = 0
+        while removed <= maximumUnreadableValues {
+            do {
+                return (try JSONDecoder().decode(V1BackupManifest.self, from: data), removed)
+            } catch let DecodingError.typeMismatch(_, context), let DecodingError.valueNotFound(_, context),
+                    let DecodingError.dataCorrupted(context) {
+                guard var root = try? JSONDecoder().decode(ManifestValue.self, from: data) else {
+                    throw BackupArchiveReaderError.invalidManifest
+                }
+                let path = context.codingPath
+                if path.isEmpty {
+                    // JSONDecoder names no path when a whole number is expected and the value has a fraction.
+                    let fractions = root.removeFractions()
+                    guard fractions > 0 else { throw BackupArchiveReaderError.invalidManifest }
+                    removed += fractions
+                } else {
+                    // Only values inside an entry ("boards", 0, "purchasePrice") or a list, never an entry or a section.
+                    guard path.count >= 3 || (path.count == 2 && path[0].stringValue == "lists"),
+                          root.remove(at: path[...]) else {
+                        throw BackupArchiveReaderError.invalidManifest
+                    }
+                    removed += 1
+                }
+                data = try JSONEncoder().encode(root)
+            } catch {
+                throw BackupArchiveReaderError.invalidManifest
+            }
+        }
+        throw BackupArchiveReaderError.invalidManifest
     }
 
     private static func addIssue(

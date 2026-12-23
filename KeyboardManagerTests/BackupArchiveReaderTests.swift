@@ -90,13 +90,52 @@ final class BackupArchiveReaderTests: XCTestCase {
         print("Desktop backup issues:", result.report.issues.map { "\($0.code) \($0.severity)" })
     }
 
+    func testUnreadableValuesAreLeftOutInsteadOfRejectingTheBackup() async throws {
+        let fixture = try makeFixture(boardFields: [
+            "purchasePrice": ["a": 1], "weightGrams": 12.5, "remark": 5, "manufacturer": "KBDfans",
+            "switchSetIds": [7], "switchSetQuantities": ["switch_1": 1.5]
+        ], keycapSets: [[
+            "id": "keycap_1", "name": "Olivia", "kits": "Base", "purchasePrice": NSDecimalNumber(string: "349.99"),
+            "kitPrices": ["Base": NSDecimalNumber(string: "120.1"), "Alt": "x"]
+        ]])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+
+        let result = try await BackupArchiveReader().inspect(at: fixture.archiveURL)
+
+        XCTAssertTrue(result.report.canImport)
+        XCTAssertEqual(issueCount("unreadable-values", in: result.report), 7)
+        let board = try XCTUnwrap(result.snapshot.boards.first)
+        XCTAssertEqual(board.name, "Testboard")
+        XCTAssertEqual(board.manufacturer, "KBDfans")
+        XCTAssertNil(board.purchasePrice)
+        XCTAssertEqual(board.photoIDs, ["photo_1"])
+        let keycaps = try XCTUnwrap(result.snapshot.keycapSets.first)
+        XCTAssertEqual(keycaps.purchasePrice, Decimal(string: "349.99"))
+        XCTAssertEqual(keycaps.kitPrices?["Base"], Decimal(string: "120.1"))
+        XCTAssertEqual(keycaps.kitPrices?.count, 1)
+    }
+
+    func testDamagedSectionStillRejectsTheBackup() async throws {
+        for damaged: Any in [5, ["x"], [["id": 5, "name": "Ohne ID"]]] {
+            let fixture = try makeFixture(manifestFields: ["keycapSets": damaged])
+            defer { try? FileManager.default.removeItem(at: fixture.directory) }
+            do {
+                _ = try await BackupArchiveReader().inspect(at: fixture.archiveURL)
+                XCTFail("Accepted a damaged section: \(damaged)")
+            } catch is BackupArchiveReaderError {}
+        }
+    }
+
     private func issueCount(_ code: String, in report: BackupInspectionReport) -> Int {
         report.issues.first(where: { $0.code == code })?.affectedItems ?? 0
     }
 
     private func makeFixture(
         schemaVersion: Int = 6,
-        extraEntries: [String: Data] = [:]
+        extraEntries: [String: Data] = [:],
+        boardFields: [String: Any] = [:],
+        keycapSets customKeycapSets: [[String: Any]]? = nil,
+        manifestFields: [String: Any] = [:]
     ) throws -> (directory: URL, archiveURL: URL) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("KeyboardManagerTests-\(UUID().uuidString)", isDirectory: true)
@@ -122,12 +161,18 @@ final class BackupArchiveReaderTests: XCTestCase {
         } else {
             photo["boardId"] = "board_1"
         }
-        let keycapSets: [[String: Any]] = (4...5).contains(schemaVersion)
+        let keycapSets: [[String: Any]] = customKeycapSets ?? ((4...5).contains(schemaVersion)
             ? [["id": "keycap_1", "name": "Historisches Keycap-Set"]]
-            : []
+            : [])
         let artisanSets: [[String: Any]] = schemaVersion == 5
             ? [["id": "artisan_1", "name": "Historischer Artisan"]]
             : []
+        let board: [String: Any] = [
+            "id": "board_1",
+            "name": "Testboard",
+            "photoIds": ["photo_1"],
+            "mainPhotoId": "photo_1"
+        ]
         let manifest: [String: Any] = [
             "schemaVersion": schemaVersion,
             "format": "keyboard-manager-zip",
@@ -138,19 +183,14 @@ final class BackupArchiveReaderTests: XCTestCase {
                 "language": "de"
             ],
             "lists": [String: [String]](),
-            "boards": [[
-                "id": "board_1",
-                "name": "Testboard",
-                "photoIds": ["photo_1"],
-                "mainPhotoId": "photo_1"
-            ]],
+            "boards": [board.merging(boardFields) { $1 }],
             "keycapSets": keycapSets,
             "artisanSets": artisanSets,
             "switchSets": [],
             "photos": [photo]
         ]
 
-        try add(JSONSerialization.data(withJSONObject: manifest, options: [.sortedKeys]), at: "manifest.json", to: archive)
+        try add(JSONSerialization.data(withJSONObject: manifest.merging(manifestFields) { $1 }, options: [.sortedKeys]), at: "manifest.json", to: archive)
         try add(imageData, at: "photos/photo_1.png", to: archive)
         for (path, data) in extraEntries {
             try add(data, at: path, to: archive)
