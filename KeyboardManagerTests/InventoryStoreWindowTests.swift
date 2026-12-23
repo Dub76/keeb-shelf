@@ -251,6 +251,71 @@ final class InventoryStoreWindowTests: XCTestCase {
         let keptDatabase = try XCTUnwrap(kept.first).appendingPathComponent("inventory.sqlite")
         let keptSnapshot = try await SQLiteInventoryRepository(databaseURL: keptDatabase).loadSnapshot()
         XCTAssertEqual(keptSnapshot.boards.map(\.name), ["Geändert"])
+
+        // The restore replaced the database itself; that is no foreign change.
+        let deleted = await store.deleteItem(kind: .board, id: "board_1")
+        XCTAssertTrue(deleted)
+        XCTAssertFalse(store.isReloadConfirmationPresented)
+    }
+
+    func testChangeFromAnotherMacIsKeptAndCanBeReloaded() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        await store.waitForPendingWrites()
+        let otherMac = SQLiteInventoryRepository(databaseURL: fixture.layout.currentDatabaseURL)
+        var foreign = try await otherMac.loadSnapshot()
+        foreign.boards[0].name = "Vom anderen Mac"
+        try await otherMac.saveSnapshot(foreign)
+
+        store.editItem(kind: .board, id: "board_1")
+        store.isEditorDirty = true
+        var draft = store.editorDraft()
+        draft.name = "Von hier"
+        let saved = await store.save(draft, preparedPhotos: [])
+
+        XCTAssertFalse(saved)
+        XCTAssertTrue(store.isReloadConfirmationPresented)
+        XCTAssertEqual(store.route, .capture, "The typed text stays until the user reloads")
+        XCTAssertTrue(store.isEditorDirty)
+        let deleted = await store.deleteItem(kind: .board, id: "board_1")
+        XCTAssertFalse(deleted)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.photoURL.path))
+
+        await store.reloadChangedCollection()
+        XCTAssertEqual(store.snapshot, foreign)
+        XCTAssertEqual(store.route, .overview)
+        XCTAssertFalse(store.isEditorDirty)
+
+        store.editItem(kind: .board, id: "board_1")
+        draft = store.editorDraft()
+        draft.name = "Danach"
+        let savedAfterReload = await store.save(draft, preparedPhotos: [])
+        XCTAssertTrue(savedAfterReload)
+    }
+
+    func testReloadBringsBackPhotosOfAnEntryTheOtherMacStillHas() async throws {
+        let fixture = try await makeDataSafetyFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let store = fixture.makeStore()
+        await store.load()
+        await store.waitForPendingWrites()
+        let withBoard = store.snapshot
+        let deleted = await store.deleteItem(kind: .board, id: "board_1")
+        XCTAssertTrue(deleted)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.photoURL.path))
+        let otherMac = SQLiteInventoryRepository(databaseURL: fixture.layout.currentDatabaseURL)
+        _ = try await otherMac.loadSnapshot()
+        try await otherMac.saveSnapshot(withBoard)
+
+        await store.undoLastDeletion()
+        XCTAssertTrue(store.isReloadConfirmationPresented)
+        await store.reloadChangedCollection()
+
+        XCTAssertEqual(store.snapshot, withBoard)
+        XCTAssertNil(store.undoableDeletion)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.photoURL.path))
     }
 
     func testRestoreRecoversFromFailedLoad() async throws {

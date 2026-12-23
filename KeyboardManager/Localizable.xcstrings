@@ -1423,6 +1423,16 @@
         }
       }
     },
+    "Deine letzte Änderung ist nicht gespeichert. Beim Neuladen geht sie verloren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your last change is not saved. Reloading discards it."
+          }
+        }
+      }
+    },
     "Dekodierte Bildabmessungen weichen von den Backup-Metadaten ab.": {
       "localizations": {
         "en": {
@@ -1939,6 +1949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The collection is copied to the folder and stored there from now on. The collection in the previous folder stays there unchanged. Keeb Shelf then quits."
+          }
+        }
+      }
+    },
+    "Die Sammlung wurde inzwischen auf einem anderen Mac geändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The collection has been changed on another Mac in the meantime."
           }
         }
       }
@@ -3663,6 +3683,16 @@
         }
       }
     },
+    "Neu laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        }
+      }
+    },
     "Neue Einträge": {
       "localizations": {
         "en": {
@@ -3729,6 +3759,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not applied"
+          }
+        }
+      }
+    },
+    "Nicht gespeichert: Die Sammlung wurde inzwischen auf einem anderen Mac geändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved: the collection has been changed on another Mac in the meantime."
           }
         }
       }

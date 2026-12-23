@@ -1,3 +1,4 @@
+import SQLite3
 import XCTest
 
 @MainActor
@@ -123,6 +124,53 @@ final class KeyboardManagerUITests: XCTestCase {
         statistics.click()
 
         XCTAssertTrue(app.staticTexts["Noch keine Keyboards"].waitForExistence(timeout: 3))
+    }
+
+    func testChangeFromAnotherMacAsksToReloadAndKeepsTheTypedText() throws {
+        continueAfterFailure = false
+        let root = makeIsolatedRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let app = launchIsolatedApp(root: root)
+        defer { app.terminate() }
+        let capture = app.descendants(matching: .any)["sidebar.capture"]
+        let nameField = app.textFields["capture.name"]
+        let newBoard = app.buttons["Neues Board"].firstMatch
+
+        XCTAssertTrue(capture.waitForExistence(timeout: 3))
+        capture.click()
+        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        nameField.click()
+        nameField.typeText("Alpha")
+        app.typeKey("s", modifierFlags: .command)
+        XCTAssertTrue(newBoard.waitForExistence(timeout: 5))
+
+        // Another Mac saves into the shared folder.
+        var database: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(root.appendingPathComponent("inventory.sqlite").path, &database), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(database, "UPDATE app_snapshot SET updated_at = updated_at + 1;", nil, nil, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_changes(database), 1)
+        sqlite3_close(database)
+
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        nameField.click()
+        nameField.typeText("Beta")
+        app.typeKey("s", modifierFlags: .command)
+
+        let question = app.sheets.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        question.buttons["Abbrechen"].click()
+        XCTAssertEqual(nameField.value as? String, "Beta")
+
+        app.typeKey("s", modifierFlags: .command)
+        XCTAssertTrue(question.buttons["Neu laden"].waitForExistence(timeout: 5))
+        question.buttons["Neu laden"].click()
+        XCTAssertTrue(app.staticTexts["Alpha"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Beta"].exists)
+        XCTAssertFalse(nameField.exists)
     }
 
     private func makeIsolatedRoot() -> URL {

@@ -49,6 +49,39 @@ final class SQLiteInventoryRepositoryTests: XCTestCase {
         XCTAssertEqual(loaded, replacement)
     }
 
+    func testSaveKeepsAStateWrittenByAnotherMac() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let here = SQLiteInventoryRepository(databaseURL: fixture.databaseURL)
+        let otherMac = SQLiteInventoryRepository(databaseURL: fixture.databaseURL)
+        try await here.saveSnapshot(sampleSnapshot())
+        var foreign = try await otherMac.loadSnapshot()
+        foreign.boards[0].name = "Vom anderen Mac"
+        try await otherMac.saveSnapshot(foreign)
+
+        do {
+            try await here.saveSnapshot(sampleSnapshot())
+            XCTFail("A foreign change must not be overwritten")
+        } catch SQLiteInventoryRepositoryError.changedElsewhere {}
+
+        let reloaded = try await here.loadSnapshot()
+        XCTAssertEqual(reloaded, foreign)
+        try await here.saveSnapshot(sampleSnapshot())
+    }
+
+    func testSaveDetectsACollectionThatAppearedAfterAnEmptyStart() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let here = SQLiteInventoryRepository(databaseURL: fixture.databaseURL)
+        let empty = try await here.loadSnapshot()
+        try await SQLiteInventoryRepository(databaseURL: fixture.databaseURL).saveSnapshot(sampleSnapshot())
+
+        do {
+            try await here.saveSnapshot(empty)
+            XCTFail("The synced collection must not be replaced by an empty one")
+        } catch SQLiteInventoryRepositoryError.changedElsewhere {}
+    }
+
     func testSaveCreatesMissingParentDirectories() async throws {
         let fixture = try makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
