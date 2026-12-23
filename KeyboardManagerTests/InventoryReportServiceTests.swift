@@ -79,9 +79,9 @@ final class InventoryReportServiceTests: XCTestCase {
         )
         XCTAssertEqual(workbook.components(separatedBy: "<sheet ").count - 1, 6)
         XCTAssertTrue(switchSheet.contains("ySplit=\"4\""))
-        XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:U5\"/>"))
+        XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:V5\"/>"))
         XCTAssertTrue(switchSheet.contains("<c r=\"O5\" s=\"4\"><v>90</v></c>"))
-        XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"I5\" r:id=\"rId1\"/>"))
+        XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"K5\" r:id=\"rId1\"/>"))
         XCTAssertTrue(keycapRelationships.contains("https://example.com/keycaps"))
     }
 
@@ -136,16 +136,20 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertEqual(board.mainPhotoID, "photo_1")
 
         let keycap = try XCTUnwrap(report.sections[1].rows.first)
-        XCTAssertEqual(keycap.values[5], .text("Base, Numpad"))
-        XCTAssertEqual(keycap.values[6], .text("Testboard"))
-        XCTAssertEqual(keycap.values[8], .url("https://example.com/keycaps"))
+        XCTAssertEqual(report.sections[1].columns.map(\.title)[5...7], ["Preis", "Kits", "Kit-Preise"])
+        XCTAssertEqual(keycap.values[5], .text(BoardValueFormat.displayPrice(120, language: .german)))
+        XCTAssertEqual(keycap.values[6], .text("Base, Numpad"))
+        XCTAssertEqual(keycap.values[7], .text("Numpad \(BoardValueFormat.displayPrice(40, language: .german))"))
+        XCTAssertEqual(keycap.values[8], .text("Testboard"))
+        XCTAssertEqual(keycap.values[10], .url("https://example.com/keycaps"))
 
         let artisan = try XCTUnwrap(report.sections[2].rows.first)
         XCTAssertEqual(artisan.values[5], .text("blau, resin"))
         XCTAssertEqual(artisan.values[6], .text("Testboard"))
 
         let switchRow = try XCTUnwrap(report.sections[3].rows.first)
-        XCTAssertEqual(switchRow.values[17], .text("Testboard"))
+        XCTAssertEqual(switchRow.values[17], .text(BoardValueFormat.displayPrice(6, language: .german)))
+        XCTAssertEqual(switchRow.values[18], .text("Testboard"))
 
         for section in report.sections {
             XCTAssertTrue(
@@ -310,6 +314,8 @@ final class InventoryReportServiceTests: XCTestCase {
                     material: "PBT",
                     status: "owned",
                     kits: ["Base", "Numpad"],
+                    purchasePrice: 120,
+                    kitPrices: ["Numpad": 40],
                     sourceURL: "https://example.com/keycaps",
                     sourceShop: "Beispielshop",
                     mountedBoardID: "board_1",
@@ -337,6 +343,7 @@ final class InventoryReportServiceTests: XCTestCase {
                     operatingForce: "45 g",
                     bottomOutForce: "55 g",
                     quantity: 90,
+                    pricePerTen: 6,
                     createdAt: date,
                     updatedAt: date
                 )

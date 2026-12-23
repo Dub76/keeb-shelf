@@ -344,6 +344,8 @@ actor BackupExportService {
                 material: $0.material,
                 status: $0.status,
                 kits: $0.kits,
+                purchasePrice: $0.purchasePrice,
+                kitPrices: $0.kitPrices,
                 sourceUrl: $0.sourceURL,
                 sourceShop: $0.sourceShop,
                 mountedBoardId: $0.mountedBoardID,
@@ -402,6 +404,7 @@ actor BackupExportService {
                 ledDiffuser: switchSet.hasLEDDiffuser,
                 factoryLubed: switchSet.isFactoryLubed,
                 quantity: switchSet.quantity,
+                pricePer10: switchSet.pricePerTen,
                 mountedQuantity: installations.first?.quantity,
                 mountedBoardId: installations.first?.boardID,
                 installations: installations.map {
@@ -604,6 +607,8 @@ private struct V1ExportKeycapSet: Encodable {
     var material: String
     var status: String
     var kits: [String]
+    var purchasePrice: Decimal?
+    var kitPrices: [String: Decimal]?
     var sourceUrl: String
     var sourceShop: String
     var mountedBoardId: String?
@@ -657,6 +662,7 @@ private struct V1ExportSwitchSet: Encodable {
     var ledDiffuser: Bool
     var factoryLubed: Bool
     var quantity: Int
+    var pricePer10: Decimal?
     var mountedQuantity: Int?
     var mountedBoardId: String?
     var installations: [V1ExportSwitchInstallation]

@@ -222,6 +222,40 @@ final class BackupExportServiceTests: XCTestCase {
         }
     }
 
+    func testBackupKeepsKeycapAndSwitchPrices() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        var priced = fixture.snapshot
+        priced.keycapSets = [KeycapSet(
+            id: "keycap_prices",
+            name: "Preise",
+            kits: ["Base", "Novelties"],
+            purchasePrice: Decimal(string: "129.9"),
+            kitPrices: ["Novelties": Decimal(string: "45.5")!]
+        )]
+        priced.boards[0].keycapSetID = nil
+        priced.photos.removeAll { $0.owner.type == .keycapSet }
+        priced.switchSets[0].pricePerTen = Decimal(string: "6.5")
+        let url = fixture.directory.appendingPathComponent("prices.zip")
+
+        _ = try await fixture.service.export(snapshot: priced, to: url, exportedAt: fixture.exportedAt, appVersion: "test")
+
+        let restored = try await BackupArchiveReader().inspect(at: url).snapshot
+        let keycaps = try XCTUnwrap(restored.keycapSets.first { $0.id == "keycap_prices" })
+        XCTAssertEqual(keycaps.purchasePrice, Decimal(string: "129.9"))
+        XCTAssertEqual(keycaps.kitPrices, ["Novelties": Decimal(string: "45.5")!])
+        XCTAssertEqual(restored.switchSets.first?.pricePerTen, Decimal(string: "6.5"))
+
+        // Key names shared with the Windows/Linux app.
+        let archive = try Archive(url: url, accessMode: .read)
+        var manifest = Data()
+        _ = try archive.extract(try XCTUnwrap(archive["manifest.json"])) { manifest.append($0) }
+        let json = String(decoding: manifest, as: UTF8.self)
+        for key in ["purchasePrice", "kitPrices", "pricePer10"] {
+            XCTAssertTrue(json.contains("\"\(key)\""), key)
+        }
+    }
+
     func testBackupKeepsPCBsAndOmitsThemWhenEmpty() async throws {
         let fixture = try makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }

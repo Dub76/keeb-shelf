@@ -254,11 +254,19 @@ struct InventoryEditingService: Sendable {
         if let mainPhotoID = draft.mainPhotoID, !validPhotoIDs.contains(mainPhotoID) {
             throw InventoryEditingError.invalidMainPhoto
         }
-        if draft.kind == .board {
-            let price = draft.purchasePriceText.trimmed
-            if !price.isEmpty, BoardValueFormat.parsePrice(price) == nil {
+        var priceTexts: [String] = []
+        if [.board, .keycapSet, .switchSet].contains(draft.kind) {
+            priceTexts.append(draft.purchasePriceText)
+        }
+        if draft.kind == .keycapSet {
+            priceTexts += draft.normalizedListEntries.compactMap { draft.kitPriceTexts[$0] }
+        }
+        for price in priceTexts.map(\.trimmed) where !price.isEmpty {
+            guard BoardValueFormat.parsePrice(price) != nil else {
                 throw InventoryEditingError.invalidPrice(price)
             }
+        }
+        if draft.kind == .board {
             let grams = draft.weightGramsText.trimmed
             if !grams.isEmpty, BoardValueFormat.parseGrams(grams) == nil {
                 throw InventoryEditingError.invalidWeightGrams(grams)
@@ -377,6 +385,10 @@ struct InventoryEditingService: Sendable {
     }
 
     private func saveKeycapSet(_ draft: InventoryDraft, in snapshot: inout InventorySnapshot, now: Date) {
+        var kitPrices: [String: Decimal] = [:]
+        for kit in draft.normalizedListEntries {
+            kitPrices[kit] = draft.kitPriceTexts[kit].flatMap(BoardValueFormat.parsePrice)
+        }
         let item = KeycapSet(
             id: draft.id,
             name: draft.normalizedName,
@@ -385,6 +397,8 @@ struct InventoryEditingService: Sendable {
             material: draft.material.trimmed,
             status: draft.status.trimmed,
             kits: draft.normalizedListEntries,
+            purchasePrice: BoardValueFormat.parsePrice(draft.purchasePriceText),
+            kitPrices: kitPrices.isEmpty ? nil : kitPrices,
             sourceURL: draft.sourceURL.trimmed,
             sourceShop: draft.sourceShop.trimmed,
             mountedBoardID: draft.mountedBoardID,
@@ -488,6 +502,7 @@ struct InventoryEditingService: Sendable {
             hasLEDDiffuser: draft.hasLEDDiffuser,
             isFactoryLubed: draft.isFactoryLubed,
             quantity: draft.quantity,
+            pricePerTen: BoardValueFormat.parsePrice(draft.purchasePriceText),
             importedBoardText: draft.importedBoardText,
             importedBoardAllocations: draft.importedBoardAllocations,
             importSource: draft.importSource,

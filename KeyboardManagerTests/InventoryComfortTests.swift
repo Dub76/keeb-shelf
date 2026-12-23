@@ -363,6 +363,38 @@ final class InventoryComfortTests: XCTestCase {
         XCTAssertEqual(preview.errors.map(\.row), [3])
     }
 
+    func testKeycapAndSwitchPricesRoundTripThroughCSV() throws {
+        var source = InventorySnapshot.empty
+        source.keycapSets = [KeycapSet(
+            id: "k",
+            name: "GMK Olivia",
+            kits: ["Base", "Novelties", "Spacebars"],
+            purchasePrice: Decimal(string: "129.9"),
+            kitPrices: ["Novelties": Decimal(string: "45.5")!, "Spacebars": 30]
+        )]
+        source.switchSets = [SwitchSet(id: "s", name: "Oil King", pricePerTen: Decimal(string: "6.5"))]
+
+        let keycapText = InventoryCSV.export(source, kind: .keycapSet)
+        XCTAssertTrue(keycapText.contains("\"Novelties: 45,5; Spacebars: 30\""))
+        let editing = InventoryEditingService()
+        let keycaps = try XCTUnwrap(InventoryCSV.preview(keycapText, kind: .keycapSet, in: .empty).drafts.first)
+        let importedKeycaps = try editing.saving(keycaps, newPhotos: [], in: .empty).snapshot.keycapSets[0]
+        XCTAssertEqual(importedKeycaps.purchasePrice, source.keycapSets[0].purchasePrice)
+        XCTAssertEqual(importedKeycaps.kitPrices, source.keycapSets[0].kitPrices)
+
+        let switchText = InventoryCSV.export(source, kind: .switchSet)
+        XCTAssertTrue(switchText.contains("Preis je 10 (€)"))
+        let switches = try XCTUnwrap(InventoryCSV.preview(switchText, kind: .switchSet, in: .empty).drafts.first)
+        XCTAssertEqual(
+            try editing.saving(switches, newPhotos: [], in: .empty).snapshot.switchSets[0].pricePerTen,
+            Decimal(string: "6.5")
+        )
+
+        let bad = try InventoryCSV.preview("Name;Kits;Kit-Preise (€)\nA;Base;Base 12\n", kind: .keycapSet, in: .empty)
+        XCTAssertEqual(bad.errors.map(\.row), [2])
+        XCTAssertFalse(InventoryCSV.export(source, kind: .artisanSet).contains("Preis"))
+    }
+
     @MainActor
     func testStoreCSVImportWritesOnceAndCanBeUndone() async throws {
         let repository = InMemoryInventoryRepository(snapshot: InventorySnapshot(

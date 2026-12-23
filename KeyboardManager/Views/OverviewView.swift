@@ -182,10 +182,18 @@ struct OverviewView: View {
                         .width(min: 90, ideal: 140)
                     TableColumn("Profil", value: \.profile)
                         .width(min: 70, ideal: 100)
+                    TableColumn("Preis", value: \.priceValue) { row in
+                        Text(row.priceText)
+                    }
+                    .width(min: 60, ideal: 80)
                     TableColumn("Kits") { row in
                         summaryCell(row.contentsSummary)
                     }
                     .width(min: 160, ideal: 260)
+                    TableColumn("Kit-Preise") { row in
+                        summaryCell(row.kitPricesSummary)
+                    }
+                    .width(min: 120, ideal: 200)
                     TableColumn("Board") { row in
                         summaryCell(row.mountedBoardSummary)
                     }
@@ -235,6 +243,10 @@ struct OverviewView: View {
                             .monospacedDigit()
                     }
                     .width(min: 170, ideal: 210)
+                    TableColumn("Preis je 10 Stück", value: \.priceValue) { row in
+                        Text(row.priceText)
+                    }
+                    .width(min: 90, ideal: 115)
                     TableColumn("Board") { row in
                         summaryCell(row.mountedBoardSummary)
                     }

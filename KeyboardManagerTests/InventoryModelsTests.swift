@@ -215,6 +215,103 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + "-shm"))
     }
 
+    func testKeycapAndSwitchPricesAreSavedShownAndOptional() throws {
+        var keycaps = InventoryDraft(kind: .keycapSet, id: "k")
+        keycaps.name = "GMK Olivia"
+        keycaps.purchasePriceText = "129,90"
+        keycaps.listEntries = ["Base", " Novelties", "Spacebars"]
+        keycaps.kitPriceTexts = ["Novelties": "45", "Spacebars": " ", "Entfernt": "99"]
+        var switches = InventoryDraft(kind: .switchSet, id: "s")
+        switches.name = "Oil King"
+        switches.purchasePriceText = "6,50"
+
+        let editing = InventoryEditingService()
+        var snapshot = try editing.saving(keycaps, newPhotos: [], in: .empty).snapshot
+        snapshot = try editing.saving(switches, newPhotos: [], in: snapshot).snapshot
+
+        XCTAssertEqual(snapshot.keycapSets[0].purchasePrice, Decimal(string: "129.9"))
+        XCTAssertEqual(snapshot.keycapSets[0].kitPrices, ["Novelties": 45])
+        XCTAssertEqual(snapshot.switchSets[0].pricePerTen, Decimal(string: "6.5"))
+
+        let encoded = try JSONEncoder().encode(snapshot)
+        XCTAssertEqual(try JSONDecoder().decode(InventorySnapshot.self, from: encoded), snapshot)
+
+        let keycapRow = try XCTUnwrap(InventoryQuery.items(in: snapshot, kind: .keycapSet).first)
+        XCTAssertEqual(keycapRow.priceValue, Decimal(string: "129.9"))
+        XCTAssertTrue(keycapRow.kitPricesSummary.hasPrefix("Novelties "))
+        let switchRow = try XCTUnwrap(InventoryQuery.items(in: snapshot, kind: .switchSet).first)
+        XCTAssertEqual(switchRow.priceValue, Decimal(string: "6.5"))
+
+        let reopened = InventoryDraft(keycapSet: snapshot.keycapSets[0])
+        XCTAssertEqual(reopened.kitPriceTexts.mapValues(BoardValueFormat.parsePrice), ["Novelties": 45])
+
+        keycaps.kitPriceTexts["Base"] = "teuer"
+        XCTAssertThrowsError(try editing.saving(keycaps, newPhotos: [], in: .empty)) {
+            XCTAssertEqual($0 as? InventoryEditingError, .invalidPrice("teuer"))
+        }
+        switches.purchasePriceText = "-1"
+        XCTAssertThrowsError(try editing.saving(switches, newPhotos: [], in: .empty)) {
+            XCTAssertEqual($0 as? InventoryEditingError, .invalidPrice("-1"))
+        }
+    }
+
+    func testComponentsSavedBeforePricesExistedStillDecode() throws {
+        var snapshot = InventorySnapshot.empty
+        snapshot.keycapSets = [KeycapSet(id: "k", name: "Alt", kits: ["Base"])]
+        snapshot.switchSets = [SwitchSet(id: "s", name: "Alt")]
+        let data = try JSONEncoder().encode(snapshot)
+        let json = String(decoding: data, as: UTF8.self)
+        for key in ["purchasePrice", "kitPrices", "pricePerTen"] {
+            XCTAssertFalse(json.contains(key), key)
+        }
+        let decoded = try JSONDecoder().decode(InventorySnapshot.self, from: data)
+        XCTAssertNil(decoded.keycapSets[0].kitPrices)
+        XCTAssertNil(decoded.switchSets[0].pricePerTen)
+    }
+
+    func testRenamedKitKeepsItsPrice() {
+        var draft = InventoryDraft(kind: .keycapSet)
+        draft.listEntries = ["Base", "Novelties"]
+        draft.kitPriceTexts = ["Base": "120", "Novelties": "45"]
+
+        draft.updateListEntries(["Base", " Novelty"])
+        XCTAssertEqual(draft.kitPriceTexts, ["Base": "120", "Novelty": "45"])
+
+        // Cleared and typed again.
+        draft.updateListEntries(["Base", ""])
+        draft.updateListEntries(["Base", "Accents"])
+        XCTAssertEqual(draft.kitPriceTexts, ["Base": "120", "Accents": "45"])
+
+        // A removed kit does not pass its price on to a new one.
+        draft.updateListEntries(["Base", ""])
+        draft.updateListEntries(["Base"])
+        draft.updateListEntries(["Base", ""])
+        draft.updateListEntries(["Base", "Spacebars"])
+        XCTAssertEqual(draft.kitPriceTexts, ["Base": "120"])
+
+        draft.kitPriceTexts["Spacebars"] = "30"
+        draft.updateListEntries(["Spacebars", "Base"])
+        XCTAssertEqual(draft.kitPriceTexts, ["Base": "120", "Spacebars": "30"])
+    }
+
+    func testKitKeepsItsPriceWhenItsNamePassesAnotherKit() {
+        func type(_ prices: [String: String], _ steps: [String]...) -> [String: String] {
+            var draft = InventoryDraft(kind: .keycapSet)
+            draft.listEntries = steps[0]
+            draft.kitPriceTexts = prices
+            steps.dropFirst().forEach { draft.updateListEntries($0) }
+            return draft.kitPriceTexts
+        }
+        let both = ["Base": "100", "Base2": "20"]
+        XCTAssertEqual(type(["Base2": "20"], ["Base", "Base2"], ["Base", "Base"], ["Base", "Base3"]), ["Base3": "20"])
+        XCTAssertEqual(type(both, ["Base", "Base2"], ["Base", "Base"], ["Base", "Base3"]), ["Base": "100", "Base3": "20"])
+        XCTAssertEqual(type(both, ["Base2", "Base"], ["Base", "Base"], ["Base3", "Base"]), ["Base": "100", "Base3": "20"])
+        // The other kit is renamed while the name is doubled.
+        XCTAssertEqual(type(both, ["Base", "Base2"], ["Base", "Base"], ["Core", "Base"]), ["Core": "100", "Base": "20"])
+        // The price of a removed kit does not replace the one of the renamed kit.
+        XCTAssertEqual(type(both, ["Base", "Base2"], ["Base"], ["Base2"], ["Base25"]), ["Base25": "100"])
+    }
+
     func testPriceAndGramsParsing() {
         let cases: [(String, Decimal?)] = [
             ("349,99", Decimal(string: "349.99")),

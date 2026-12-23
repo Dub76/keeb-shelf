@@ -271,6 +271,12 @@ struct CaptureView: View {
                 TextField("Kits, durch Komma getrennt", text: listEntriesBinding)
                 sourceFields
             }
+            Section("Kauf") {
+                TextField("Preis (€)", text: $draft.purchasePriceText)
+                ForEach(draft.normalizedListEntries, id: \.self) { kit in
+                    TextField(L10n.text("Preis für %@ (€)", arguments: kit), text: kitPriceBinding(kit))
+                }
+            }
         case .artisanSet:
             Section("Artisan") {
                 TextField("Tags, durch Komma getrennt", text: listEntriesBinding)
@@ -334,6 +340,7 @@ struct CaptureView: View {
                     }
                 }
                 TextField("Gesamtbestand", value: $draft.quantity, format: .number)
+                TextField("Preis je 10 Stück (€)", text: $draft.purchasePriceText)
                 Toggle("LED-Diffusor", isOn: $draft.hasLEDDiffuser)
                 Toggle("Werkseitig geschmiert", isOn: $draft.isFactoryLubed)
             }
@@ -627,7 +634,14 @@ struct CaptureView: View {
     private var listEntriesBinding: Binding<String> {
         Binding(
             get: { draft.listEntries.joined(separator: ", ") },
-            set: { draft.listEntries = $0.components(separatedBy: ",") }
+            set: { draft.updateListEntries($0.components(separatedBy: ",")) }
+        )
+    }
+
+    private func kitPriceBinding(_ kit: String) -> Binding<String> {
+        Binding(
+            get: { draft.kitPriceTexts[kit] ?? "" },
+            set: { draft.kitPriceTexts[kit] = $0 }
         )
     }
 

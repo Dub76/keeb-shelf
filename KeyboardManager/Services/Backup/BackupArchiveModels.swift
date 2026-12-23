@@ -86,6 +86,8 @@ struct V1KeycapSet: Decodable, Sendable {
     var material: String?
     var status: String?
     var kits: [String]?
+    var purchasePrice: Decimal?
+    var kitPrices: [String: Decimal]?
     var sourceUrl: String?
     var sourceShop: String?
     var mountedBoardId: String?
@@ -139,6 +141,7 @@ struct V1SwitchSet: Decodable, Sendable {
     var ledDiffuser: Bool?
     var factoryLubed: Bool?
     var quantity: Int?
+    var pricePer10: Decimal?
     var mountedQuantity: Int?
     var mountedBoardId: String?
     var installations: [V1SwitchInstallation]?
