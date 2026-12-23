@@ -19,7 +19,10 @@ struct KeyboardManagerApp: App {
         ) == nil
         let environment = ProcessInfo.processInfo.environment
         // A unit-test host must not compete with the user's running app.
-        if environment["XCTestConfigurationFilePath"] == nil {
+        // Locking would create a missing chosen folder, an empty one next to the moved original.
+        let isChosenFolderMissing = InventoryStorageLayout.usesChosenFolder
+            && !FileManager.default.fileExists(atPath: InventoryStorageLayout.default.rootURL.path)
+        if environment["XCTestConfigurationFilePath"] == nil, !isChosenFolderMissing {
             let lockDirectory = environment["KEYBOARD_MANAGER_UI_TEST_ROOT"]
                 .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
                 ?? InventoryStorageLayout.default.rootURL

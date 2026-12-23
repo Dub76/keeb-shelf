@@ -93,7 +93,7 @@ actor PhotoImportService {
             }
             guard seen.insert(url).inserted else { continue }
 
-            let host = url.host(percentEncoded: false) ?? "unbekannter Host"
+            let host = url.host(percentEncoded: false) ?? L10n.text("unbekannter Host")
             let result: ExternalImageFetchResult
             do {
                 result = try await externalImageFetcher.fetch(
@@ -326,7 +326,7 @@ actor PhotoImportService {
         let fallback = fallbackURL.lastPathComponent.removingPercentEncoding
         let rawName = candidate?.isEmpty == false ? candidate : fallback
         let fileName = URL(fileURLWithPath: rawName ?? "").lastPathComponent
-        return fileName.isEmpty ? "Externes Importbild" : fileName
+        return fileName.isEmpty ? L10n.text("Externes Importbild") : fileName
     }
 
     private func scaledImage(
@@ -555,7 +555,7 @@ struct URLSessionExternalImageFetcher: ExternalImageFetching {
               (200..<300).contains(httpResponse.statusCode),
               let responseURL = httpResponse.url else {
             throw PhotoImportError.invalidExternalResponse(
-                url.host(percentEncoded: false) ?? "unbekannter Host"
+                url.host(percentEncoded: false) ?? L10n.text("unbekannter Host")
             )
         }
         let tooLarge = PhotoImportError.tooLarge(

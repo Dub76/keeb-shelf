@@ -69,7 +69,9 @@ final class InventoryStore {
     }
 
     init(
-        repository: any InventoryRepository = SQLiteInventoryRepository(),
+        repository: any InventoryRepository = SQLiteInventoryRepository(
+            requiresDatabase: InventoryStorageLayout.usesChosenFolder
+        ),
         backupRestoreService: BackupRestoreService = BackupRestoreService(),
         backupExportService: BackupExportService = BackupExportService(),
         reportExportService: InventoryReportExportService = InventoryReportExportService(),
@@ -626,7 +628,7 @@ final class InventoryStore {
             selectedKind = draft.kind
             selectedItemID = draft.id
             isEditorDirty = false
-            editorSaveState = .saved("„\(draft.normalizedName)“ wurde gespeichert.")
+            editorSaveState = .saved(L10n.text("„%@“ wurde gespeichert.", arguments: draft.normalizedName))
             scheduleAutomaticBackup()
             scheduleOverviewRestore(kind: draft.kind, itemID: draft.id)
             route = .overview
@@ -679,7 +681,7 @@ final class InventoryStore {
                 selectedItemID = nil
             }
             isEditorDirty = false
-            editorSaveState = .saved("Der Eintrag wurde gelöscht.")
+            editorSaveState = .saved(L10n.text("Der Eintrag wurde gelöscht."))
             scheduleAutomaticBackup()
             if wasEditing {
                 scheduleOverviewRestore(kind: kind, itemID: nil)

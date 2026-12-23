@@ -131,6 +131,16 @@
         }
       }
     },
+    "„%@“ wurde gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was saved."
+          }
+        }
+      }
+    },
     "„%@“ wurde wiederhergestellt.": {
       "localizations": {
         "en": {
@@ -197,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ without a name cannot be imported."
+          }
+        }
+      }
+    },
+    "%@ und %lld weiteren Hosts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %lld more hosts"
           }
         }
       }
@@ -563,6 +583,36 @@
         }
       }
     },
+    "Alle Formate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All formats"
+          }
+        }
+      }
+    },
+    "Alle Hersteller": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All manufacturers"
+          }
+        }
+      }
+    },
+    "Alle Kräfte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All forces"
+          }
+        }
+      }
+    },
     "Alle Materialien": {
       "localizations": {
         "en": {
@@ -583,12 +633,32 @@
         }
       }
     },
+    "Alle Profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All profiles"
+          }
+        }
+      }
+    },
     "Alle Status": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "All statuses"
+          }
+        }
+      }
+    },
+    "Alle Typen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All types"
           }
         }
       }
@@ -823,6 +893,16 @@
         }
       }
     },
+    "Backup gespeichert: %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup saved: %@ · %@"
+          }
+        }
+      }
+    },
     "Backup gespeichert.": {
       "localizations": {
         "en": {
@@ -953,6 +1033,16 @@
         }
       }
     },
+    "Bericht gespeichert: %@ · %lld Einträge · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report saved: %@ · %lld entries · %@"
+          }
+        }
+      }
+    },
     "Bericht sichern": {
       "localizations": {
         "en": {
@@ -1053,6 +1143,16 @@
         }
       }
     },
+    "Bestandszähler oder Beziehungen weichen nach dem Rücklesen ab.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inventory counts or relations differ after reading the backup back."
+          }
+        }
+      }
+    },
     "Bestellt": {
       "localizations": {
         "en": {
@@ -1123,6 +1223,16 @@
         }
       }
     },
+    "Boards": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boards"
+          }
+        }
+      }
+    },
     "Boards referenzieren nicht vorhandene Keycap-Sets.": {
       "localizations": {
         "en": {
@@ -1159,6 +1269,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bottom-out"
+          }
+        }
+      }
+    },
+    "Bottom-out Force": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom-out Force"
           }
         }
       }
@@ -1623,6 +1743,16 @@
         }
       }
     },
+    "Der Eintrag wurde gelöscht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The entry was deleted."
+          }
+        }
+      }
+    },
     "Der Eintrag, seine Fotos und seine Beziehungen werden konsistent entfernt.": {
       "localizations": {
         "en": {
@@ -1679,6 +1809,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The saved inventory is unreadable: %@"
+          }
+        }
+      }
+    },
+    "Der Installer konnte nicht geöffnet werden. Bitte lade das Update erneut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installer could not be opened. Please download the update again."
           }
         }
       }
@@ -2543,6 +2683,36 @@
         }
       }
     },
+    "Exportiert Keyboards, Keycap-Sets, Artisans, Switches und PCBs.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exports keyboards, keycap sets, artisans, switches and PCBs."
+          }
+        }
+      }
+    },
+    "Exportiert nur den Bereich „%@“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exports only the “%@” section."
+          }
+        }
+      }
+    },
+    "Externe Bildadressen (%lld) werden aus Datenschutzgründen nicht automatisch geladen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External image addresses (%lld) are not loaded automatically, to protect your privacy."
+          }
+        }
+      }
+    },
     "Externe Importbilder": {
       "localizations": {
         "en": {
@@ -2773,6 +2943,16 @@
         }
       }
     },
+    "Fotodatei fehlt oder besitzt eine falsche Größe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A photo file is missing or has the wrong size."
+          }
+        }
+      }
+    },
     "Fotoimport fehlgeschlagen": {
       "localizations": {
         "en": {
@@ -2983,6 +3163,16 @@
         }
       }
     },
+    "Gespeichert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
     "Gespeichert · %@": {
       "localizations": {
         "en": {
@@ -3129,6 +3319,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "HTTPS source address"
+          }
+        }
+      }
+    },
+    "Im bisherigen Ordner gibt es keine Sammlung zum Kopieren. Im neuen Ordner beginnt eine leere Sammlung. Keeb Shelf wird danach beendet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no collection in the previous folder to copy. An empty collection starts in the new folder. Keeb Shelf then quits."
+          }
+        }
+      }
+    },
+    "Im Datenordner „%@“ wurde keine Sammlung gefunden. Verbinde das Laufwerk oder warte auf iCloud und versuche es erneut. Wurde der Ordner verschoben, wähle ihn in den Einstellungen unter „Datenordner“ neu aus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No collection was found in the data folder “%@”. Connect the drive or wait for iCloud and try again. If the folder was moved, choose it again in Settings under “Data folder”."
           }
         }
       }
@@ -3409,6 +3619,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keeb Shelf is already running."
+          }
+        }
+      }
+    },
+    "Keeb Shelf verbindet sich einmalig mit %@. Die Antworten werden nur über HTTPS geladen, als Bilder geprüft und erst beim Speichern in den lokalen Fotobestand übernommen. Die externen Bildadressen werden danach aus diesem Eintrag entfernt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeb Shelf connects once to %@. The responses are loaded over HTTPS only, checked as images and added to the local photos only when you save. The external image addresses are then removed from this entry."
           }
         }
       }
@@ -5003,6 +5223,16 @@
         }
       }
     },
+    "Total Travel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Travel"
+          }
+        }
+      }
+    },
     "Trotzdem öffnen": {
       "localizations": {
         "en": {
@@ -5079,6 +5309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scope"
+          }
+        }
+      }
+    },
+    "unbekannter Host": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown host"
           }
         }
       }

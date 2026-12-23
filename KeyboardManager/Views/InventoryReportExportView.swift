@@ -78,9 +78,9 @@ struct InventoryReportExportView: View {
     private var scopeDescription: String {
         switch options.scope {
         case .all:
-            "Exportiert Keyboards, Keycap-Sets, Artisans und Switches."
+            L10n.text("Exportiert Keyboards, Keycap-Sets, Artisans, Switches und PCBs.")
         case .current:
-            "Exportiert nur den Bereich „\(currentKind.displayName)“."
+            L10n.text("Exportiert nur den Bereich „%@“.", arguments: currentKind.displayName)
         }
     }
 }

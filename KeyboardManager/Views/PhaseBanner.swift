@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PhaseBanner: View {
-    var title: String
+    var title: LocalizedStringKey
     var message: String
 
     var body: some View {

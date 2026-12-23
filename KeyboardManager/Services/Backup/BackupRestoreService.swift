@@ -201,7 +201,7 @@ struct BackupRestoreService: Sendable {
                     let checksum = try archive.extract(entry, to: destinationURL, skipCRC32: false)
                     guard checksum == plan.checksum else {
                         throw BackupRestoreServiceError.photoExtraction(
-                            "CRC-Prüfung fehlgeschlagen: \(plan.sourceEntryPath)"
+                            L10n.text("CRC-Prüfung fehlgeschlagen: %@", arguments: plan.sourceEntryPath)
                         )
                     }
                 } catch let error as BackupRestoreServiceError {
@@ -228,7 +228,7 @@ struct BackupRestoreService: Sendable {
                 guard values.isRegularFile == true,
                       Int64(values.fileSize ?? -1) == plan.uncompressedByteCount else {
                     throw BackupRestoreServiceError.verification(
-                        "Fotodatei fehlt oder besitzt eine falsche Größe."
+                        L10n.text("Fotodatei fehlt oder besitzt eine falsche Größe.")
                     )
                 }
             }

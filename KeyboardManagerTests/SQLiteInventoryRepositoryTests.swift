@@ -15,6 +15,36 @@ final class SQLiteInventoryRepositoryTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.databaseURL.path))
     }
 
+    func testChosenFolderWithoutDatabaseIsNeverTreatedAsAnEmptyCollection() async throws {
+        let fixture = try makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let folder = fixture.directory.appendingPathComponent("Sammlung", isDirectory: true)
+        let databaseURL = InventoryStorageLayout(rootURL: folder).currentDatabaseURL
+        try SQLiteInventoryRepository.createEmptyDatabase(at: databaseURL)
+        let repository = SQLiteInventoryRepository(databaseURL: databaseURL, requiresDatabase: true)
+        let empty = try await repository.loadSnapshot()
+        XCTAssertEqual(empty.counts.totalItems, 0)
+        try await repository.saveSnapshot(sampleSnapshot())
+
+        let moved = fixture.directory.appendingPathComponent("Verschoben", isDirectory: true)
+        try FileManager.default.moveItem(at: folder, to: moved)
+        do {
+            _ = try await repository.loadSnapshot()
+            XCTFail("A moved folder must not load as an empty collection")
+        } catch let SQLiteInventoryRepositoryError.collectionMissing(path) {
+            XCTAssertTrue(path.hasSuffix("/Sammlung"), path)
+        }
+        do {
+            try await repository.saveSnapshot(sampleSnapshot())
+            XCTFail("Saving must not start a second collection at the old place")
+        } catch SQLiteInventoryRepositoryError.collectionMissing {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+
+        try FileManager.default.moveItem(at: moved, to: folder)
+        let loaded = try await repository.loadSnapshot()
+        XCTAssertEqual(loaded, sampleSnapshot())
+    }
+
     func testSnapshotRoundTripsThroughSQLiteAndPassesIntegrityCheck() async throws {
         let fixture = try makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.directory) }
