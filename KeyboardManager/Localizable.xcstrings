@@ -171,6 +171,16 @@
         }
       }
     },
+    "%@ entfernen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        }
+      }
+    },
     "%@ erfassen": {
       "localizations": {
         "en": {
@@ -227,6 +237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ library"
+          }
+        }
+      }
+    },
+    "%@: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld"
           }
         }
       }
@@ -427,6 +447,16 @@
         }
       }
     },
+    "%lld verbaut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld installed"
+          }
+        }
+      }
+    },
     "%lld von %lld": {
       "localizations": {
         "de": {
@@ -439,6 +469,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%lld von %lld verbaut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld installed"
           }
         }
       }
@@ -619,6 +659,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Discard changes"
+          }
+        }
+      }
+    },
+    "Änderungen verwerfen und beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard changes and quit"
           }
         }
       }
@@ -863,6 +913,16 @@
         }
       }
     },
+    "Beenden und installieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit and Install"
+          }
+        }
+      }
+    },
     "Beim Start wird höchstens einmal täglich nach stabilen GitHub-Releases gesucht.": {
       "localizations": {
         "en": {
@@ -1049,6 +1109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Board"
+          }
+        }
+      }
+    },
+    "Board hinzufügen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add board…"
           }
         }
       }
@@ -1573,6 +1643,26 @@
         }
       }
     },
+    "Der geladene Installer stimmt nicht mit der veröffentlichten Prüfsumme überein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The downloaded installer does not match the published checksum."
+          }
+        }
+      }
+    },
+    "Der geöffnete Eintrag ist nicht gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The open entry is not saved."
+          }
+        }
+      }
+    },
     "Der Gesamtbestand darf nicht negativ sein.": {
       "localizations": {
         "en": {
@@ -1663,6 +1753,16 @@
         }
       }
     },
+    "Der Update-Server hat keine gültige Antwort geliefert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update server did not send a valid response."
+          }
+        }
+      }
+    },
     "Der vorhandene Datenordner ist kein reguläres Verzeichnis.": {
       "localizations": {
         "en": {
@@ -1739,6 +1839,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "The dropped items are not images."
+          }
+        }
+      }
+    },
+    "Die App folgt Hell- oder Dunkelmodus von macOS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app follows the light or dark mode of macOS."
+          }
+        }
+      }
+    },
+    "Die App ist aktuell.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app is up to date."
+          }
+        }
+      }
+    },
+    "Die App verwendet den hellen Modus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app uses light mode."
           }
         }
       }
@@ -1869,6 +1999,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The import warnings were removed and recorded in the notes."
+          }
+        }
+      }
+    },
+    "Die installierte App-Version konnte nicht gelesen werden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installed app version could not be read."
           }
         }
       }
@@ -2009,6 +2149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The linked item “%@” no longer exists."
+          }
+        }
+      }
+    },
+    "Die veröffentlichte Prüfsumme ist ungültig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The published checksum is invalid."
           }
         }
       }
@@ -2603,6 +2753,26 @@
         }
       }
     },
+    "Foto groß ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View large photo"
+          }
+        }
+      }
+    },
+    "Foto in Großansicht öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open photo in large view"
+          }
+        }
+      }
+    },
     "Fotoimport fehlgeschlagen": {
       "localizations": {
         "en": {
@@ -2689,6 +2859,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "For “%@”, %lld of %lld switches would be installed."
+          }
+        }
+      }
+    },
+    "Für dieses Repository wurde noch kein Release veröffentlicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No release has been published for this repository yet."
+          }
+        }
+      }
+    },
+    "Für dieses Update fehlt die veröffentlichte Prüfsumme.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The published checksum for this update is missing."
+          }
+        }
+      }
+    },
+    "Für dieses Update wurde kein macOS-Installer gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No macOS installer was found for this update."
           }
         }
       }
@@ -2819,6 +3019,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weight material: %@"
+          }
+        }
+      }
+    },
+    "Groß ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View large"
+          }
+        }
+      }
+    },
+    "Großansicht schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close large view"
           }
         }
       }
@@ -3043,6 +3263,26 @@
         }
       }
     },
+    "Installer wird geladen und geprüft …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading and verifying the installer…"
+          }
+        }
+      }
+    },
+    "Installierte Version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed version"
+          }
+        }
+      }
+    },
     "Inventareinträge referenzieren nicht vorhandene Fotos.": {
       "localizations": {
         "en": {
@@ -3069,6 +3309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yes"
+          }
+        }
+      }
+    },
+    "Jetzt laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Now"
           }
         }
       }
@@ -3403,6 +3653,16 @@
         }
       }
     },
+    "Laden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        }
+      }
+    },
     "Layout": {
       "localizations": {
         "en": {
@@ -3613,6 +3873,16 @@
         }
       }
     },
+    "Nach Updates suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates"
+          }
+        }
+      }
+    },
     "Nach vorne": {
       "localizations": {
         "en": {
@@ -3633,7 +3903,27 @@
         }
       }
     },
+    "Nächstes Foto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next photo"
+          }
+        }
+      }
+    },
     "Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Name / Bezeichnung": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -3823,6 +4113,16 @@
         }
       }
     },
+    "Noch auf keinem Board installiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not installed on any board yet."
+          }
+        }
+      }
+    },
     "Noch keine %@": {
       "localizations": {
         "en": {
@@ -3869,6 +4169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No switch sets yet."
+          }
+        }
+      }
+    },
+    "Noch keine Switches zugeordnet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No switches assigned yet."
           }
         }
       }
@@ -3939,6 +4249,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Operating Force": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operating Force"
           }
         }
       }
@@ -4323,6 +4643,16 @@
         }
       }
     },
+    "Set": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        }
+      }
+    },
     "Set-Inhalt": {
       "localizations": {
         "en": {
@@ -4389,6 +4719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sort"
+          }
+        }
+      }
+    },
+    "Später": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
           }
         }
       }
@@ -4523,6 +4863,16 @@
         }
       }
     },
+    "Suche nach Updates …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for updates…"
+          }
+        }
+      }
+    },
     "Suche: %@": {
       "localizations": {
         "en": {
@@ -4539,6 +4889,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Switch"
+          }
+        }
+      }
+    },
+    "Switch hinzufügen …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add switch…"
+          }
+        }
+      }
+    },
+    "Switch Type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Type"
           }
         }
       }
@@ -4763,6 +5133,56 @@
         }
       }
     },
+    "Update fehlgeschlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update failed"
+          }
+        }
+      }
+    },
+    "Update jetzt installieren?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the update now?"
+          }
+        }
+      }
+    },
+    "Update verfügbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update available"
+          }
+        }
+      }
+    },
+    "Updateprüfung fehlgeschlagen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed: %@"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updates"
+          }
+        }
+      }
+    },
     "Verbaut": {
       "localizations": {
         "en": {
@@ -4823,6 +5243,46 @@
         }
       }
     },
+    "Version %@ ist geladen, aber noch nicht installiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is downloaded but not installed yet."
+          }
+        }
+      }
+    },
+    "Version %@ ist verfügbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is available."
+          }
+        }
+      }
+    },
+    "Version %@ ist verfügbar. Der Installer wird vor dem Öffnen gegen die veröffentlichte SHA-256-Prüfsumme geprüft.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is available. The installer is checked against the published SHA-256 checksum before it is opened."
+          }
+        }
+      }
+    },
+    "Verwerfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      }
+    },
     "Vorhanden": {
       "localizations": {
         "en": {
@@ -4869,6 +5329,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Previous entry"
+          }
+        }
+      }
+    },
+    "Vorheriges Foto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous photo"
           }
         }
       }
@@ -5039,6 +5509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Row %lld%@"
+          }
+        }
+      }
+    },
+    "Ziehe danach im Installationsfenster Keeb Shelf auf „Applications“ und wähle „Ersetzen“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then drag Keeb Shelf onto “Applications” in the installer window and choose “Replace”."
           }
         }
       }

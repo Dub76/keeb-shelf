@@ -187,6 +187,30 @@ final class KeyboardManagerUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Alpha"].exists)
     }
 
+    func testQuittingAsksBeforeDiscardingAnUnsavedEntry() {
+        continueAfterFailure = false
+        let app = launchIsolatedApp()
+        defer { app.terminate() }
+        let capture = app.descendants(matching: .any)["sidebar.capture"]
+        let nameField = app.textFields["capture.name"]
+        XCTAssertTrue(capture.waitForExistence(timeout: 3))
+        capture.click()
+        XCTAssertTrue(nameField.waitForExistence(timeout: 3))
+        nameField.click()
+        nameField.typeText("Ungespeichert")
+
+        app.typeKey("q", modifierFlags: .command)
+        let keepEditing = app.dialogs.buttons["Weiter bearbeiten"]
+        XCTAssertTrue(keepEditing.waitForExistence(timeout: 5))
+        keepEditing.click()
+        XCTAssertEqual(nameField.value as? String, "Ungespeichert")
+
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(keepEditing.waitForExistence(timeout: 5))
+        app.dialogs.buttons["Änderungen verwerfen und beenden"].click()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
+    }
+
     private func makeIsolatedRoot() -> URL {
         URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
             .appendingPathComponent("KeyboardManagerUITests-\(UUID().uuidString)", isDirectory: true)

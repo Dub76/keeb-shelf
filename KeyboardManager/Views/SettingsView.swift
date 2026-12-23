@@ -114,6 +114,13 @@ struct SettingsView: View {
 
     /// Switching needs a restart: every service resolved the folder at launch.
     private func switchDataFolder(to url: URL) {
+        // Quitting asks about an unsaved entry; after the switch it is too late to stay.
+        guard !store.needsDiscardConfirmation else {
+            let alert = NSAlert()
+            alert.messageText = InventoryStore.finishDraftFirstMessage
+            alert.runModal()
+            return
+        }
         let confirm = NSAlert()
         confirm.messageText = L10n.text("Datenordner wechseln?")
         let parks = DataFolderSwitch.parksOldCollection(leaving: .default)
@@ -304,7 +311,7 @@ struct SettingsView: View {
                 Spacer()
                 Button("Laden") {
                     Task {
-                        await updateController.downloadAndOpen(update)
+                        await updateController.download(update)
                     }
                 }
             }
@@ -314,12 +321,19 @@ struct SettingsView: View {
                     .controlSize(.small)
                 Text("Installer wird geladen und geprüft …")
             }
-        case let .installerOpened(update, url):
-            Label(
-                "Version \(update.version.description) wurde geprüft und geöffnet: \(url.lastPathComponent)",
-                systemImage: "checkmark.shield.fill"
-            )
-            .foregroundStyle(.green)
+        case let .readyToInstall(update, url):
+            VStack(alignment: .leading) {
+                Label(
+                    "Version \(update.version.description) ist geladen, aber noch nicht installiert.",
+                    systemImage: "arrow.down.circle.fill"
+                )
+                .foregroundStyle(Color.accentColor)
+                Text(AppUpdateController.installSteps)
+                    .foregroundStyle(.secondary)
+                Button("Beenden und installieren") {
+                    updateController.quitAndInstall(url)
+                }
+            }
         case let .failed(message):
             Label("Updateprüfung fehlgeschlagen: \(message)", systemImage: "exclamationmark.triangle.fill")
                 .foregroundStyle(.red)

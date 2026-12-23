@@ -161,6 +161,25 @@ final class AppUpdateServiceTests: XCTestCase {
     }
 
     @MainActor
+    func testDownloadedUpdateIsReportedAsNotYetInstalled() async throws {
+        let update = AppUpdate(
+            version: try XCTUnwrap(AppVersion(releaseTag: "v9.0.0")),
+            releasePageURL: URL(string: "https://example.com")!,
+            diskImageURL: URL(string: "https://example.com/a-arm64.dmg")!,
+            checksumURL: URL(string: "https://example.com/a-arm64.dmg.sha256")!
+        )
+        let installer = URL(fileURLWithPath: "/tmp/a-arm64.dmg")
+
+        let controller = AppUpdateController(service: CountingUpdateService(installer: installer))
+        await controller.download(update)
+        XCTAssertEqual(controller.state, .readyToInstall(update, installer))
+
+        let failing = AppUpdateController(service: CountingUpdateService())
+        await failing.download(update)
+        guard case .failed = failing.state else { return XCTFail("A failed download must be reported") }
+    }
+
+    @MainActor
     func testFailedAutomaticUpdateCheckIsRetriedNextLaunch() async throws {
         // A fixed name: a fresh UUID per run left one plist per run in ~/Library/Preferences.
         let suiteName = "KeyboardManagerUpdateTests.RetryNextLaunch"
@@ -184,8 +203,11 @@ private actor CountingUpdateService: AppUpdateChecking {
     private(set) var calls = 0
     private let fails: Bool
 
-    init(fails: Bool = false) {
+    private let installer: URL?
+
+    init(fails: Bool = false, installer: URL? = nil) {
         self.fails = fails
+        self.installer = installer
     }
 
     func checkForUpdate(currentVersion: AppVersion) async throws -> AppUpdateCheckResult {
@@ -195,6 +217,7 @@ private actor CountingUpdateService: AppUpdateChecking {
     }
 
     func downloadAndVerify(_ update: AppUpdate) async throws -> URL {
+        if let installer { return installer }
         throw AppUpdateError.unexpectedResponse
     }
 }

@@ -70,19 +70,19 @@ enum AppUpdateError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidCurrentVersion:
-            "Die installierte App-Version konnte nicht gelesen werden."
+            L10n.text("Die installierte App-Version konnte nicht gelesen werden.")
         case .unexpectedResponse:
-            "Der Update-Server hat keine gültige Antwort geliefert."
+            L10n.text("Der Update-Server hat keine gültige Antwort geliefert.")
         case .noPublishedRelease:
-            "Für dieses Repository wurde noch kein Release veröffentlicht."
+            L10n.text("Für dieses Repository wurde noch kein Release veröffentlicht.")
         case .noInstallableDiskImage:
-            "Für dieses Update wurde kein macOS-Installer gefunden."
+            L10n.text("Für dieses Update wurde kein macOS-Installer gefunden.")
         case .missingChecksum:
-            "Für dieses Update fehlt die veröffentlichte Prüfsumme."
+            L10n.text("Für dieses Update fehlt die veröffentlichte Prüfsumme.")
         case .invalidChecksum:
-            "Die veröffentlichte Prüfsumme ist ungültig."
+            L10n.text("Die veröffentlichte Prüfsumme ist ungültig.")
         case .checksumMismatch:
-            "Der geladene Installer stimmt nicht mit der veröffentlichten Prüfsumme überein."
+            L10n.text("Der geladene Installer stimmt nicht mit der veröffentlichten Prüfsumme überein.")
         }
     }
 }
@@ -273,8 +273,12 @@ final class AppUpdateController {
         case upToDate
         case updateAvailable(AppUpdate)
         case downloading(AppUpdate)
-        case installerOpened(AppUpdate, URL)
+        case readyToInstall(AppUpdate, URL)
         case failed(String)
+    }
+
+    static var installSteps: String {
+        L10n.text("Ziehe danach im Installationsfenster Keeb Shelf auf „Applications“ und wähle „Ersetzen“.")
     }
 
     static let lastCheckKey = "keyboardManager.updates.lastCheck"
@@ -343,15 +347,20 @@ final class AppUpdateController {
         }
     }
 
-    func downloadAndOpen(_ update: AppUpdate) async {
+    func download(_ update: AppUpdate) async {
         guard !isWorking else { return }
         state = .downloading(update)
         do {
             let diskImageURL = try await service.downloadAndVerify(update)
-            NSWorkspace.shared.open(diskImageURL)
-            state = .installerOpened(update, diskImageURL)
+            state = .readyToInstall(update, diskImageURL)
         } catch {
             state = .failed(error.localizedDescription)
         }
+    }
+
+    /// Finder cannot replace a running app, so opening the installer also quits.
+    func quitAndInstall(_ diskImageURL: URL) {
+        NSWorkspace.shared.open(diskImageURL)
+        NSApplication.shared.terminate(nil)
     }
 }

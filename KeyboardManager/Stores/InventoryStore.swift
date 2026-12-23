@@ -869,7 +869,7 @@ final class InventoryStore {
         InventoryStatistics(snapshot: snapshot)
     }
 
-    private var needsDiscardConfirmation: Bool {
+    var needsDiscardConfirmation: Bool {
         route == .capture && isEditorDirty
     }
 

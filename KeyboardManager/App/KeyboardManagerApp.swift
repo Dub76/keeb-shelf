@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct KeyboardManagerApp: App {
+    @NSApplicationDelegateAdaptor private var quitGuard: QuitGuard
     @State private var store: InventoryStore
     @State private var updateController = AppUpdateController()
     @AppStorage(AppLanguage.preferenceKey) private var preferredLanguage = AppLanguage.german.rawValue
@@ -82,6 +83,7 @@ struct KeyboardManagerApp: App {
                     "KEYBOARD_MANAGER_UI_TEST_ROOT"
                 ] == nil
             )
+                .onAppear { quitGuard.store = store }
                 .frame(minWidth: 980, minHeight: 640)
                 .preferredColorScheme(followSystemAppearance ? nil : .light)
                 .defaultAppStorage(viewDefaults)
@@ -236,5 +238,38 @@ enum AboutPanel {
         )
         NSApplication.shared.orderFrontStandardAboutPanel(options: [.credits: credits])
         NSApplication.shared.activate()
+    }
+}
+
+/// Quitting waits for running saves and asks before an unsaved entry is lost.
+@MainActor
+final class QuitGuard: NSObject, NSApplicationDelegate {
+    weak var store: InventoryStore?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let store else { return .terminateNow }
+        Task {
+            var isIdle = false
+            Task {
+                await store.waitForPendingWrites()
+                isIdle = true
+            }
+            // At most ten seconds: a stuck cloud folder must not keep the app from quitting.
+            let deadline = ContinuousClock.now + .seconds(10)
+            while !isIdle, ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            sender.reply(toApplicationShouldTerminate: !store.needsDiscardConfirmation || confirmDiscard())
+        }
+        return .terminateLater
+    }
+
+    private func confirmDiscard() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = L10n.text("Ungespeicherte Änderungen verwerfen?")
+        alert.informativeText = L10n.text("Der geöffnete Eintrag ist nicht gespeichert.")
+        alert.addButton(withTitle: L10n.text("Weiter bearbeiten"))
+        alert.addButton(withTitle: L10n.text("Änderungen verwerfen und beenden")).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
     }
 }

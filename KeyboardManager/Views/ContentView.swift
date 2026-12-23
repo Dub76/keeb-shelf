@@ -9,6 +9,8 @@ struct ContentView: View {
     let shouldCheckForUpdates: Bool
     @State private var didInitializeLanguage = false
     @State private var isUpdateAlertPresented = false
+    @State private var isInstallAlertPresented = false
+    @State private var updateError: String?
 
     var body: some View {
         NavigationSplitView {
@@ -126,7 +128,12 @@ struct ContentView: View {
         ) { update in
             Button("Jetzt laden") {
                 Task {
-                    await updateController.downloadAndOpen(update)
+                    await updateController.download(update)
+                    switch updateController.state {
+                    case .readyToInstall: isInstallAlertPresented = true
+                    case let .failed(message): updateError = message
+                    default: break
+                    }
                 }
             }
             Button("Später", role: .cancel) {}
@@ -134,6 +141,24 @@ struct ContentView: View {
             Text(
                 "Version \(update.version.description) ist verfügbar. Der Installer wird vor dem Öffnen gegen die veröffentlichte SHA-256-Prüfsumme geprüft."
             )
+        }
+        .alert("Update jetzt installieren?", isPresented: $isInstallAlertPresented) {
+            Button("Beenden und installieren") {
+                if case let .readyToInstall(_, url) = updateController.state {
+                    updateController.quitAndInstall(url)
+                }
+            }
+            Button("Später", role: .cancel) {}
+        } message: {
+            Text(AppUpdateController.installSteps)
+        }
+        .alert(
+            "Update fehlgeschlagen",
+            isPresented: Binding(get: { updateError != nil }, set: { if !$0 { updateError = nil } })
+        ) {
+            Button("OK") {}
+        } message: {
+            Text(updateError ?? "")
         }
         .alert(
             "Die Sammlung wurde inzwischen auf einem anderen Mac geändert.",
