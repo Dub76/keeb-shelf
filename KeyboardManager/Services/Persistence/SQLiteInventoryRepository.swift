@@ -48,6 +48,17 @@ actor SQLiteInventoryRepository: InventoryRepository {
         return loaded.snapshot
     }
 
+    func loadForeignChange() async throws -> InventorySnapshot? {
+        let databaseURL = databaseURL
+        let loaded = try await Task.detached(priority: .userInitiated) {
+            try Self.loadSynchronously(from: databaseURL)
+        }.value
+        // No stored state means the file is missing, for example while iCloud replaces it. That is not an emptied collection.
+        guard let updatedAt = loaded.updatedAt, updatedAt != knownUpdate else { return nil }
+        knownUpdate = updatedAt
+        return loaded.snapshot
+    }
+
     func saveSnapshot(_ snapshot: InventorySnapshot) async throws {
         let databaseURL = databaseURL
         let knownUpdate = knownUpdate

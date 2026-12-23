@@ -171,6 +171,20 @@ final class KeyboardManagerUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Alpha"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Beta"].exists)
         XCTAssertFalse(nameField.exists)
+
+        // Without an open entry, switching back to the app is enough.
+        XCTAssertEqual(sqlite3_open(root.appendingPathComponent("inventory.sqlite").path, &database), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(
+            database,
+            "UPDATE app_snapshot SET updated_at = updated_at + 1, "
+                + "snapshot_json = CAST(replace(CAST(snapshot_json AS TEXT), 'Alpha', 'Gamma') AS BLOB);",
+            nil, nil, nil
+        ), SQLITE_OK)
+        sqlite3_close(database)
+        XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
+        app.activate()
+        XCTAssertTrue(app.staticTexts["Gamma"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Alpha"].exists)
     }
 
     private func makeIsolatedRoot() -> URL {
