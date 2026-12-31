@@ -368,6 +368,7 @@ final class InventoryComfortTests: XCTestCase {
         source.keycapSets = [KeycapSet(
             id: "k",
             name: "GMK Olivia",
+            legendMethod: "Double Shot",
             kits: ["Base", "Novelties", "Spacebars"],
             purchasePrice: Decimal(string: "129.9"),
             kitPrices: ["Novelties": Decimal(string: "45.5")!, "Spacebars": 30],
@@ -381,6 +382,7 @@ final class InventoryComfortTests: XCTestCase {
         let editing = InventoryEditingService()
         let keycaps = try XCTUnwrap(InventoryCSV.preview(keycapText, kind: .keycapSet, in: .empty).drafts.first)
         let importedKeycaps = try editing.saving(keycaps, newPhotos: [], in: .empty).snapshot.keycapSets[0]
+        XCTAssertEqual(importedKeycaps.legendMethod, "Double Shot")
         XCTAssertEqual(importedKeycaps.purchasePrice, source.keycapSets[0].purchasePrice)
         XCTAssertEqual(importedKeycaps.kitPrices, source.keycapSets[0].kitPrices)
         XCTAssertEqual(importedKeycaps.purchaseDate, source.keycapSets[0].purchaseDate)

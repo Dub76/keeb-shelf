@@ -19,6 +19,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
     case purchaseShop
     case profile
     case material
+    case legendMethod
     case status
     case sourceShop
     case switchType
@@ -35,7 +36,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
             [.manufacturer, .boardStatus, .format, .color, .weightMaterial, .layout, .mounting,
              .caseMaterial, .typingAngle, .plate, .sparePlates, .pcb, .stabilizers, .stabMount, .purchaseShop]
         case .keycapSet:
-            [.manufacturer, .profile, .material, .boardStatus, .sourceShop]
+            [.manufacturer, .profile, .material, .legendMethod, .boardStatus, .sourceShop]
         case .artisanSet:
             [.manufacturer, .profile, .material, .status, .sourceShop]
         case .switchSet:
@@ -64,6 +65,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .purchaseShop, .sourceShop: L10n.text("Shop")
         case .profile: L10n.text("Profil")
         case .material: L10n.text("Material")
+        case .legendMethod: L10n.text("Beschriftung")
         case .switchType: L10n.text("Typ")
         case .topHousingMaterial: L10n.text("Top Housing")
         case .bottomHousingMaterial: L10n.text("Bottom Housing")
@@ -92,6 +94,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .sourceShop: \.sourceShop
         case .profile: \.profile
         case .material: \.material
+        case .legendMethod: \.legendMethod
         case .switchType: \.switchType
         case .topHousingMaterial: \.topHousingMaterial
         case .bottomHousingMaterial: \.bottomHousingMaterial
@@ -125,6 +128,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case (.profile, .artisanSet): "artisanProfiles"
         case (.material, .keycapSet): "keycapMaterials"
         case (.material, .artisanSet): "artisanMaterials"
+        case (.legendMethod, _): "keycapLegendMethods"
         case (.status, .artisanSet): "artisanStatuses"
         case (.switchType, _): "switchTypes"
         case (.topHousingMaterial, _): "switchTopHousingMaterials"

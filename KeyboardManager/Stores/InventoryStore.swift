@@ -851,6 +851,10 @@ final class InventoryStore {
             .filter { BoardStatus.matching($0) == nil }
     }
 
+    func legendMethodSuggestions() -> [String] {
+        suggestions(for: "keycapLegendMethods", defaults: ["Double Shot", "Dye-Sub", "Double Shot + Dye-Sub"])
+    }
+
     func layoutSuggestions() -> [String] {
         suggestions(for: "boardLayouts", defaults: ["ANSI", "ISO", "ANSI/ISO"])
     }

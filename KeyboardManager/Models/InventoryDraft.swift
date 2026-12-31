@@ -9,6 +9,7 @@ struct InventoryDraft: Hashable, Sendable {
     var manufacturer = ""
     var profile = ""
     var material = ""
+    var legendMethod = ""
     var status = "owned"
     var sourceURL = ""
     var sourceShop = ""
@@ -118,6 +119,7 @@ struct InventoryDraft: Hashable, Sendable {
         manufacturer = keycapSet.manufacturer
         profile = keycapSet.profile
         material = keycapSet.material
+        legendMethod = keycapSet.legendMethod ?? ""
         status = BoardStatus.matching(keycapSet.status)?.rawValue ?? keycapSet.status
         listEntries = keycapSet.kits
         purchasePriceText = keycapSet.purchasePrice.map { BoardValueFormat.priceText($0) } ?? ""

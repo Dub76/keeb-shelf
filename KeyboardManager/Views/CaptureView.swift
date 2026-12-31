@@ -225,7 +225,9 @@ struct CaptureView: View {
                     text: $draft.material,
                     values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials")
                 )
-                if draft.kind == .artisanSet {
+                if draft.kind == .keycapSet {
+                    LibraryTextField(title: "Beschriftung", text: $draft.legendMethod, values: store.legendMethodSuggestions())
+                } else {
                     LibraryTextField(
                         title: "Status",
                         text: $draft.status,

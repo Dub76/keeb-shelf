@@ -342,6 +342,7 @@ actor BackupExportService {
                 manufacturer: $0.manufacturer,
                 profile: $0.profile,
                 material: $0.material,
+                legendMethod: $0.legendMethod,
                 status: $0.status,
                 kits: $0.kits,
                 purchasePrice: $0.purchasePrice,
@@ -606,6 +607,7 @@ private struct V1ExportKeycapSet: Encodable {
     var manufacturer: String
     var profile: String
     var material: String
+    var legendMethod: String?
     var status: String
     var kits: [String]
     var purchasePrice: Decimal?

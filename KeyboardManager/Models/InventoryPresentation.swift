@@ -19,6 +19,7 @@ struct InventoryItemSummary: Identifiable, Hashable, Sendable {
     var priceValue: Decimal = 0
     var kitPricesSummary = ""
     var profile: String
+    var legendMethod = ""
     var status: String
     var switchType: String
     var operatingForce: String
@@ -297,6 +298,7 @@ enum InventoryQuery {
                     priceValue: keycapSet.purchasePrice ?? 0,
                     kitPricesSummary: keycapSet.kitPricesText(),
                     profile: keycapSet.profile,
+                    legendMethod: keycapSet.legendMethod ?? "",
                     status: keycapSet.statusTitle(),
                     switchType: "",
                     operatingForce: "",
@@ -319,6 +321,7 @@ enum InventoryQuery {
                         .init(label: L10n.text("Hersteller"), value: keycapSet.manufacturer),
                         .init(label: L10n.text("Profil"), value: keycapSet.profile),
                         .init(label: L10n.text("Material"), value: keycapSet.material),
+                        .init(label: L10n.text("Beschriftung"), value: keycapSet.legendMethod ?? ""),
                         .init(label: L10n.text("Status"), value: keycapSet.statusTitle()),
                         .init(label: "Kits", value: keycapSet.kits.joined(separator: ", ")),
                         .init(

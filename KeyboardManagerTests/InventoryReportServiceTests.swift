@@ -81,7 +81,7 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertTrue(switchSheet.contains("ySplit=\"4\""))
         XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:V5\"/>"))
         XCTAssertTrue(switchSheet.contains("<c r=\"O5\" s=\"4\"><v>90</v></c>"))
-        XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"L5\" r:id=\"rId1\"/>"))
+        XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"M5\" r:id=\"rId1\"/>"))
         XCTAssertTrue(keycapRelationships.contains("https://example.com/keycaps"))
     }
 
@@ -136,14 +136,15 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertEqual(board.mainPhotoID, "photo_1")
 
         let keycap = try XCTUnwrap(report.sections[1].rows.first)
-        XCTAssertEqual(report.sections[1].columns.map(\.title)[5...8], ["Preis", "Kits", "Kit-Preise", "Kaufdatum"])
-        XCTAssertEqual(keycap.values[5], .text(BoardValueFormat.displayPrice(120, language: .german)))
-        XCTAssertEqual(keycap.values[6], .text("Base, Numpad"))
-        XCTAssertEqual(keycap.values[7], .text("Numpad \(BoardValueFormat.displayPrice(40, language: .german))"))
-        XCTAssertEqual(keycap.values[4], .text("Vorhanden"))
-        XCTAssertEqual(keycap.values[8], .date(Date(timeIntervalSince1970: 1_700_000_000)))
-        XCTAssertEqual(keycap.values[9], .text("Testboard"))
-        XCTAssertEqual(keycap.values[11], .url("https://example.com/keycaps"))
+        XCTAssertEqual(report.sections[1].columns.map(\.title)[6...9], ["Preis", "Kits", "Kit-Preise", "Kaufdatum"])
+        XCTAssertEqual(keycap.values[4], .text("Dye-Sub"))
+        XCTAssertEqual(keycap.values[5], .text("Vorhanden"))
+        XCTAssertEqual(keycap.values[6], .text(BoardValueFormat.displayPrice(120, language: .german)))
+        XCTAssertEqual(keycap.values[7], .text("Base, Numpad"))
+        XCTAssertEqual(keycap.values[8], .text("Numpad \(BoardValueFormat.displayPrice(40, language: .german))"))
+        XCTAssertEqual(keycap.values[9], .date(Date(timeIntervalSince1970: 1_700_000_000)))
+        XCTAssertEqual(keycap.values[10], .text("Testboard"))
+        XCTAssertEqual(keycap.values[12], .url("https://example.com/keycaps"))
 
         let artisan = try XCTUnwrap(report.sections[2].rows.first)
         XCTAssertEqual(artisan.values[5], .text("blau, resin"))
@@ -314,6 +315,7 @@ final class InventoryReportServiceTests: XCTestCase {
                     manufacturer: "Caps Co",
                     profile: "Cherry",
                     material: "PBT",
+                    legendMethod: "Dye-Sub",
                     status: "owned",
                     kits: ["Base", "Numpad"],
                     purchasePrice: 120,
