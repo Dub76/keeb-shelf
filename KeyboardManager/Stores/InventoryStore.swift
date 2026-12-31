@@ -722,6 +722,35 @@ final class InventoryStore {
         }
     }
 
+    /// Deletes a value from the list a field offers, see
+    /// `InventoryEditingService.hidingLibraryValue`.
+    @discardableResult
+    func deleteLibraryValue(_ value: String, for key: String) async -> Bool {
+        await serializedWrite { await self.performDeleteLibraryValue(value, for: key) }
+    }
+
+    private func performDeleteLibraryValue(_ value: String, for key: String) async -> Bool {
+        guard canWriteInventory else {
+            editorSaveState = .failed(Self.inventoryNotLoadedMessage)
+            return false
+        }
+        do {
+            let updated = editingService.hidingLibraryValue(value, for: key, in: snapshot)
+            guard updated != snapshot else { return true }
+            try await persist(updated)
+            await discardUndoableDeletion()
+            snapshot = updated
+            editorSaveState = .saved(
+                L10n.text("„%@“ wurde aus der Liste gelöscht. Vorhandene Einträge behalten den Wert.", arguments: value)
+            )
+            scheduleAutomaticBackup()
+            return true
+        } catch {
+            editorSaveState = .failed(error.localizedDescription)
+            return false
+        }
+    }
+
     func clearEditorStatus() {
         editorSaveState = .idle
     }
@@ -800,7 +829,7 @@ final class InventoryStore {
     }
 
     func libraryValues(for key: String) -> [String] {
-        snapshot.libraryValues.valuesByKey[key, default: []]
+        snapshot.libraryValues.visible(snapshot.libraryValues.valuesByKey[key, default: []], for: key)
     }
 
     /// Common weight materials are offered from the start; materials the
@@ -866,7 +895,7 @@ final class InventoryStore {
 
     private func suggestions(for key: String, defaults: [String]) -> [String] {
         var seen = Set<String>()
-        return (libraryValues(for: key) + defaults).filter {
+        return (libraryValues(for: key) + snapshot.libraryValues.visible(defaults, for: key)).filter {
             seen.insert($0.lowercased()).inserted
         }
     }

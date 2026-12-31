@@ -210,7 +210,8 @@ struct CaptureView: View {
                 LibraryTextField(
                     title: "Hersteller",
                     text: $draft.manufacturer,
-                    values: store.libraryValues(for: manufacturerLibraryKey)
+                    values: store.libraryValues(for: manufacturerLibraryKey),
+                    onDelete: deleteValue(from: manufacturerLibraryKey)
                 )
             }
 
@@ -218,20 +219,23 @@ struct CaptureView: View {
                 LibraryTextField(
                     title: "Profil",
                     text: $draft.profile,
-                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapProfiles" : "artisanProfiles")
+                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapProfiles" : "artisanProfiles"),
+                    onDelete: deleteValue(from: draft.kind == .keycapSet ? "keycapProfiles" : "artisanProfiles")
                 )
                 LibraryTextField(
                     title: "Material",
                     text: $draft.material,
-                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials")
+                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials"),
+                    onDelete: deleteValue(from: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials")
                 )
                 if draft.kind == .keycapSet {
-                    LibraryTextField(title: "Beschriftung", text: $draft.legendMethod, values: store.legendMethodSuggestions())
+                    LibraryTextField(title: "Beschriftung", text: $draft.legendMethod, values: store.legendMethodSuggestions(), onDelete: deleteValue(from: "keycapLegendMethods"))
                 }
                 LibraryTextField(
                     title: "Status",
                     text: $draft.status,
-                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapStatuses" : "artisanStatuses")
+                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapStatuses" : "artisanStatuses"),
+                    onDelete: deleteValue(from: draft.kind == .keycapSet ? "keycapStatuses" : "artisanStatuses")
                 )
             }
         }
@@ -242,19 +246,19 @@ struct CaptureView: View {
         switch draft.kind {
         case .board:
             Section("Keyboard") {
-                LibraryTextField(title: "Format", text: $draft.format, values: store.libraryValues(for: "formats"))
-                LibraryTextField(title: "Farbe", text: $draft.color, values: store.libraryValues(for: "boardColors"))
-                LibraryTextField(title: "Gewicht-Material", text: $draft.weightMaterial, values: store.weightMaterialSuggestions())
+                LibraryTextField(title: "Format", text: $draft.format, values: store.libraryValues(for: "formats"), onDelete: deleteValue(from: "formats"))
+                LibraryTextField(title: "Farbe", text: $draft.color, values: store.libraryValues(for: "boardColors"), onDelete: deleteValue(from: "boardColors"))
+                LibraryTextField(title: "Gewicht-Material", text: $draft.weightMaterial, values: store.weightMaterialSuggestions(), onDelete: deleteValue(from: "boardWeightMaterials"))
                 TextField("Gewicht (g)", text: $draft.weightGramsText)
-                LibraryTextField(title: "Layout", text: $draft.layout, values: store.layoutSuggestions())
-                LibraryTextField(title: "Mounting", text: $draft.mounting, values: store.mountingSuggestions())
-                LibraryTextField(title: "Case-Material", text: $draft.caseMaterial, values: store.caseMaterialSuggestions())
+                LibraryTextField(title: "Layout", text: $draft.layout, values: store.layoutSuggestions(), onDelete: deleteValue(from: "boardLayouts"))
+                LibraryTextField(title: "Mounting", text: $draft.mounting, values: store.mountingSuggestions(), onDelete: deleteValue(from: "boardMountings"))
+                LibraryTextField(title: "Case-Material", text: $draft.caseMaterial, values: store.caseMaterialSuggestions(), onDelete: deleteValue(from: "boardCaseMaterials"))
                 TextField("Tippwinkel", text: $draft.typingAngle)
-                LibraryTextField(title: "Plate (verbaut)", text: $draft.plate, values: store.libraryValues(for: "plates"))
-                LibraryTextField(title: "Zusätzliche Plates", text: $draft.sparePlates, values: store.libraryValues(for: "plates"))
-                LibraryTextField(title: "PCB", text: $draft.pcb, values: store.libraryValues(for: "pcbs"))
-                LibraryTextField(title: "Stabilisatoren", text: $draft.stabilizers, values: store.libraryValues(for: "stabs"))
-                LibraryTextField(title: "Stab-Montage", text: $draft.stabMount, values: store.stabMountSuggestions())
+                LibraryTextField(title: "Plate (verbaut)", text: $draft.plate, values: store.libraryValues(for: "plates"), onDelete: deleteValue(from: "plates"))
+                LibraryTextField(title: "Zusätzliche Plates", text: $draft.sparePlates, values: store.libraryValues(for: "plates"), onDelete: deleteValue(from: "plates"))
+                LibraryTextField(title: "PCB", text: $draft.pcb, values: store.libraryValues(for: "pcbs"), onDelete: deleteValue(from: "pcbs"))
+                LibraryTextField(title: "Stabilisatoren", text: $draft.stabilizers, values: store.libraryValues(for: "stabs"), onDelete: deleteValue(from: "stabs"))
+                LibraryTextField(title: "Stab-Montage", text: $draft.stabMount, values: store.stabMountSuggestions(), onDelete: deleteValue(from: "boardStabMounts"))
             }
             Section("Kauf") {
                 Picker("Status", selection: $draft.status) {
@@ -267,7 +271,7 @@ struct CaptureView: View {
                 if draft.purchaseDate != nil {
                     DatePicker("Kaufdatum", selection: purchaseDate, displayedComponents: .date)
                 }
-                LibraryTextField(title: "Shop", text: $draft.purchaseShop, values: store.libraryValues(for: "boardShops"))
+                LibraryTextField(title: "Shop", text: $draft.purchaseShop, values: store.libraryValues(for: "boardShops"), onDelete: deleteValue(from: "boardShops"))
             }
         case .keycapSet:
             Section("Set-Inhalt") {
@@ -289,17 +293,17 @@ struct CaptureView: View {
             switchTechnicalSection
         case .pcb:
             Section("PCB") {
-                LibraryTextField(title: "Format", text: $draft.format, values: store.pcbFormatSuggestions())
-                LibraryTextField(title: "Typ", text: $draft.switchType, values: store.pcbSwitchTypeSuggestions())
-                LibraryTextField(title: "Hotswap/Löten", text: $draft.mounting, values: store.pcbMountingSuggestions())
-                LibraryTextField(title: "Firmware", text: $draft.firmware, values: store.pcbFirmwareSuggestions())
-                LibraryTextField(title: "Verbindung", text: $draft.connection, values: store.pcbConnectionSuggestions())
+                LibraryTextField(title: "Format", text: $draft.format, values: store.pcbFormatSuggestions(), onDelete: deleteValue(from: "pcbFormats"))
+                LibraryTextField(title: "Typ", text: $draft.switchType, values: store.pcbSwitchTypeSuggestions(), onDelete: deleteValue(from: "pcbSwitchTypes"))
+                LibraryTextField(title: "Hotswap/Löten", text: $draft.mounting, values: store.pcbMountingSuggestions(), onDelete: deleteValue(from: "pcbMountings"))
+                LibraryTextField(title: "Firmware", text: $draft.firmware, values: store.pcbFirmwareSuggestions(), onDelete: deleteValue(from: "pcbFirmwares"))
+                LibraryTextField(title: "Verbindung", text: $draft.connection, values: store.pcbConnectionSuggestions(), onDelete: deleteValue(from: "pcbConnections"))
                 Picker("Status", selection: $draft.status) {
                     ForEach(BoardStatus.allCases) { status in
                         Text(status.title).tag(status.rawValue)
                     }
                 }
-                LibraryTextField(title: "Shop", text: $draft.sourceShop, values: store.libraryValues(for: "pcbShops"))
+                LibraryTextField(title: "Shop", text: $draft.sourceShop, values: store.libraryValues(for: "pcbShops"), onDelete: deleteValue(from: "pcbShops"))
                 TextField("HTTPS-Quelladresse", text: $draft.sourceURL)
                     .textContentType(.URL)
             }
@@ -336,7 +340,7 @@ struct CaptureView: View {
     private var switchTechnicalSection: some View {
         Group {
             Section("Switch") {
-                LibraryTextField(title: "Typ", text: $draft.switchType, values: store.libraryValues(for: "switchTypes"))
+                LibraryTextField(title: "Typ", text: $draft.switchType, values: store.libraryValues(for: "switchTypes"), onDelete: deleteValue(from: "switchTypes"))
                 Picker("Pins", selection: $draft.pins) {
                     ForEach(SwitchPins.allCases) { pins in
                         Text(pins.displayName).tag(pins)
@@ -349,18 +353,18 @@ struct CaptureView: View {
             }
 
             Section("Materialien") {
-                LibraryTextField(title: "Top Housing", text: $draft.topHousingMaterial, values: store.libraryValues(for: "switchTopHousingMaterials"))
-                LibraryTextField(title: "Bottom Housing", text: $draft.bottomHousingMaterial, values: store.libraryValues(for: "switchBottomHousingMaterials"))
-                LibraryTextField(title: "Stem", text: $draft.stemMaterial, values: store.libraryValues(for: "switchStemMaterials"))
-                LibraryTextField(title: "Federlänge", text: $draft.springLength, values: store.libraryValues(for: "switchSpringLengths"))
-                LibraryTextField(title: "Federtyp", text: $draft.springType, values: store.libraryValues(for: "switchSpringTypes"))
+                LibraryTextField(title: "Top Housing", text: $draft.topHousingMaterial, values: store.libraryValues(for: "switchTopHousingMaterials"), onDelete: deleteValue(from: "switchTopHousingMaterials"))
+                LibraryTextField(title: "Bottom Housing", text: $draft.bottomHousingMaterial, values: store.libraryValues(for: "switchBottomHousingMaterials"), onDelete: deleteValue(from: "switchBottomHousingMaterials"))
+                LibraryTextField(title: "Stem", text: $draft.stemMaterial, values: store.libraryValues(for: "switchStemMaterials"), onDelete: deleteValue(from: "switchStemMaterials"))
+                LibraryTextField(title: "Federlänge", text: $draft.springLength, values: store.libraryValues(for: "switchSpringLengths"), onDelete: deleteValue(from: "switchSpringLengths"))
+                LibraryTextField(title: "Federtyp", text: $draft.springType, values: store.libraryValues(for: "switchSpringTypes"), onDelete: deleteValue(from: "switchSpringTypes"))
             }
 
             Section("Wege und Kräfte") {
-                LibraryTextField(title: "Pre-Travel", text: $draft.preTravel, values: store.libraryValues(for: "switchPreTravels"))
-                LibraryTextField(title: "Total Travel", text: $draft.totalTravel, values: store.libraryValues(for: "switchTotalTravels"))
-                LibraryTextField(title: "Operating Force", text: $draft.operatingForce, values: store.libraryValues(for: "switchOperatingForces"))
-                LibraryTextField(title: "Bottom-out Force", text: $draft.bottomOutForce, values: store.libraryValues(for: "switchBottomOutForces"))
+                LibraryTextField(title: "Pre-Travel", text: $draft.preTravel, values: store.libraryValues(for: "switchPreTravels"), onDelete: deleteValue(from: "switchPreTravels"))
+                LibraryTextField(title: "Total Travel", text: $draft.totalTravel, values: store.libraryValues(for: "switchTotalTravels"), onDelete: deleteValue(from: "switchTotalTravels"))
+                LibraryTextField(title: "Operating Force", text: $draft.operatingForce, values: store.libraryValues(for: "switchOperatingForces"), onDelete: deleteValue(from: "switchOperatingForces"))
+                LibraryTextField(title: "Bottom-out Force", text: $draft.bottomOutForce, values: store.libraryValues(for: "switchBottomOutForces"), onDelete: deleteValue(from: "switchBottomOutForces"))
             }
         }
     }
@@ -650,6 +654,12 @@ struct CaptureView: View {
 
     private var allPhotoIDs: [String] {
         draft.photoIDs
+    }
+
+    private func deleteValue(from key: String) -> (String) -> Void {
+        { value in
+            Task { await store.deleteLibraryValue(value, for: key) }
+        }
     }
 
     private var manufacturerLibraryKey: String {
@@ -1191,6 +1201,7 @@ private struct LibraryTextField: View {
     var title: LocalizedStringKey
     @Binding var text: String
     var values: [String]
+    var onDelete: ((String) -> Void)?
 
     var body: some View {
         HStack {
@@ -1202,6 +1213,9 @@ private struct LibraryTextField: View {
                             text = value
                         }
                     }
+                    if let onDelete {
+                        LibraryDeleteMenu(values: values, onDelete: onDelete)
+                    }
                 } label: {
                     Label("\(Text(title))-Bibliothek", systemImage: "chevron.down")
                         .labelStyle(.iconOnly)
@@ -1209,6 +1223,23 @@ private struct LibraryTextField: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
                 .help("Vorhandenen Wert auswählen; freie Eingabe bleibt möglich.")
+            }
+        }
+    }
+}
+
+/// Submenu at the end of a value list that takes single values off the list.
+struct LibraryDeleteMenu: View {
+    var values: [String]
+    var onDelete: (String) -> Void
+
+    var body: some View {
+        Divider()
+        Menu("Aus der Liste löschen") {
+            ForEach(values, id: \.self) { value in
+                Button(value, role: .destructive) {
+                    onDelete(value)
+                }
             }
         }
     }

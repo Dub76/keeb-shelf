@@ -121,6 +121,16 @@
         }
       }
     },
+    "„%@“ wurde aus der Liste gelöscht. Vorhandene Einträge behalten den Wert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was deleted from the list. Existing entries keep the value."
+          }
+        }
+      }
+    },
     "„%@“ wurde gelöscht.": {
       "localizations": {
         "en": {
@@ -789,6 +799,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Artisans"
+          }
+        }
+      }
+    },
+    "Aus der Liste löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from List"
           }
         }
       }

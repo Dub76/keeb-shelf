@@ -18,6 +18,39 @@ struct LibraryValues: Codable, Hashable, Sendable {
     var valuesByKey: [String: [String]]
 
     static let empty = LibraryValues(valuesByKey: [:])
+
+    /// Values the user deleted from a list. They are kept under their own key
+    /// in the same dictionary, so backups carry them without a new schema and
+    /// older versions of both apps pass them on unchanged. Built-in values and
+    /// values still used by an entry would otherwise come back.
+    private static func hiddenKey(_ key: String) -> String { "hidden.\(key)" }
+
+    static func isSameValue(_ left: String, _ right: String) -> Bool {
+        left.compare(right, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
+
+    func isHidden(_ value: String, for key: String) -> Bool {
+        valuesByKey[Self.hiddenKey(key), default: []].contains { Self.isSameValue($0, value) }
+    }
+
+    /// The given values without those the user deleted from the list.
+    func visible(_ values: [String], for key: String) -> [String] {
+        values.filter { !isHidden($0, for: key) }
+    }
+
+    mutating func hide(_ value: String, for key: String) {
+        valuesByKey[key]?.removeAll { Self.isSameValue($0, value) }
+        if !isHidden(value, for: key) {
+            valuesByKey[Self.hiddenKey(key), default: []].append(value)
+        }
+    }
+
+    mutating func unhide(_ value: String, for key: String) {
+        let hiddenKey = Self.hiddenKey(key)
+        guard var hidden = valuesByKey[hiddenKey] else { return }
+        hidden.removeAll { Self.isSameValue($0, value) }
+        valuesByKey[hiddenKey] = hidden.isEmpty ? nil : hidden
+    }
 }
 
 struct InventoryCounts: Codable, Hashable, Sendable {
