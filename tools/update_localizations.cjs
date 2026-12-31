@@ -458,6 +458,7 @@ const translations = {
   "Inventareinträge referenzieren nicht vorhandene Fotos.": "Inventory items reference missing photos.",
   "Komponenten referenzieren nicht vorhandene Boards.": "Components reference missing boards.",
   "Material": "Material",
+  "Beschriftung": "Legends",
   "Nicht alle Tabellenblätter wurden geschrieben.": "Not all worksheets were written.",
   "Nicht-HTTPS- oder ungültige externe URLs werden nicht übernommen.": "Non-HTTPS or invalid external URLs are not imported.",
   "PDF-Signatur fehlt.": "The PDF signature is missing.",

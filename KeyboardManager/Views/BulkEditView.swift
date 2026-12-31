@@ -134,6 +134,7 @@ struct BulkEditView: View {
         case .caseMaterial: store.caseMaterialSuggestions()
         case .layout: store.layoutSuggestions()
         case .stabMount: store.stabMountSuggestions()
+        case .legendMethod: store.legendMethodSuggestions()
         default: field.libraryKey(for: kind).map(store.libraryValues(for:)) ?? []
         }
     }

@@ -289,9 +289,9 @@ enum InventoryCSV {
                 text("Notizen", \.notes)
             ]
         case .keycapSet:
-            componentColumns(listTitle: "Kits", prices: [price("Preis (€)"), kitPrices])
+            componentColumns(listTitle: "Kits", details: [text("Beschriftung", \.legendMethod)], prices: [price("Preis (€)"), kitPrices])
         case .artisanSet:
-            componentColumns(listTitle: "Tags", prices: [])
+            componentColumns(listTitle: "Tags", details: [], prices: [])
         case .pcb:
             [
                 text("Name", \.name),
@@ -361,13 +361,17 @@ enum InventoryCSV {
 
     private static func componentColumns(
         listTitle: String,
+        details: [InventoryCSVColumn],
         prices: [InventoryCSVColumn]
     ) -> [InventoryCSVColumn] {
         var columns = [
             text("Name", \.name),
             text("Hersteller", \.manufacturer),
             text("Profil", \.profile),
-            text("Material", \.material),
+            text("Material", \.material)
+        ]
+        columns += details
+        columns += [
             text("Status", \.status),
             InventoryCSVColumn(
                 header: listTitle,
