@@ -97,6 +97,11 @@ struct BulkEditView: View {
                                         enabled.insert(field)
                                     }
                                 }
+                                if let key = field.libraryKey(for: kind) {
+                                    LibraryDeleteMenu(values: suggestions) { value in
+                                        Task { await store.deleteLibraryValue(value, for: key) }
+                                    }
+                                }
                             } label: {
                                 Label("Vorhandene Werte", systemImage: "chevron.down")
                                     .labelStyle(.iconOnly)

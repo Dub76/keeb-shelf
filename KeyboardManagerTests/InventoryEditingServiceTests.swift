@@ -161,6 +161,48 @@ final class InventoryEditingServiceTests: XCTestCase {
         XCTAssertEqual(first.libraryValues.valuesByKey["formats"], ["75%"])
     }
 
+    func testDeletedLibraryValueStaysDeletedUntilEnteredAgain() throws {
+        var draft = InventoryDraft(kind: .board, id: "board-1")
+        draft.name = "Sonnet"
+        draft.layout = "ISO"
+        draft.color = "Navy"
+        var snapshot = try service.saving(draft, newPhotos: [], in: .empty).snapshot
+        snapshot = service.hidingLibraryValue("iso", for: "boardLayouts", in: snapshot)
+        XCTAssertEqual(snapshot.libraryValues.valuesByKey["boardLayouts"], [])
+        XCTAssertEqual(snapshot.boards[0].layout, "ISO", "Der Eintrag behält den Wert.")
+
+        draft.notes = "Andere Änderung"
+        snapshot = try service.saving(draft, newPhotos: [], in: snapshot).snapshot
+        XCTAssertTrue(snapshot.libraryValues.isHidden("ISO", for: "boardLayouts"))
+        XCTAssertEqual(snapshot.libraryValues.valuesByKey["boardLayouts"], [])
+        XCTAssertEqual(snapshot.libraryValues.valuesByKey["boardColors"], ["Navy"])
+
+        var other = InventoryDraft(kind: .board, id: "board-2")
+        other.name = "Zweites"
+        other.layout = "ISO"
+        snapshot = try service.saving(other, newPhotos: [], in: snapshot).snapshot
+        XCTAssertFalse(snapshot.libraryValues.isHidden("ISO", for: "boardLayouts"))
+        XCTAssertEqual(snapshot.libraryValues.valuesByKey["boardLayouts"], ["ISO"])
+        XCTAssertNil(snapshot.libraryValues.valuesByKey["hidden.boardLayouts"])
+    }
+
+    @MainActor
+    func testStoreDeletesBuiltInAndOwnLibraryValues() async throws {
+        var source = InventorySnapshot.empty
+        source.libraryValues.valuesByKey["boardLayouts"] = ["Alice"]
+        let repository = InMemoryInventoryRepository(snapshot: source)
+        let store = InventoryStore(repository: repository)
+        await store.load()
+        XCTAssertEqual(store.layoutSuggestions(), ["Alice", "ANSI", "ISO", "ANSI/ISO"])
+
+        let deletedOwn = await store.deleteLibraryValue("Alice", for: "boardLayouts")
+        let deletedBuiltIn = await store.deleteLibraryValue("ISO", for: "boardLayouts")
+        XCTAssertTrue(deletedOwn && deletedBuiltIn)
+        XCTAssertEqual(store.layoutSuggestions(), ["ANSI", "ANSI/ISO"])
+        let stored = try await repository.loadSnapshot()
+        XCTAssertEqual(stored.libraryValues, store.snapshot.libraryValues)
+    }
+
     func testCaptureLayoutAlwaysFitsAvailableWidth() {
         for width: CGFloat in [640, 760, 980, 1_240, 1_600] {
             let layout = CaptureLayout(availableWidth: width)
