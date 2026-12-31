@@ -291,13 +291,13 @@ enum InventoryQuery {
                     name: keycapSet.name,
                     manufacturer: keycapSet.manufacturer,
                     primaryDetail: keycapSet.profile,
-                    secondaryDetail: keycapSet.status,
+                    secondaryDetail: keycapSet.statusTitle(),
                     format: "",
                     priceText: keycapSet.purchasePrice.map { BoardValueFormat.displayPrice($0) } ?? "",
                     priceValue: keycapSet.purchasePrice ?? 0,
                     kitPricesSummary: keycapSet.kitPricesText(),
                     profile: keycapSet.profile,
-                    status: keycapSet.status,
+                    status: keycapSet.statusTitle(),
                     switchType: "",
                     operatingForce: "",
                     pins: nil,
@@ -319,13 +319,17 @@ enum InventoryQuery {
                         .init(label: L10n.text("Hersteller"), value: keycapSet.manufacturer),
                         .init(label: L10n.text("Profil"), value: keycapSet.profile),
                         .init(label: L10n.text("Material"), value: keycapSet.material),
-                        .init(label: L10n.text("Status"), value: keycapSet.status),
+                        .init(label: L10n.text("Status"), value: keycapSet.statusTitle()),
                         .init(label: "Kits", value: keycapSet.kits.joined(separator: ", ")),
                         .init(
                             label: L10n.text("Preis"),
                             value: keycapSet.purchasePrice.map { BoardValueFormat.displayPrice($0) } ?? ""
                         ),
                         .init(label: L10n.text("Kit-Preise"), value: keycapSet.kitPricesText()),
+                        .init(
+                            label: L10n.text("Kaufdatum"),
+                            value: keycapSet.purchaseDate?.formatted(date: .abbreviated, time: .omitted) ?? ""
+                        ),
                         .init(label: L10n.text("Board"), value: mountedBoard),
                         .init(label: L10n.text("Shop"), value: keycapSet.sourceShop)
                     ],
@@ -530,9 +534,9 @@ enum InventoryQuery {
         }
     }
 
-    static func values(
-        _ keyPath: KeyPath<InventoryItemSummary, String>,
-        in items: [InventoryItemSummary]
+    static func values<Item>(
+        _ keyPath: KeyPath<Item, String>,
+        in items: [Item]
     ) -> [String] {
         Array(Set(items.map { $0[keyPath: keyPath] }.filter { !$0.isEmpty }))
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }

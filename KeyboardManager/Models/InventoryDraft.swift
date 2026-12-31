@@ -118,7 +118,7 @@ struct InventoryDraft: Hashable, Sendable {
         manufacturer = keycapSet.manufacturer
         profile = keycapSet.profile
         material = keycapSet.material
-        status = keycapSet.status
+        status = BoardStatus.matching(keycapSet.status)?.rawValue ?? keycapSet.status
         listEntries = keycapSet.kits
         purchasePriceText = keycapSet.purchasePrice.map { BoardValueFormat.priceText($0) } ?? ""
         kitPriceTexts = Dictionary(
@@ -127,6 +127,7 @@ struct InventoryDraft: Hashable, Sendable {
             },
             uniquingKeysWith: { first, _ in first }
         )
+        purchaseDate = keycapSet.purchaseDate
         sourceURL = keycapSet.sourceURL
         sourceShop = keycapSet.sourceShop
         mountedBoardID = keycapSet.mountedBoardID

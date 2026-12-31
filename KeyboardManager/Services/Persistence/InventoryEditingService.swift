@@ -399,6 +399,7 @@ struct InventoryEditingService: Sendable {
             kits: draft.normalizedListEntries,
             purchasePrice: BoardValueFormat.parsePrice(draft.purchasePriceText),
             kitPrices: kitPrices.isEmpty ? nil : kitPrices,
+            purchaseDate: draft.purchaseDate,
             sourceURL: draft.sourceURL.trimmed,
             sourceShop: draft.sourceShop.trimmed,
             mountedBoardID: draft.mountedBoardID,
@@ -544,6 +545,7 @@ struct InventoryEditingService: Sendable {
         case .keycapSet:
             values = [
                 ("keycapManufacturers", draft.manufacturer),
+                ("keycapShops", draft.sourceShop),
                 ("keycapProfiles", draft.profile),
                 ("keycapMaterials", draft.material),
                 ("keycapStatuses", draft.status)

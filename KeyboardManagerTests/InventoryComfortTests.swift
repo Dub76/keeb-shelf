@@ -370,17 +370,21 @@ final class InventoryComfortTests: XCTestCase {
             name: "GMK Olivia",
             kits: ["Base", "Novelties", "Spacebars"],
             purchasePrice: Decimal(string: "129.9"),
-            kitPrices: ["Novelties": Decimal(string: "45.5")!, "Spacebars": 30]
+            kitPrices: ["Novelties": Decimal(string: "45.5")!, "Spacebars": 30],
+            purchaseDate: InventoryCSV.parseDate("2026-11-10")
         )]
         source.switchSets = [SwitchSet(id: "s", name: "Oil King", pricePerTen: Decimal(string: "6.5"))]
 
         let keycapText = InventoryCSV.export(source, kind: .keycapSet)
-        XCTAssertTrue(keycapText.contains("\"Novelties: 45,5; Spacebars: 30\""))
+        XCTAssertTrue(keycapText.contains("\"Novelties: 45,5; Spacebars: 30\";2026-11-10"))
+        XCTAssertTrue(keycapText.contains(";Vorhanden;"))
         let editing = InventoryEditingService()
         let keycaps = try XCTUnwrap(InventoryCSV.preview(keycapText, kind: .keycapSet, in: .empty).drafts.first)
         let importedKeycaps = try editing.saving(keycaps, newPhotos: [], in: .empty).snapshot.keycapSets[0]
         XCTAssertEqual(importedKeycaps.purchasePrice, source.keycapSets[0].purchasePrice)
         XCTAssertEqual(importedKeycaps.kitPrices, source.keycapSets[0].kitPrices)
+        XCTAssertEqual(importedKeycaps.purchaseDate, source.keycapSets[0].purchaseDate)
+        XCTAssertEqual(importedKeycaps.status, "owned")
 
         let switchText = InventoryCSV.export(source, kind: .switchSet)
         XCTAssertTrue(switchText.contains("Preis je 10 (€)"))

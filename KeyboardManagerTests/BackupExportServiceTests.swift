@@ -231,7 +231,8 @@ final class BackupExportServiceTests: XCTestCase {
             name: "Preise",
             kits: ["Base", "Novelties"],
             purchasePrice: Decimal(string: "129.9"),
-            kitPrices: ["Novelties": Decimal(string: "45.5")!]
+            kitPrices: ["Novelties": Decimal(string: "45.5")!],
+            purchaseDate: Date(timeIntervalSince1970: 1_700_000_000)
         )]
         priced.boards[0].keycapSetID = nil
         priced.photos.removeAll { $0.owner.type == .keycapSet }
@@ -244,6 +245,7 @@ final class BackupExportServiceTests: XCTestCase {
         let keycaps = try XCTUnwrap(restored.keycapSets.first { $0.id == "keycap_prices" })
         XCTAssertEqual(keycaps.purchasePrice, Decimal(string: "129.9"))
         XCTAssertEqual(keycaps.kitPrices, ["Novelties": Decimal(string: "45.5")!])
+        XCTAssertEqual(keycaps.purchaseDate, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(restored.switchSets.first?.pricePerTen, Decimal(string: "6.5"))
 
         // Key names shared with the Windows/Linux app.
@@ -251,7 +253,7 @@ final class BackupExportServiceTests: XCTestCase {
         var manifest = Data()
         _ = try archive.extract(try XCTUnwrap(archive["manifest.json"])) { manifest.append($0) }
         let json = String(decoding: manifest, as: UTF8.self)
-        for key in ["purchasePrice", "kitPrices", "pricePer10"] {
+        for key in ["purchasePrice", "kitPrices", "purchaseDate", "pricePer10"] {
             XCTAssertTrue(json.contains("\"\(key)\""), key)
         }
     }

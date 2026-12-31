@@ -100,12 +100,13 @@ enum InventoryReportBuilder {
                 values: { item, boardName in
                     [
                         .text(item.name), .text(item.manufacturer), .text(item.profile),
-                        .text(item.material), .text(item.status),
+                        .text(item.material), .text(item.statusTitle(language: language)),
                         .text(item.purchasePrice.map {
                             BoardValueFormat.displayPrice($0, language: AppLanguage.normalized(language))
                         } ?? ""),
                         .text(item.kits.joined(separator: ", ")),
                         .text(item.kitPricesText(language: AppLanguage.normalized(language))),
+                        item.purchaseDate.map(InventoryReportValue.date) ?? .text(""),
                         .text(boardName),
                         .text(item.sourceShop), .url(item.sourceURL), .text(item.notes),
                         .number(item.photoIDs.count), .date(item.updatedAt)
@@ -332,9 +333,10 @@ enum InventoryReportBuilder {
 
     private static func keycapColumns(language: String) -> [InventoryReportColumn] {
         var columns = componentColumns(listTitle: "Kits", language: language)
-        // "Preis" goes in front of the kits, their prices right behind them.
+        // "Preis" goes in front of the kits, their prices and the date right behind them.
         columns.insert(localizedColumn("Preis", 12, language: language), at: 5)
         columns.insert(localizedColumn("Kit-Preise", 30, language: language), at: 7)
+        columns.insert(localizedColumn("Kaufdatum", 14, language: language), at: 8)
         return columns
     }
 

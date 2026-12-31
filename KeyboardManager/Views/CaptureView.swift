@@ -225,11 +225,13 @@ struct CaptureView: View {
                     text: $draft.material,
                     values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials")
                 )
-                LibraryTextField(
-                    title: "Status",
-                    text: $draft.status,
-                    values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapStatuses" : "artisanStatuses")
-                )
+                if draft.kind == .artisanSet {
+                    LibraryTextField(
+                        title: "Status",
+                        text: $draft.status,
+                        values: store.libraryValues(for: "artisanStatuses")
+                    )
+                }
             }
         }
     }
@@ -260,22 +262,30 @@ struct CaptureView: View {
                     }
                 }
                 TextField("Preis (€)", text: $draft.purchasePriceText)
-                Toggle("Kaufdatum angeben", isOn: hasPurchaseDate)
-                if draft.purchaseDate != nil {
-                    DatePicker("Kaufdatum", selection: purchaseDate, displayedComponents: .date)
-                }
+                purchaseDateFields
                 LibraryTextField(title: "Shop", text: $draft.purchaseShop, values: store.libraryValues(for: "boardShops"))
             }
         case .keycapSet:
             Section("Set-Inhalt") {
                 TextField("Kits, durch Komma getrennt", text: listEntriesBinding)
-                sourceFields
+                TextField("HTTPS-Quelladresse", text: $draft.sourceURL)
+                    .textContentType(.URL)
             }
             Section("Kauf") {
+                Picker("Status", selection: $draft.status) {
+                    ForEach(BoardStatus.allCases) { status in
+                        Text(status.title).tag(status.rawValue)
+                    }
+                    ForEach(store.customKeycapStatuses(including: draft.status), id: \.self) { status in
+                        Text(status).tag(status)
+                    }
+                }
                 TextField("Preis (€)", text: $draft.purchasePriceText)
                 ForEach(draft.normalizedListEntries, id: \.self) { kit in
                     TextField(L10n.text("Preis für %@ (€)", arguments: kit), text: kitPriceBinding(kit))
                 }
+                purchaseDateFields
+                LibraryTextField(title: "Shop", text: $draft.sourceShop, values: store.keycapShopSuggestions())
             }
         case .artisanSet:
             Section("Artisan") {
@@ -320,6 +330,14 @@ struct CaptureView: View {
                     : others
             }
         )
+    }
+
+    @ViewBuilder
+    private var purchaseDateFields: some View {
+        Toggle("Kaufdatum angeben", isOn: hasPurchaseDate)
+        if draft.purchaseDate != nil {
+            DatePicker("Kaufdatum", selection: purchaseDate, displayedComponents: .date)
+        }
     }
 
     private var sourceFields: some View {

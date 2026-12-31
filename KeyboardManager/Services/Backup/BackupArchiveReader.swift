@@ -610,6 +610,7 @@ struct BackupArchiveReader: Sendable {
             kits: value.kits ?? [],
             purchasePrice: value.purchasePrice,
             kitPrices: value.kitPrices,
+            purchaseDate: value.purchaseDate.map { Date(timeIntervalSince1970: $0 / 1_000) },
             sourceURL: sourceURL,
             sourceShop: trimmed(value.sourceShop),
             mountedBoardID: boardIDs.contains(mountedBoardID) ? mountedBoardID : nil,
