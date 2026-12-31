@@ -84,6 +84,7 @@ struct V1KeycapSet: Decodable, Sendable {
     var manufacturer: String?
     var profile: String?
     var material: String?
+    var legendMethod: String?
     var status: String?
     var kits: [String]?
     var purchasePrice: Decimal?

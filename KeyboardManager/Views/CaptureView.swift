@@ -228,6 +228,9 @@ struct CaptureView: View {
                     values: store.libraryValues(for: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials"),
                     onDelete: deleteValue(from: draft.kind == .keycapSet ? "keycapMaterials" : "artisanMaterials")
                 )
+                if draft.kind == .keycapSet {
+                    LibraryTextField(title: "Beschriftung", text: $draft.legendMethod, values: store.legendMethodSuggestions())
+                }
                 LibraryTextField(
                     title: "Status",
                     text: $draft.status,

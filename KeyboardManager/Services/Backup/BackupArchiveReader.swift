@@ -606,6 +606,7 @@ struct BackupArchiveReader: Sendable {
             manufacturer: trimmed(value.manufacturer),
             profile: trimmed(value.profile),
             material: trimmed(value.material),
+            legendMethod: trimmed(value.legendMethod).nilIfEmpty,
             status: trimmed(value.status).nilIfEmpty ?? "owned",
             kits: value.kits ?? [],
             purchasePrice: value.purchasePrice,
