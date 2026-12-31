@@ -277,13 +277,41 @@ final class InventoryModelsTests: XCTestCase {
         snapshot.switchSets = [SwitchSet(id: "s", name: "Alt")]
         let data = try JSONEncoder().encode(snapshot)
         let json = String(decoding: data, as: UTF8.self)
-        for key in ["legendMethod", "purchasePrice", "kitPrices", "pricePerTen"] {
+        for key in ["legendMethod", "purchasePrice", "kitPrices", "purchaseDate", "pricePerTen"] {
             XCTAssertFalse(json.contains(key), key)
         }
         let decoded = try JSONDecoder().decode(InventorySnapshot.self, from: data)
         XCTAssertNil(decoded.keycapSets[0].legendMethod)
         XCTAssertNil(decoded.keycapSets[0].kitPrices)
+        XCTAssertNil(decoded.keycapSets[0].purchaseDate)
         XCTAssertNil(decoded.switchSets[0].pricePerTen)
+    }
+
+    func testKeycapPurchaseFieldsAreSavedLikeThoseOfBoards() throws {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        var draft = InventoryDraft(kind: .keycapSet, id: "k")
+        draft.name = "GMK Olivia"
+        draft.status = BoardStatus.ordered.rawValue
+        draft.purchaseDate = date
+        draft.sourceShop = " Beispielshop "
+        let saved = try InventoryEditingService().saving(draft, newPhotos: [], in: .empty).snapshot
+        XCTAssertEqual(saved.keycapSets[0].purchaseDate, date)
+        XCTAssertEqual(saved.keycapSets[0].sourceShop, "Beispielshop")
+        XCTAssertEqual(saved.libraryValues.valuesByKey["keycapShops"], ["Beispielshop"])
+        XCTAssertEqual(InventoryDraft(keycapSet: saved.keycapSets[0]).purchaseDate, date)
+        let row = try XCTUnwrap(InventoryQuery.items(in: saved, kind: .keycapSet).first)
+        XCTAssertEqual(row.status, BoardStatus.ordered.title)
+    }
+
+    func testFreeTextKeycapStatusIsKept() throws {
+        let editing = InventoryEditingService()
+        var snapshot = InventorySnapshot.empty
+        snapshot.keycapSets = [KeycapSet(id: "a", name: "A", status: "Im Group Buy"), KeycapSet(id: "b", name: "B", status: "vorhanden")]
+        for item in snapshot.keycapSets {
+            snapshot = try editing.saving(InventoryDraft(keycapSet: item), newPhotos: [], in: snapshot).snapshot
+        }
+        XCTAssertEqual(snapshot.keycapSets.map(\.status), ["Im Group Buy", "owned"])
+        XCTAssertEqual(snapshot.keycapSets.map { $0.statusTitle(language: "de") }, ["Im Group Buy", "Vorhanden"])
     }
 
     func testLegendMethodIsSavedAndRemembered() throws {

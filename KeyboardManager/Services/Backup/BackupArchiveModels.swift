@@ -89,6 +89,7 @@ struct V1KeycapSet: Decodable, Sendable {
     var kits: [String]?
     var purchasePrice: Decimal?
     var kitPrices: [String: Decimal]?
+    var purchaseDate: Double?
     var sourceUrl: String?
     var sourceShop: String?
     var mountedBoardId: String?

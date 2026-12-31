@@ -140,6 +140,7 @@ struct BulkEditView: View {
         case .layout: store.layoutSuggestions()
         case .stabMount: store.stabMountSuggestions()
         case .legendMethod: store.legendMethodSuggestions()
+        case .sourceShop where kind == .keycapSet: store.keycapShopSuggestions()
         default: field.libraryKey(for: kind).map(store.libraryValues(for:)) ?? []
         }
     }

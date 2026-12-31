@@ -14,6 +14,7 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
     var purchasePrice: Decimal?
     /// Prices of single kits, keyed by their name in `kits`; nil without any.
     var kitPrices: [String: Decimal]?
+    var purchaseDate: Date?
     var sourceURL: String
     var sourceShop: String
     var mountedBoardID: String?
@@ -38,6 +39,7 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         kits: [String] = [],
         purchasePrice: Decimal? = nil,
         kitPrices: [String: Decimal]? = nil,
+        purchaseDate: Date? = nil,
         sourceURL: String = "",
         sourceShop: String = "",
         mountedBoardID: String? = nil,
@@ -61,6 +63,7 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         self.kits = kits
         self.purchasePrice = purchasePrice
         self.kitPrices = kitPrices
+        self.purchaseDate = purchaseDate
         self.sourceURL = sourceURL
         self.sourceShop = sourceShop
         self.mountedBoardID = mountedBoardID
@@ -73,6 +76,12 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         self.trelloListName = trelloListName
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    /// Title of the board status the set has, or the free text entered before
+    /// keycap sets used the same statuses as boards.
+    func statusTitle(language: String? = nil) -> String {
+        BoardStatus.matching(status)?.title(language: language) ?? status
     }
 
     /// "Base 120,00 € · Novelties 45,00 €", in the order of the kits.

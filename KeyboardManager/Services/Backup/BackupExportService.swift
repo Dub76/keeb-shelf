@@ -347,6 +347,7 @@ actor BackupExportService {
                 kits: $0.kits,
                 purchasePrice: $0.purchasePrice,
                 kitPrices: $0.kitPrices,
+                purchaseDate: $0.purchaseDate.map(milliseconds),
                 sourceUrl: $0.sourceURL,
                 sourceShop: $0.sourceShop,
                 mountedBoardId: $0.mountedBoardID,
@@ -611,6 +612,7 @@ private struct V1ExportKeycapSet: Encodable {
     var kits: [String]
     var purchasePrice: Decimal?
     var kitPrices: [String: Decimal]?
+    var purchaseDate: Int64?
     var sourceUrl: String
     var sourceShop: String
     var mountedBoardId: String?

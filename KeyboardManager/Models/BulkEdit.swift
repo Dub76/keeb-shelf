@@ -36,7 +36,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
             [.manufacturer, .boardStatus, .format, .color, .weightMaterial, .layout, .mounting,
              .caseMaterial, .typingAngle, .plate, .sparePlates, .pcb, .stabilizers, .stabMount, .purchaseShop]
         case .keycapSet:
-            [.manufacturer, .profile, .material, .legendMethod, .status, .sourceShop]
+            [.manufacturer, .profile, .material, .legendMethod, .boardStatus, .sourceShop]
         case .artisanSet:
             [.manufacturer, .profile, .material, .status, .sourceShop]
         case .switchSet:
@@ -112,6 +112,7 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case (.manufacturer, .pcb): "pcbManufacturers"
         case (.format, .pcb): "pcbFormats"
         case (.sourceShop, .pcb): "pcbShops"
+        case (.sourceShop, .keycapSet): "keycapShops"
         case (.format, _): "formats"
         case (.color, _): "boardColors"
         case (.weightMaterial, _): "boardWeightMaterials"
@@ -128,7 +129,6 @@ enum BulkEditField: String, CaseIterable, Identifiable, Hashable, Sendable {
         case (.material, .keycapSet): "keycapMaterials"
         case (.material, .artisanSet): "artisanMaterials"
         case (.legendMethod, _): "keycapLegendMethods"
-        case (.status, .keycapSet): "keycapStatuses"
         case (.status, .artisanSet): "artisanStatuses"
         case (.switchType, _): "switchTypes"
         case (.topHousingMaterial, _): "switchTopHousingMaterials"

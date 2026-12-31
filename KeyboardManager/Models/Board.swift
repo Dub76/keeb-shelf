@@ -21,6 +21,17 @@ enum BoardStatus: String, CaseIterable, Codable, Identifiable, Hashable, Sendabl
         }
     }
 
+    /// Finds the status for a stored value or a German or English title,
+    /// ignoring case and accents.
+    static func matching(_ text: String) -> BoardStatus? {
+        let key = InventoryCSV.nameKey(text)
+        return allCases.first { status in
+            [status.rawValue, status.title(language: "de"), status.title(language: "en")]
+                .map(InventoryCSV.nameKey)
+                .contains(key)
+        }
+    }
+
     /// Owned and ordered boards are paid for and count towards the collection.
     var countsTowardsCollection: Bool {
         self == .owned || self == .ordered

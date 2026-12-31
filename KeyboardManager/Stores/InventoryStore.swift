@@ -865,6 +865,21 @@ final class InventoryStore {
         suggestions(for: "boardStabMounts", defaults: ["Clip-in", "Screw-in"])
     }
 
+    /// Shops of all keycap sets, also those saved before the shop had a list.
+    func keycapShopSuggestions() -> [String] {
+        suggestions(
+            for: "keycapShops",
+            defaults: InventoryQuery.values(\.self, in: snapshot.keycapSets.map(\.sourceShop))
+        )
+    }
+
+    /// Free-text statuses that keycap sets still have from before they used
+    /// the board statuses. They stay selectable, so no value gets lost.
+    func customKeycapStatuses(including current: String) -> [String] {
+        InventoryQuery.values(\.self, in: snapshot.keycapSets.map(\.status) + [current])
+            .filter { BoardStatus.matching($0) == nil }
+    }
+
     func legendMethodSuggestions() -> [String] {
         suggestions(for: "keycapLegendMethods", defaults: ["Double Shot", "Dye-Sub", "Double Shot + Dye-Sub"])
     }

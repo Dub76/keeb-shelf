@@ -289,9 +289,14 @@ enum InventoryCSV {
                 text("Notizen", \.notes)
             ]
         case .keycapSet:
-            componentColumns(listTitle: "Kits", details: [text("Beschriftung", \.legendMethod)], prices: [price("Preis (€)"), kitPrices])
+            componentColumns(
+                listTitle: "Kits",
+                details: [text("Beschriftung", \.legendMethod)],
+                status: keycapStatus,
+                prices: [price("Preis (€)"), kitPrices, purchaseDate]
+            )
         case .artisanSet:
-            componentColumns(listTitle: "Tags", details: [], prices: [])
+            componentColumns(listTitle: "Tags", details: [], status: text("Status", \.status), prices: [])
         case .pcb:
             [
                 text("Name", \.name),
@@ -362,6 +367,7 @@ enum InventoryCSV {
     private static func componentColumns(
         listTitle: String,
         details: [InventoryCSVColumn],
+        status: InventoryCSVColumn,
         prices: [InventoryCSVColumn]
     ) -> [InventoryCSVColumn] {
         var columns = [
@@ -372,7 +378,7 @@ enum InventoryCSV {
         ]
         columns += details
         columns += [
-            text("Status", \.status),
+            status,
             InventoryCSVColumn(
                 header: listTitle,
                 read: { draft, _ in draft.normalizedListEntries.joined(separator: ", ") },
@@ -458,16 +464,23 @@ enum InventoryCSV {
         },
         write: { draft, value in
             guard !value.isEmpty else { return }
-            let key = nameKey(value)
-            let match = BoardStatus.allCases.first { status in
-                [status.rawValue, status.title(language: "de"), status.title(language: "en")]
-                    .map(nameKey)
-                    .contains(key)
-            }
-            guard let match else {
+            guard let match = BoardStatus.matching(value) else {
                 throw InventoryCSVError.invalidValue(column: "Status", value: value)
             }
             draft.status = match.rawValue
+        }
+    ) }
+
+    /// Keycap sets may still hold a free-text status from before they used the
+    /// board statuses, so other values are kept instead of rejected.
+    private static var keycapStatus: InventoryCSVColumn { InventoryCSVColumn(
+        header: "Status",
+        read: { draft, _ in
+            BoardStatus.matching(draft.status)?.title(language: "de") ?? draft.status
+        },
+        write: { draft, value in
+            guard !value.isEmpty else { return }
+            draft.status = BoardStatus.matching(value)?.rawValue ?? value
         }
     ) }
 
