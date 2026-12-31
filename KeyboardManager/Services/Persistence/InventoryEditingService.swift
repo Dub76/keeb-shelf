@@ -77,7 +77,11 @@ struct InventoryEditingService: Sendable {
             savePCB(draft, in: &snapshot, now: now)
         }
         clearLegacyNamesForChangedRelationships(from: source, in: &snapshot, now: now)
-        rememberLibraryValues(from: draft, in: &snapshot.libraryValues)
+        rememberLibraryValues(
+            from: draft,
+            previous: InventoryDraft(kind: draft.kind, id: draft.id, in: source),
+            in: &snapshot.libraryValues
+        )
 
         return InventoryEditingResult(snapshot: snapshot, removedPhotos: removedPhotos)
     }
@@ -107,6 +111,20 @@ struct InventoryEditingService: Sendable {
                 throw InventoryEditingError.bulkItemFailed(draft.normalizedName, error.localizedDescription)
             }
         }
+        return snapshot
+    }
+
+    /// Takes a value off the list a field offers. Entries that use the value
+    /// keep it; entering it again in a field puts it back on the list.
+    func hidingLibraryValue(
+        _ value: String,
+        for key: String,
+        in source: InventorySnapshot,
+        now: Date = .now
+    ) -> InventorySnapshot {
+        var snapshot = source
+        snapshot.libraryValues.hide(value, for: key)
+        if snapshot != source { snapshot.metadata.updatedAt = now }
         return snapshot
     }
 
@@ -522,7 +540,7 @@ struct InventoryEditingService: Sendable {
         })
     }
 
-    private func rememberLibraryValues(from draft: InventoryDraft, in library: inout LibraryValues) {
+    private func libraryEntries(of draft: InventoryDraft) -> [(key: String, value: String)] {
         let values: [(String, String)]
         switch draft.kind {
         case .board:
@@ -581,13 +599,29 @@ struct InventoryEditingService: Sendable {
             ]
         }
 
-        for (key, rawValue) in values {
-            let value = rawValue.trimmed
-            guard !value.isEmpty else { continue }
+        return values
+            .map { (key: $0.0, value: $0.1.trimmed) }
+            .filter { !$0.value.isEmpty }
+    }
+
+    private func rememberLibraryValues(
+        from draft: InventoryDraft,
+        previous: InventoryDraft?,
+        in library: inout LibraryValues
+    ) {
+        let previousEntries = previous.map(libraryEntries(of:)) ?? []
+        for (key, value) in libraryEntries(of: draft) {
+            if library.isHidden(value, for: key) {
+                // A value deleted from the list only returns when it is entered
+                // again, not when an entry that still has it is saved.
+                let isUnchanged = previousEntries.contains {
+                    $0.key == key && LibraryValues.isSameValue($0.value, value)
+                }
+                if isUnchanged { continue }
+                library.unhide(value, for: key)
+            }
             var existing = library.valuesByKey[key, default: []]
-            guard !existing.contains(where: {
-                $0.compare(value, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-            }) else {
+            guard !existing.contains(where: { LibraryValues.isSameValue($0, value) }) else {
                 continue
             }
             existing.append(value)

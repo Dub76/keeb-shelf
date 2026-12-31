@@ -595,6 +595,8 @@ const translations = {
   "Bestandszähler oder Beziehungen weichen nach dem Rücklesen ab.": "Inventory counts or relations differ after reading the backup back.",
   "Fotodatei fehlt oder besitzt eine falsche Größe.": "A photo file is missing or has the wrong size.",
   "unbekannter Host": "unknown host",
+  "Aus der Liste löschen": "Delete from List",
+  "„%@“ wurde aus der Liste gelöscht. Vorhandene Einträge behalten den Wert.": "“%@” was deleted from the list. Existing entries keep the value.",
 };
 
 for (const [key, value] of Object.entries(translations)) {
