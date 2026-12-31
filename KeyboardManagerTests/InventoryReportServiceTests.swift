@@ -136,12 +136,13 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertEqual(board.mainPhotoID, "photo_1")
 
         let keycap = try XCTUnwrap(report.sections[1].rows.first)
-        XCTAssertEqual(report.sections[1].columns.map(\.title)[5...7], ["Preis", "Kits", "Kit-Preise"])
-        XCTAssertEqual(keycap.values[5], .text(BoardValueFormat.displayPrice(120, language: .german)))
-        XCTAssertEqual(keycap.values[6], .text("Base, Numpad"))
-        XCTAssertEqual(keycap.values[7], .text("Numpad \(BoardValueFormat.displayPrice(40, language: .german))"))
-        XCTAssertEqual(keycap.values[8], .text("Testboard"))
-        XCTAssertEqual(keycap.values[10], .url("https://example.com/keycaps"))
+        XCTAssertEqual(report.sections[1].columns.map(\.title)[6...8], ["Preis", "Kits", "Kit-Preise"])
+        XCTAssertEqual(keycap.values[4], .text("Dye-Sub"))
+        XCTAssertEqual(keycap.values[6], .text(BoardValueFormat.displayPrice(120, language: .german)))
+        XCTAssertEqual(keycap.values[7], .text("Base, Numpad"))
+        XCTAssertEqual(keycap.values[8], .text("Numpad \(BoardValueFormat.displayPrice(40, language: .german))"))
+        XCTAssertEqual(keycap.values[9], .text("Testboard"))
+        XCTAssertEqual(keycap.values[11], .url("https://example.com/keycaps"))
 
         let artisan = try XCTUnwrap(report.sections[2].rows.first)
         XCTAssertEqual(artisan.values[5], .text("blau, resin"))
@@ -312,6 +313,7 @@ final class InventoryReportServiceTests: XCTestCase {
                     manufacturer: "Caps Co",
                     profile: "Cherry",
                     material: "PBT",
+                    legendMethod: "Dye-Sub",
                     status: "owned",
                     kits: ["Base", "Numpad"],
                     purchasePrice: 120,

@@ -277,12 +277,32 @@ final class InventoryModelsTests: XCTestCase {
         snapshot.switchSets = [SwitchSet(id: "s", name: "Alt")]
         let data = try JSONEncoder().encode(snapshot)
         let json = String(decoding: data, as: UTF8.self)
-        for key in ["purchasePrice", "kitPrices", "pricePerTen"] {
+        for key in ["legendMethod", "purchasePrice", "kitPrices", "pricePerTen"] {
             XCTAssertFalse(json.contains(key), key)
         }
         let decoded = try JSONDecoder().decode(InventorySnapshot.self, from: data)
+        XCTAssertNil(decoded.keycapSets[0].legendMethod)
         XCTAssertNil(decoded.keycapSets[0].kitPrices)
         XCTAssertNil(decoded.switchSets[0].pricePerTen)
+    }
+
+    func testLegendMethodIsSavedAndRemembered() throws {
+        var draft = InventoryDraft(kind: .keycapSet, id: "k")
+        draft.name = "Gemischt"
+        draft.legendMethod = " Double Shot + Dye-Sub "
+        let editing = InventoryEditingService()
+        let saved = try editing.saving(draft, newPhotos: [], in: .empty).snapshot
+        XCTAssertEqual(saved.keycapSets[0].legendMethod, "Double Shot + Dye-Sub")
+        XCTAssertEqual(InventoryDraft(keycapSet: saved.keycapSets[0]).legendMethod, "Double Shot + Dye-Sub")
+        XCTAssertEqual(saved.libraryValues.valuesByKey["keycapLegendMethods"], ["Double Shot + Dye-Sub"])
+        let row = try XCTUnwrap(InventoryQuery.items(in: saved, kind: .keycapSet).first)
+        XCTAssertEqual(row.legendMethod, "Double Shot + Dye-Sub")
+
+        draft.legendMethod = " "
+        XCTAssertNil(try editing.saving(draft, newPhotos: [], in: saved).snapshot.keycapSets[0].legendMethod)
+
+        XCTAssertTrue(BulkEditField.fields(for: .keycapSet).contains(.legendMethod))
+        XCTAssertFalse(BulkEditField.fields(for: .artisanSet).contains(.legendMethod))
     }
 
     func testRenamedKitKeepsItsPrice() {

@@ -229,6 +229,7 @@ final class BackupExportServiceTests: XCTestCase {
         priced.keycapSets = [KeycapSet(
             id: "keycap_prices",
             name: "Preise",
+            legendMethod: "Double Shot + Dye-Sub",
             kits: ["Base", "Novelties"],
             purchasePrice: Decimal(string: "129.9"),
             kitPrices: ["Novelties": Decimal(string: "45.5")!]
@@ -242,6 +243,7 @@ final class BackupExportServiceTests: XCTestCase {
 
         let restored = try await BackupArchiveReader().inspect(at: url).snapshot
         let keycaps = try XCTUnwrap(restored.keycapSets.first { $0.id == "keycap_prices" })
+        XCTAssertEqual(keycaps.legendMethod, "Double Shot + Dye-Sub")
         XCTAssertEqual(keycaps.purchasePrice, Decimal(string: "129.9"))
         XCTAssertEqual(keycaps.kitPrices, ["Novelties": Decimal(string: "45.5")!])
         XCTAssertEqual(restored.switchSets.first?.pricePerTen, Decimal(string: "6.5"))
@@ -251,7 +253,7 @@ final class BackupExportServiceTests: XCTestCase {
         var manifest = Data()
         _ = try archive.extract(try XCTUnwrap(archive["manifest.json"])) { manifest.append($0) }
         let json = String(decoding: manifest, as: UTF8.self)
-        for key in ["purchasePrice", "kitPrices", "pricePer10"] {
+        for key in ["legendMethod", "purchasePrice", "kitPrices", "pricePer10"] {
             XCTAssertTrue(json.contains("\"\(key)\""), key)
         }
     }

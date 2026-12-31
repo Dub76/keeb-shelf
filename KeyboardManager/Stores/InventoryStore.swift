@@ -836,6 +836,10 @@ final class InventoryStore {
         suggestions(for: "boardStabMounts", defaults: ["Clip-in", "Screw-in"])
     }
 
+    func legendMethodSuggestions() -> [String] {
+        suggestions(for: "keycapLegendMethods", defaults: ["Double Shot", "Dye-Sub", "Double Shot + Dye-Sub"])
+    }
+
     func layoutSuggestions() -> [String] {
         suggestions(for: "boardLayouts", defaults: ["ANSI", "ISO", "ANSI/ISO"])
     }

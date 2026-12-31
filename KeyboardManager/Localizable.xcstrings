@@ -1053,6 +1053,16 @@
         }
       }
     },
+    "Beschriftung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legends"
+          }
+        }
+      }
+    },
     "Bestand": {
       "localizations": {
         "en": {

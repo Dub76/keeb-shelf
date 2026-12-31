@@ -395,6 +395,7 @@ struct InventoryEditingService: Sendable {
             manufacturer: draft.manufacturer.trimmed,
             profile: draft.profile.trimmed,
             material: draft.material.trimmed,
+            legendMethod: draft.legendMethod.trimmed.nilIfEmpty,
             status: draft.status.trimmed,
             kits: draft.normalizedListEntries,
             purchasePrice: BoardValueFormat.parsePrice(draft.purchasePriceText),
@@ -546,6 +547,7 @@ struct InventoryEditingService: Sendable {
                 ("keycapManufacturers", draft.manufacturer),
                 ("keycapProfiles", draft.profile),
                 ("keycapMaterials", draft.material),
+                ("keycapLegendMethods", draft.legendMethod),
                 ("keycapStatuses", draft.status)
             ]
         case .artisanSet:

@@ -6,6 +6,8 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
     var manufacturer: String
     var profile: String
     var material: String
+    /// How the legends are made, for example "Double Shot", "Dye-Sub" or both in a mixed set; nil if unknown.
+    var legendMethod: String?
     var status: String
     var kits: [String]
     /// Price of the set itself. Kits bought in addition have their own price.
@@ -31,6 +33,7 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         manufacturer: String = "",
         profile: String = "",
         material: String = "",
+        legendMethod: String? = nil,
         status: String = "owned",
         kits: [String] = [],
         purchasePrice: Decimal? = nil,
@@ -53,6 +56,7 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         self.manufacturer = manufacturer
         self.profile = profile
         self.material = material
+        self.legendMethod = legendMethod
         self.status = status
         self.kits = kits
         self.purchasePrice = purchasePrice

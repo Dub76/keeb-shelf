@@ -182,6 +182,8 @@ struct OverviewView: View {
                         .width(min: 90, ideal: 140)
                     TableColumn("Profil", value: \.profile)
                         .width(min: 70, ideal: 100)
+                    TableColumn("Beschriftung", value: \.legendMethod)
+                        .width(min: 80, ideal: 100)
                     TableColumn("Preis", value: \.priceValue) { row in
                         Text(row.priceText)
                     }
