@@ -20,7 +20,7 @@
 ## Funktionen
 
 - Eigene Bereiche für Boards, Keycap-Sets, Artisans, Switches und PCBs. Die Teile lassen sich einem Board zuordnen.
-- Fotos bleiben lokal, GPS-Daten entfernt die App beim Import.
+- Die App speichert Fotos im Datenordner und entfernt GPS-Daten beim Import.
 - Übersicht und Galerie mit Suche, Filtern und Statistik
 - Berichte als PDF und XLSX, Import und Export als CSV
 - ZIP-Backups, automatisch oder von Hand, mit geprüfter Wiederherstellung
@@ -49,7 +49,7 @@ Der Debug-Build liegt danach unter `dist/Keeb Shelf.app`. Releases: [RELEASE.md]
 
 ## Datenschutz
 
-Sammlung und Fotos bleiben lokal. Beim Fotoimport und in Backups entfernt die App GPS-Standortdaten aus den Bildern. Eine externe Bildadresse wird nur nach sichtbarer Bestätigung und ausschließlich per HTTPS einmalig geladen. Die Update-Prüfung fragt höchstens einmal täglich GitHub nach dem neuesten Release. Die SHA-256-Datei erkennt beschädigte Downloads, belegt aber nicht die Herkunft, weil sie aus demselben Release stammt. Details: [PRIVACY.md](PRIVACY.md).
+Sammlung und Fotos liegen standardmäßig nur auf dem Mac. Liegt der Datenordner oder der zweite Speicherort für Backups in iCloud Drive, synchronisiert iCloud die Daten dort. Beim Fotoimport und in Backups entfernt die App GPS-Standortdaten aus den Bildern. Eine externe Bildadresse wird nur nach sichtbarer Bestätigung und ausschließlich per HTTPS einmalig geladen. Die Update-Prüfung fragt höchstens einmal täglich GitHub nach dem neuesten Release. Die SHA-256-Datei erkennt beschädigte Downloads, belegt aber nicht die Herkunft, weil sie aus demselben Release stammt. Details: [PRIVACY.md](PRIVACY.md).
 
 ## Herkunft und Lizenz
 
