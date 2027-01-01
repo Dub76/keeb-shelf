@@ -84,6 +84,19 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         BoardStatus.matching(status)?.title(language: language) ?? status
     }
 
+    /// Older free-text statuses count too: only sold and wishlist sets are
+    /// known not to be part of the collection.
+    var countsTowardsCollection: Bool {
+        BoardStatus.matching(status)?.countsTowardsCollection ?? true
+    }
+
+    /// Price of the set plus its separately bought kits; nil without any price.
+    var totalPrice: Decimal? {
+        let prices = [purchasePrice].compactMap { $0 }
+            + (kitPrices ?? [:]).filter { kits.contains($0.key) }.values
+        return prices.isEmpty ? nil : prices.reduce(0, +)
+    }
+
     /// "Base 120,00 € · Novelties 45,00 €", in the order of the kits.
     func kitPricesText(language: AppLanguage = .current) -> String {
         kits.compactMap { kit in

@@ -99,35 +99,65 @@ struct InventoryStatistics: Equatable, Sendable {
         var id: String { label }
     }
 
+    /// Count and value of the owned and ordered entries of one kind.
+    struct Totals: Equatable, Sendable {
+        var count: Int
+        var value: Decimal
+        var pricedCount: Int
+
+        var unpricedCount: Int { count - pricedCount }
+        var averagePrice: Decimal? { pricedCount > 0 ? value / Decimal(pricedCount) : nil }
+
+        init(prices: [Decimal?]) {
+            let known = prices.compactMap { $0 }
+            count = prices.count
+            value = known.reduce(0, +)
+            pricedCount = known.count
+        }
+    }
+
     static let maximumBuckets = 8
 
-    var collectionBoardCount = 0
-    var collectionValue: Decimal = 0
-    var pricedBoardCount = 0
-    var averagePrice: Decimal?
-    var byStatus: [Bucket] = []
-    var byManufacturer: [Bucket] = []
-    var byFormat: [Bucket] = []
-    var byColor: [Bucket] = []
-    var byWeightMaterial: [Bucket] = []
+    var boards: Totals
+    var boardsByStatus: [Bucket]
+    var boardsByManufacturer: [Bucket]
+    var boardsByFormat: [Bucket]
+    var boardsByColor: [Bucket]
+    var boardsByWeightMaterial: [Bucket]
 
-    var unpricedBoardCount: Int { collectionBoardCount - pricedBoardCount }
+    var keycapSets: Totals
+    var keycapSetsByStatus: [Bucket]
+    var keycapSetsByManufacturer: [Bucket]
+    var keycapSetsByProfile: [Bucket]
+    var keycapSetsByMaterial: [Bucket]
+    var keycapSetsByLegendMethod: [Bucket]
+
+    var collectionValue: Decimal { boards.value + keycapSets.value }
 
     init(snapshot: InventorySnapshot) {
-        byStatus = BoardStatus.allCases.compactMap { status in
-            let count = snapshot.boards.filter { $0.status == status }.count
-            return count > 0 ? Bucket(label: status.title, count: count) : nil
-        }
-        let boards = snapshot.boards.filter(\.status.countsTowardsCollection)
-        collectionBoardCount = boards.count
-        let prices = boards.compactMap(\.purchasePrice)
-        pricedBoardCount = prices.count
-        collectionValue = prices.reduce(0, +)
-        averagePrice = prices.isEmpty ? nil : collectionValue / Decimal(prices.count)
-        byManufacturer = Self.buckets(boards.map(\.manufacturer))
-        byFormat = Self.buckets(boards.map(\.format))
-        byColor = Self.buckets(boards.map(\.color))
-        byWeightMaterial = Self.buckets(boards.map(\.weightMaterial))
+        let collectionBoards = snapshot.boards.filter(\.status.countsTowardsCollection)
+        boards = Totals(prices: collectionBoards.map(\.purchasePrice))
+        boardsByStatus = Self.statusBuckets(snapshot.boards.map(\.status.title))
+        boardsByManufacturer = Self.buckets(collectionBoards.map(\.manufacturer))
+        boardsByFormat = Self.buckets(collectionBoards.map(\.format))
+        boardsByColor = Self.buckets(collectionBoards.map(\.color))
+        boardsByWeightMaterial = Self.buckets(collectionBoards.map(\.weightMaterial))
+
+        let collectionSets = snapshot.keycapSets.filter(\.countsTowardsCollection)
+        keycapSets = Totals(prices: collectionSets.map(\.totalPrice))
+        keycapSetsByStatus = Self.statusBuckets(snapshot.keycapSets.map { $0.statusTitle() })
+        keycapSetsByManufacturer = Self.buckets(collectionSets.map(\.manufacturer))
+        keycapSetsByProfile = Self.buckets(collectionSets.map(\.profile))
+        keycapSetsByMaterial = Self.buckets(collectionSets.map(\.material))
+        keycapSetsByLegendMethod = Self.buckets(collectionSets.map { $0.legendMethod ?? "" })
+    }
+
+    /// The fixed statuses in their usual order, then older free-text ones.
+    private static func statusBuckets(_ titles: [String]) -> [Bucket] {
+        let order = BoardStatus.allCases.map(\.title)
+        let groups = buckets(titles)
+        return order.compactMap { title in groups.first { $0.label == title } }
+            + groups.filter { !order.contains($0.label) }
     }
 
     /// Largest groups first; everything beyond the limit folds into "Weitere".

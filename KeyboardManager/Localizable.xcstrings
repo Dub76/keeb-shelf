@@ -3773,6 +3773,16 @@
         }
       }
     },
+    "Keyboards und Keycap-Sets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboards and keycap sets"
+          }
+        }
+      }
+    },
     "Keycap-Set": {
       "localizations": {
         "en": {
@@ -3789,6 +3799,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keycap sets"
+          }
+        }
+      }
+    },
+    "Keycap-Sets in der Sammlung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keycap sets in collection"
           }
         }
       }
@@ -4953,12 +4973,12 @@
         }
       }
     },
-    "Sobald Keyboards erfasst sind, erscheinen hier die Kennzahlen.": {
+    "Sobald Keyboards oder Keycap-Sets erfasst sind, erscheinen hier die Kennzahlen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Key figures appear here once keyboards have been added."
+            "value": "Key figures appear here once keyboards or keycap sets have been added."
           }
         }
       }
@@ -5693,12 +5713,22 @@
         }
       }
     },
-    "Wert und Auswertungen zählen vorhandene und bestellte Keyboards. Verkaufte und Wunschliste erscheinen nur beim Status.": {
+    "Wert": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Value and breakdowns count owned and ordered keyboards. Sold and wishlist boards appear only under status."
+            "value": "Value"
+          }
+        }
+      }
+    },
+    "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählen die Kit-Preise mit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. Kit prices count towards keycap sets."
           }
         }
       }
