@@ -120,7 +120,7 @@ const translations = {
   "Statistik": "Statistics",
   "Noch keine Keyboards": "No keyboards yet",
   "Sobald Keyboards oder Keycap-Sets erfasst sind, erscheinen hier die Kennzahlen.": "Key figures appear here once keyboards or keycap sets have been added.",
-  "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählen die Kit-Preise mit.": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. Kit prices count towards keycap sets.",
+  "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise.": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. For keycap sets the price counts as the total; without it, the sum of the kit prices counts.",
   "%lld ohne Preis": "%lld without price",
   "Sammlungswert": "Collection value",
   "Keyboards und Keycap-Sets": "Keyboards and keycap sets",

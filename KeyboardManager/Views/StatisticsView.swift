@@ -27,7 +27,7 @@ struct StatisticsView: View {
                                 detail: L10n.text("Keyboards und Keycap-Sets")
                             )
                         }
-                        Text("Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählen die Kit-Preise mit.")
+                        Text("Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         if hasBoards {

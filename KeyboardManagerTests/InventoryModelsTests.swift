@@ -460,15 +460,15 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertTrue(statistics.boardsByColor.contains { $0.label == L10n.text("Ohne Angabe") && $0.count == 2 })
     }
 
-    func testStatisticsCountKeycapSetsWithTheirKitPrices() {
+    func testStatisticsCountKitPricesOfKeycapSetsOnlyWithoutATotal() {
         var snapshot = InventorySnapshot.empty
         snapshot.boards = [Board(id: "b", name: "Board", purchasePrice: 400)]
         snapshot.keycapSets = [
             KeycapSet(
                 id: "1", name: "A", manufacturer: "GMK", legendMethod: "Double Shot",
-                kits: ["Base", "Novelties"], purchasePrice: 120, kitPrices: ["Novelties": 40, "Entfernt": 999]
+                kits: ["Base", "Novelties"], purchasePrice: 160, kitPrices: ["Base": 120, "Novelties": 40]
             ),
-            KeycapSet(id: "2", name: "B", manufacturer: "GMK", status: "ordered", kits: ["Base"], kitPrices: ["Base": 80]),
+            KeycapSet(id: "2", name: "B", manufacturer: "GMK", status: "ordered", kits: ["Base"], kitPrices: ["Base": 80, "Entfernt": 999]),
             KeycapSet(id: "3", name: "C", status: "Im Regal"),
             KeycapSet(id: "4", name: "D", status: "sold", purchasePrice: 999),
             KeycapSet(id: "5", name: "E", status: "Wunschliste", purchasePrice: 888)
