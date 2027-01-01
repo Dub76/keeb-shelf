@@ -5,7 +5,7 @@
 <h1 align="center">Keeb Shelf</h1>
 
 <p align="center">
-  Deine Sammlung mechanischer Tastaturen – erfasst, fotografiert und gesichert.
+  Inventar-App für deine Sammlung mechanischer Tastaturen, mit Fotos und Backups.
 </p>
 
 <p align="center">
@@ -19,14 +19,14 @@
 
 ## Funktionen
 
-- ⌨️ **Fünf Bereiche:** Boards, Keycap-Sets, Artisans, Switches und PCBs, mit Beziehungen untereinander
-- 📸 **Fotos:** lokal gespeichert, GPS-Daten werden beim Import entfernt
-- 🖼️ **Übersicht und Galerie** mit Suche, Filtern und Statistik
-- 📄 **Berichte** als PDF und XLSX, Import und Export als CSV
-- 💾 **Backups:** ZIP-Backups, automatisch oder von Hand, mit geprüfter Wiederherstellung
-- ☁️ **iCloud Drive:** Sammlung und Backups optional in einem eigenen Ordner
-- 🔄 **Updates:** die App meldet neue Versionen und prüft den Download per SHA-256
-- 🪟 **Windows und Linux:** eigene Desktop-App, Austausch über Backups ([Dub76/keeb-shelf-desktop](https://github.com/Dub76/keeb-shelf-desktop))
+- Eigene Bereiche für Boards, Keycap-Sets, Artisans, Switches und PCBs. Die Teile lassen sich einem Board zuordnen.
+- Fotos bleiben lokal, GPS-Daten entfernt die App beim Import.
+- Übersicht und Galerie mit Suche, Filtern und Statistik
+- Berichte als PDF und XLSX, Import und Export als CSV
+- ZIP-Backups, automatisch oder von Hand, mit geprüfter Wiederherstellung
+- Sammlung und Backups auf Wunsch in einem eigenen Ordner, auch in iCloud Drive
+- Die App meldet neue Versionen und prüft den Download per SHA-256.
+- Für Windows und Linux gibt es eine eigene Desktop-App, Austausch über Backups ([Dub76/keeb-shelf-desktop](https://github.com/Dub76/keeb-shelf-desktop)).
 
 ## Installieren
 
