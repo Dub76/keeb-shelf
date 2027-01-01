@@ -1,38 +1,52 @@
 import SwiftUI
 
-/// Key figures of the keyboard collection: headline numbers as tiles and one
-/// ranked bar list per property. Every bar shows its count as text, so no
+/// Key figures of the keyboards and keycap sets: headline numbers as tiles and
+/// one ranked bar list per property. Every bar shows its count as text, so no
 /// information depends on color or on reading the bar length.
 struct StatisticsView: View {
     @Bindable var store: InventoryStore
 
-    private var statistics: InventoryStatistics { store.statistics }
-
     var body: some View {
+        let statistics = store.statistics
+        let hasBoards = !store.snapshot.boards.isEmpty
+        let hasKeycapSets = !store.snapshot.keycapSets.isEmpty
         Group {
-            if store.snapshot.boards.isEmpty {
+            if !hasBoards && !hasKeycapSets {
                 ContentUnavailableView(
                     "Noch keine Keyboards",
                     systemImage: "chart.bar",
-                    description: Text("Sobald Keyboards erfasst sind, erscheinen hier die Kennzahlen.")
+                    description: Text("Sobald Keyboards oder Keycap-Sets erfasst sind, erscheinen hier die Kennzahlen.")
                 )
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        tiles
-                        Text("Wert und Auswertungen zählen vorhandene und bestellte Keyboards. Verkaufte und Wunschliste erscheinen nur beim Status.")
+                        if hasBoards && hasKeycapSets {
+                            tile(
+                                "Sammlungswert",
+                                BoardValueFormat.displayPrice(statistics.collectionValue),
+                                detail: L10n.text("Keyboards und Keycap-Sets")
+                            )
+                        }
+                        Text("Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählen die Kit-Preise mit.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)],
-                            alignment: .leading,
-                            spacing: 16
-                        ) {
-                            breakdown("Status", statistics.byStatus)
-                            breakdown("Hersteller", statistics.byManufacturer)
-                            breakdown("Format", statistics.byFormat)
-                            breakdown("Farbe", statistics.byColor)
-                            breakdown("Gewicht-Material", statistics.byWeightMaterial)
+                        if hasBoards {
+                            section("Keyboards", statistics.boards, countTitle: "Keyboards in der Sammlung") {
+                                breakdown("Status", statistics.boardsByStatus)
+                                breakdown("Hersteller", statistics.boardsByManufacturer)
+                                breakdown("Format", statistics.boardsByFormat)
+                                breakdown("Farbe", statistics.boardsByColor)
+                                breakdown("Gewicht-Material", statistics.boardsByWeightMaterial)
+                            }
+                        }
+                        if hasKeycapSets {
+                            section("Keycap-Sets", statistics.keycapSets, countTitle: "Keycap-Sets in der Sammlung") {
+                                breakdown("Status", statistics.keycapSetsByStatus)
+                                breakdown("Hersteller", statistics.keycapSetsByManufacturer)
+                                breakdown("Profil", statistics.keycapSetsByProfile)
+                                breakdown("Material", statistics.keycapSetsByMaterial)
+                                breakdown("Beschriftung", statistics.keycapSetsByLegendMethod)
+                            }
                         }
                     }
                     .padding(20)
@@ -43,25 +57,40 @@ struct StatisticsView: View {
         .accessibilityIdentifier("statistics")
     }
 
-    private var tiles: some View {
+    @ViewBuilder
+    private func section(
+        _ title: LocalizedStringKey,
+        _ totals: InventoryStatistics.Totals,
+        countTitle: LocalizedStringKey,
+        @ViewBuilder breakdowns: () -> some View
+    ) -> some View {
+        Text(title)
+            .font(.title2.bold())
+            .accessibilityAddTraits(.isHeader)
         LazyVGrid(
             columns: [GridItem(.adaptive(minimum: 180), spacing: 16)],
             alignment: .leading,
             spacing: 16
         ) {
             tile(
-                "Sammlungswert",
-                BoardValueFormat.displayPrice(statistics.collectionValue),
-                detail: statistics.unpricedBoardCount > 0
-                    ? L10n.text("%lld ohne Preis", arguments: statistics.unpricedBoardCount)
+                "Wert",
+                BoardValueFormat.displayPrice(totals.value),
+                detail: totals.unpricedCount > 0
+                    ? L10n.text("%lld ohne Preis", arguments: totals.unpricedCount)
                     : nil
             )
-            tile("Keyboards in der Sammlung", statistics.collectionBoardCount.formatted())
+            tile(countTitle, totals.count.formatted())
             tile(
                 "Durchschnittspreis",
-                statistics.averagePrice.map { BoardValueFormat.displayPrice($0) } ?? "–"
+                totals.averagePrice.map { BoardValueFormat.displayPrice($0) } ?? "–"
             )
         }
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)],
+            alignment: .leading,
+            spacing: 16,
+            content: breakdowns
+        )
     }
 
     private func tile(_ title: LocalizedStringKey, _ value: String, detail: String? = nil) -> some View {

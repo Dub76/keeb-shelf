@@ -450,14 +450,44 @@ final class InventoryModelsTests: XCTestCase {
 
         let statistics = InventoryStatistics(snapshot: snapshot)
 
-        XCTAssertEqual(statistics.collectionBoardCount, 3)
+        XCTAssertEqual(statistics.boards.count, 3)
         XCTAssertEqual(statistics.collectionValue, 400)
-        XCTAssertEqual(statistics.averagePrice, 200)
-        XCTAssertEqual(statistics.unpricedBoardCount, 1)
-        XCTAssertEqual(statistics.byManufacturer.map(\.label), ["Neo", "Geon"])
-        XCTAssertEqual(statistics.byManufacturer.first?.count, 2)
-        XCTAssertEqual(statistics.byStatus.map(\.count), [2, 1, 1, 1])
-        XCTAssertTrue(statistics.byColor.contains { $0.label == L10n.text("Ohne Angabe") && $0.count == 2 })
+        XCTAssertEqual(statistics.boards.averagePrice, 200)
+        XCTAssertEqual(statistics.boards.unpricedCount, 1)
+        XCTAssertEqual(statistics.boardsByManufacturer.map(\.label), ["Neo", "Geon"])
+        XCTAssertEqual(statistics.boardsByManufacturer.first?.count, 2)
+        XCTAssertEqual(statistics.boardsByStatus.map(\.count), [2, 1, 1, 1])
+        XCTAssertTrue(statistics.boardsByColor.contains { $0.label == L10n.text("Ohne Angabe") && $0.count == 2 })
+    }
+
+    func testStatisticsCountKeycapSetsWithTheirKitPrices() {
+        var snapshot = InventorySnapshot.empty
+        snapshot.boards = [Board(id: "b", name: "Board", purchasePrice: 400)]
+        snapshot.keycapSets = [
+            KeycapSet(
+                id: "1", name: "A", manufacturer: "GMK", legendMethod: "Double Shot",
+                kits: ["Base", "Novelties"], purchasePrice: 120, kitPrices: ["Novelties": 40, "Entfernt": 999]
+            ),
+            KeycapSet(id: "2", name: "B", manufacturer: "GMK", status: "ordered", kits: ["Base"], kitPrices: ["Base": 80]),
+            KeycapSet(id: "3", name: "C", status: "Im Regal"),
+            KeycapSet(id: "4", name: "D", status: "sold", purchasePrice: 999),
+            KeycapSet(id: "5", name: "E", status: "Wunschliste", purchasePrice: 888)
+        ]
+
+        let statistics = InventoryStatistics(snapshot: snapshot)
+
+        XCTAssertEqual(statistics.keycapSets.count, 3)
+        XCTAssertEqual(statistics.keycapSets.value, 240)
+        XCTAssertEqual(statistics.keycapSets.averagePrice, 120)
+        XCTAssertEqual(statistics.keycapSets.unpricedCount, 1)
+        XCTAssertEqual(statistics.boards.value, 400)
+        XCTAssertEqual(statistics.collectionValue, 640)
+        XCTAssertEqual(statistics.keycapSetsByManufacturer.first, .init(label: "GMK", count: 2))
+        XCTAssertEqual(
+            statistics.keycapSetsByStatus.map(\.label),
+            BoardStatus.allCases.map(\.title) + ["Im Regal"]
+        )
+        XCTAssertTrue(statistics.keycapSetsByLegendMethod.contains(.init(label: "Double Shot", count: 1)))
     }
 
     func testStatisticsFoldRareValuesAndFilterByStatusAndWeight() {
