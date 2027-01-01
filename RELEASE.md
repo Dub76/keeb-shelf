@@ -33,8 +33,11 @@ grep -E '^[[:space:]]*MARKETING_VERSION = ' KeyboardManager.xcodeproj/project.pb
 xcodebuild build -project KeyboardManager.xcodeproj -scheme KeyboardManager \
   -configuration Release -destination 'platform=macOS,arch=arm64' \
   -derivedDataPath .build/release ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+  CLANG_COVERAGE_MAPPING=NO
 ```
+
+`CLANG_COVERAGE_MAPPING=NO` muss im Befehl stehen: Über das Scheme schaltet Xcode sonst auch für Release Code zur Messung der Testabdeckung ein, und eine Einstellung im Projekt oder Scheme hilft dagegen nicht.
 
 ```bash
 APP=".build/release/Build/Products/Release/Keeb Shelf.app"
@@ -49,10 +52,11 @@ Fenster und Hintergrund des DMG stehen in `script/dmg/`. Das Bild zeichnet `swif
 
 Vor dem Veröffentlichen das gemountete DMG prüfen: Die App zeigt Version `$VERSION`, `lipo -archs` meldet `arm64`, `codesign --verify --deep --strict` ist ok, und im App-Bundle liegen `LICENSE`, `LICENSE-MIT`, `LICENSING.md` und `THIRD_PARTY_NOTICES.md`.
 
-Das Binary darf keine Build-Pfade mit dem Benutzernamen enthalten. Dafür sorgen `DEPLOYMENT_POSTPROCESSING`/`STRIP_INSTALLED_PRODUCT` (Symbole entfernen) und `-file-prefix-map` in der Release-Konfiguration; die CI prüft es ebenfalls. Diese Prüfung muss leer bleiben:
+Das Binary darf keine Build-Pfade mit dem Benutzernamen enthalten. Dafür sorgen `DEPLOYMENT_POSTPROCESSING`/`STRIP_INSTALLED_PRODUCT` (Symbole entfernen) und `-file-prefix-map` in der Release-Konfiguration; die CI prüft es ebenfalls. Code zur Testabdeckung (Abschnitte `__llvm_*`) darf auch nicht enthalten sein, denn seine Daten sind komprimiert und für `strings` unsichtbar. Beide Prüfungen müssen leer bleiben:
 
 ```bash
 strings -a "$APP/Contents/MacOS/Keeb Shelf" | grep -E '/Users/|/private/var/|/Volumes/'
+otool -l "$APP/Contents/MacOS/Keeb Shelf" | grep 'sectname __llvm_'
 ```
 
 ## 3. Tags und Releases
