@@ -10,9 +10,9 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
     var legendMethod: String?
     var status: String
     var kits: [String]
-    /// Price of the set itself. Kits bought in addition have their own price.
+    /// Total price of the set including all kits.
     var purchasePrice: Decimal?
-    /// Prices of single kits, keyed by their name in `kits`; nil without any.
+    /// Share of single kits in the total, keyed by their name in `kits`; nil without any.
     var kitPrices: [String: Decimal]?
     var purchaseDate: Date?
     var sourceURL: String
@@ -90,10 +90,10 @@ struct KeycapSet: Identifiable, Codable, Hashable, Sendable {
         BoardStatus.matching(status)?.countsTowardsCollection ?? true
     }
 
-    /// Price of the set plus its separately bought kits; nil without any price.
+    /// The total price, or the sum of the kit prices if no total was entered; nil without any price.
     var totalPrice: Decimal? {
-        let prices = [purchasePrice].compactMap { $0 }
-            + (kitPrices ?? [:]).filter { kits.contains($0.key) }.values
+        if let purchasePrice { return purchasePrice }
+        let prices = (kitPrices ?? [:]).filter { kits.contains($0.key) }.values
         return prices.isEmpty ? nil : prices.reduce(0, +)
     }
 

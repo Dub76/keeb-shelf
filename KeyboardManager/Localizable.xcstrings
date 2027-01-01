@@ -5723,12 +5723,12 @@
         }
       }
     },
-    "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählen die Kit-Preise mit.": {
+    "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. Kit prices count towards keycap sets."
+            "value": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. For keycap sets the price counts as the total; without it, the sum of the kit prices counts."
           }
         }
       }
