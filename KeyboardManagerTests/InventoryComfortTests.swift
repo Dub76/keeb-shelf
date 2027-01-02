@@ -374,7 +374,14 @@ final class InventoryComfortTests: XCTestCase {
             kitPrices: ["Novelties": Decimal(string: "45.5")!, "Spacebars": 30],
             purchaseDate: InventoryCSV.parseDate("2026-11-10")
         )]
-        source.switchSets = [SwitchSet(id: "s", name: "Oil King", pricePerTen: Decimal(string: "6.5"))]
+        source.switchSets = [SwitchSet(
+            id: "s",
+            name: "Oil King",
+            pricePerTen: Decimal(string: "6.5"),
+            status: .ordered,
+            purchaseDate: InventoryCSV.parseDate("2026-11-10"),
+            sourceShop: "Beispielshop"
+        )]
 
         let keycapText = InventoryCSV.export(source, kind: .keycapSet)
         XCTAssertTrue(keycapText.contains("\"Novelties: 45,5; Spacebars: 30\";2026-11-10"))
@@ -391,10 +398,11 @@ final class InventoryComfortTests: XCTestCase {
         let switchText = InventoryCSV.export(source, kind: .switchSet)
         XCTAssertTrue(switchText.contains("Preis je 10 (€)"))
         let switches = try XCTUnwrap(InventoryCSV.preview(switchText, kind: .switchSet, in: .empty).drafts.first)
-        XCTAssertEqual(
-            try editing.saving(switches, newPhotos: [], in: .empty).snapshot.switchSets[0].pricePerTen,
-            Decimal(string: "6.5")
-        )
+        let importedSwitches = try editing.saving(switches, newPhotos: [], in: .empty).snapshot.switchSets[0]
+        XCTAssertEqual(importedSwitches.pricePerTen, Decimal(string: "6.5"))
+        XCTAssertEqual(importedSwitches.status, .ordered)
+        XCTAssertEqual(importedSwitches.purchaseDate, source.switchSets[0].purchaseDate)
+        XCTAssertEqual(importedSwitches.sourceShop, "Beispielshop")
 
         let bad = try InventoryCSV.preview("Name;Kits;Kit-Preise (€)\nA;Base;Base 12\n", kind: .keycapSet, in: .empty)
         XCTAssertEqual(bad.errors.map(\.row), [2])

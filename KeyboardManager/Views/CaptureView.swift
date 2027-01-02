@@ -364,9 +364,19 @@ struct CaptureView: View {
                     }
                 }
                 TextField("Gesamtbestand", value: $draft.quantity, format: .number)
-                TextField("Preis je 10 Stück (€)", text: $draft.purchasePriceText)
                 Toggle("LED-Diffusor", isOn: $draft.hasLEDDiffuser)
                 Toggle("Werkseitig geschmiert", isOn: $draft.isFactoryLubed)
+            }
+
+            Section("Kauf") {
+                Picker("Status", selection: $draft.status) {
+                    ForEach(BoardStatus.allCases) { status in
+                        Text(status.title).tag(status.rawValue)
+                    }
+                }
+                TextField("Preis je 10 Stück (€)", text: $draft.purchasePriceText)
+                purchaseDateFields
+                LibraryTextField(title: "Shop", text: $draft.sourceShop, values: store.libraryValues(for: "switchShops"), onDelete: deleteValue(from: "switchShops"))
             }
 
             Section("Materialien") {

@@ -144,6 +144,9 @@ struct V1SwitchSet: Decodable, Sendable {
     var factoryLubed: Bool?
     var quantity: Int?
     var pricePer10: Decimal?
+    var status: String?
+    var purchaseDate: Double?
+    var sourceShop: String?
     var mountedQuantity: Int?
     var mountedBoardId: String?
     var installations: [V1SwitchInstallation]?

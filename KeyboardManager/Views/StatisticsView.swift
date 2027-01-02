@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Key figures of the keyboards and keycap sets: headline numbers as tiles and
-/// one ranked bar list per property. Every bar shows its count as text, so no
+/// Key figures of the keyboards, keycap sets and switches: headline numbers as
+/// tiles and one ranked bar list per property. Every bar shows its count as text, so no
 /// information depends on color or on reading the bar length.
 struct StatisticsView: View {
     @Bindable var store: InventoryStore
@@ -10,28 +10,34 @@ struct StatisticsView: View {
         let statistics = store.statistics
         let hasBoards = !store.snapshot.boards.isEmpty
         let hasKeycapSets = !store.snapshot.keycapSets.isEmpty
+        let hasSwitches = !store.snapshot.switchSets.isEmpty
         Group {
-            if !hasBoards && !hasKeycapSets {
+            if !hasBoards && !hasKeycapSets && !hasSwitches {
                 ContentUnavailableView(
                     "Noch keine Keyboards",
                     systemImage: "chart.bar",
-                    description: Text("Sobald Keyboards oder Keycap-Sets erfasst sind, erscheinen hier die Kennzahlen.")
+                    description: Text("Sobald Keyboards, Keycap-Sets oder Switches erfasst sind, erscheinen hier die Kennzahlen.")
                 )
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        if hasBoards && hasKeycapSets {
+                        if [hasBoards, hasKeycapSets, hasSwitches].count(where: { $0 }) > 1 {
                             tile(
                                 "Sammlungswert",
                                 BoardValueFormat.displayPrice(statistics.collectionValue),
-                                detail: L10n.text("Keyboards und Keycap-Sets")
+                                detail: L10n.text("Keyboards, Keycap-Sets und Switches")
                             )
                         }
-                        Text("Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise.")
+                        Text("Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise. Switches zählen mit Preis je 10 Stück mal Gesamtbestand.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         if hasBoards {
-                            section("Keyboards", statistics.boards, countTitle: "Keyboards in der Sammlung") {
+                            section(
+                                "Keyboards",
+                                statistics.boards,
+                                countTitle: "Keyboards in der Sammlung",
+                                average: statistics.boards.averagePrice
+                            ) {
                                 breakdown("Status", statistics.boardsByStatus)
                                 breakdown("Hersteller", statistics.boardsByManufacturer)
                                 breakdown("Format", statistics.boardsByFormat)
@@ -40,12 +46,31 @@ struct StatisticsView: View {
                             }
                         }
                         if hasKeycapSets {
-                            section("Keycap-Sets", statistics.keycapSets, countTitle: "Keycap-Sets in der Sammlung") {
+                            section(
+                                "Keycap-Sets",
+                                statistics.keycapSets,
+                                countTitle: "Keycap-Sets in der Sammlung",
+                                average: statistics.keycapSets.averagePrice
+                            ) {
                                 breakdown("Status", statistics.keycapSetsByStatus)
                                 breakdown("Hersteller", statistics.keycapSetsByManufacturer)
                                 breakdown("Profil", statistics.keycapSetsByProfile)
                                 breakdown("Material", statistics.keycapSetsByMaterial)
                                 breakdown("Beschriftung", statistics.keycapSetsByLegendMethod)
+                            }
+                        }
+                        if hasSwitches {
+                            section(
+                                "Switches",
+                                statistics.switchSets,
+                                countTitle: "Switch-Sets in der Sammlung",
+                                countDetail: L10n.text("%lld Stück", arguments: statistics.switchQuantity),
+                                averageTitle: "Durchschnitt je 10 Stück",
+                                average: statistics.averageSwitchPricePerTen
+                            ) {
+                                breakdown("Status", statistics.switchSetsByStatus)
+                                breakdown("Typ", statistics.switchSetsByType)
+                                breakdown("Werkseitig geschmiert", statistics.switchSetsByFactoryLube)
                             }
                         }
                     }
@@ -62,6 +87,9 @@ struct StatisticsView: View {
         _ title: LocalizedStringKey,
         _ totals: InventoryStatistics.Totals,
         countTitle: LocalizedStringKey,
+        countDetail: String? = nil,
+        averageTitle: LocalizedStringKey = "Durchschnittspreis",
+        average: Decimal?,
         @ViewBuilder breakdowns: () -> some View
     ) -> some View {
         Text(title)
@@ -79,10 +107,10 @@ struct StatisticsView: View {
                     ? L10n.text("%lld ohne Preis", arguments: totals.unpricedCount)
                     : nil
             )
-            tile(countTitle, totals.count.formatted())
+            tile(countTitle, totals.count.formatted(), detail: countDetail)
             tile(
-                "Durchschnittspreis",
-                totals.averagePrice.map { BoardValueFormat.displayPrice($0) } ?? "–"
+                averageTitle,
+                average.map { BoardValueFormat.displayPrice($0) } ?? "–"
             )
         }
         LazyVGrid(

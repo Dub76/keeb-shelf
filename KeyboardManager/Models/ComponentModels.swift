@@ -195,6 +195,10 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
     var quantity: Int
     /// Switches are priced per ten pieces.
     var pricePerTen: Decimal?
+    /// nil for switches saved before they had a status; they count as owned.
+    var status: BoardStatus?
+    var purchaseDate: Date?
+    var sourceShop: String?
     var importedBoardText: String
     var importedBoardAllocations: [ImportedBoardAllocation]
     var importSource: String
@@ -225,6 +229,9 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
         isFactoryLubed: Bool = false,
         quantity: Int = 0,
         pricePerTen: Decimal? = nil,
+        status: BoardStatus? = nil,
+        purchaseDate: Date? = nil,
+        sourceShop: String? = nil,
         importedBoardText: String = "",
         importedBoardAllocations: [ImportedBoardAllocation] = [],
         importSource: String = "",
@@ -254,6 +261,9 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
         self.isFactoryLubed = isFactoryLubed
         self.quantity = max(quantity, 0)
         self.pricePerTen = pricePerTen
+        self.status = status
+        self.purchaseDate = purchaseDate
+        self.sourceShop = sourceShop
         self.importedBoardText = importedBoardText
         self.importedBoardAllocations = importedBoardAllocations
         self.importSource = importSource
@@ -265,6 +275,11 @@ struct SwitchSet: Identifiable, Codable, Hashable, Sendable {
         self.mainPhotoID = mainPhotoID
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    /// Price of the whole stock; nil without a price.
+    var stockPrice: Decimal? {
+        pricePerTen.map { $0 * Decimal(quantity) / 10 }
     }
 
     func installedQuantity(in installations: [SwitchInstallation]) -> Int {

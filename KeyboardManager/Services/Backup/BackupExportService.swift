@@ -407,6 +407,9 @@ actor BackupExportService {
                 factoryLubed: switchSet.isFactoryLubed,
                 quantity: switchSet.quantity,
                 pricePer10: switchSet.pricePerTen,
+                status: switchSet.status?.rawValue,
+                purchaseDate: switchSet.purchaseDate.map(milliseconds),
+                sourceShop: switchSet.sourceShop,
                 mountedQuantity: installations.first?.quantity,
                 mountedBoardId: installations.first?.boardID,
                 installations: installations.map {
@@ -667,6 +670,9 @@ private struct V1ExportSwitchSet: Encodable {
     var factoryLubed: Bool
     var quantity: Int
     var pricePer10: Decimal?
+    var status: String?
+    var purchaseDate: Int64?
+    var sourceShop: String?
     var mountedQuantity: Int?
     var mountedBoardId: String?
     var installations: [V1ExportSwitchInstallation]

@@ -285,6 +285,32 @@ final class InventoryModelsTests: XCTestCase {
         XCTAssertNil(decoded.keycapSets[0].kitPrices)
         XCTAssertNil(decoded.keycapSets[0].purchaseDate)
         XCTAssertNil(decoded.switchSets[0].pricePerTen)
+        XCTAssertNil(decoded.switchSets[0].status)
+        XCTAssertNil(decoded.switchSets[0].purchaseDate)
+        XCTAssertNil(decoded.switchSets[0].sourceShop)
+        XCTAssertEqual(InventoryDraft(switchSet: decoded.switchSets[0], installations: []).status, "owned")
+    }
+
+    func testSwitchPurchaseFieldsAreSavedAndReopened() throws {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        var draft = InventoryDraft(kind: .switchSet, id: "s")
+        draft.name = "Oil King"
+        draft.status = BoardStatus.ordered.rawValue
+        draft.purchaseDate = date
+        draft.sourceShop = " Beispielshop "
+        let saved = try InventoryEditingService().saving(draft, newPhotos: [], in: .empty).snapshot
+        XCTAssertEqual(saved.switchSets[0].status, .ordered)
+        XCTAssertEqual(saved.switchSets[0].purchaseDate, date)
+        XCTAssertEqual(saved.switchSets[0].sourceShop, "Beispielshop")
+        XCTAssertEqual(saved.libraryValues.valuesByKey["switchShops"], ["Beispielshop"])
+
+        let reopened = InventoryDraft(switchSet: saved.switchSets[0], installations: [])
+        XCTAssertEqual(reopened.status, "ordered")
+        XCTAssertEqual(reopened.purchaseDate, date)
+        XCTAssertEqual(reopened.sourceShop, "Beispielshop")
+        XCTAssertEqual(InventoryQuery.items(in: saved, kind: .switchSet).first?.status, BoardStatus.ordered.title)
+        XCTAssertTrue(BulkEditField.fields(for: .switchSet).contains(.sourceShop))
+        XCTAssertEqual(BulkEditField.sourceShop.libraryKey(for: .switchSet), "switchShops")
     }
 
     func testKeycapPurchaseFieldsAreSavedLikeThoseOfBoards() throws {
@@ -488,6 +514,31 @@ final class InventoryModelsTests: XCTestCase {
             BoardStatus.allCases.map(\.title) + ["Im Regal"]
         )
         XCTAssertTrue(statistics.keycapSetsByLegendMethod.contains(.init(label: "Double Shot", count: 1)))
+    }
+
+    func testStatisticsCountSwitchesByStockAndPricePerTen() {
+        var snapshot = InventorySnapshot.empty
+        snapshot.boards = [Board(id: "b", name: "Board", purchasePrice: 400)]
+        snapshot.switchSets = [
+            SwitchSet(id: "1", name: "A", switchType: "Linear", isFactoryLubed: true, quantity: 90, pricePerTen: 4),
+            SwitchSet(id: "2", name: "B", switchType: "Linear", quantity: 10, pricePerTen: 14, status: .ordered),
+            SwitchSet(id: "3", name: "C", switchType: "Tactile", quantity: 70),
+            SwitchSet(id: "4", name: "D", quantity: 90, pricePerTen: 99, status: .sold),
+            SwitchSet(id: "5", name: "E", quantity: 90, pricePerTen: 88, status: .wishlist)
+        ]
+
+        let statistics = InventoryStatistics(snapshot: snapshot)
+
+        XCTAssertEqual(statistics.switchSets.count, 3)
+        XCTAssertEqual(statistics.switchSets.value, 50)
+        XCTAssertEqual(statistics.switchSets.unpricedCount, 1)
+        XCTAssertEqual(statistics.switchQuantity, 170)
+        XCTAssertEqual(statistics.averageSwitchPricePerTen, 5)
+        XCTAssertEqual(statistics.collectionValue, 450)
+        XCTAssertEqual(statistics.switchSetsByStatus.map(\.count), [2, 1, 1, 1])
+        XCTAssertEqual(statistics.switchSetsByType.first, .init(label: "Linear", count: 2))
+        XCTAssertEqual(statistics.switchSetsByFactoryLube.map(\.count), [2, 1])
+        XCTAssertNil(InventoryStatistics(snapshot: .empty).averageSwitchPricePerTen)
     }
 
     func testStatisticsFoldRareValuesAndFilterByStatusAndWeight() {

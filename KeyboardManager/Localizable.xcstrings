@@ -477,6 +477,16 @@
         }
       }
     },
+    "%lld Stück": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pieces"
+          }
+        }
+      }
+    },
     "%lld verbaut": {
       "localizations": {
         "en": {
@@ -2443,6 +2453,16 @@
         }
       }
     },
+    "Durchschnitt je 10 Stück": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average price per 10"
+          }
+        }
+      }
+    },
     "Durchschnittspreis": {
       "localizations": {
         "en": {
@@ -3773,12 +3793,12 @@
         }
       }
     },
-    "Keyboards und Keycap-Sets": {
+    "Keyboards, Keycap-Sets und Switches": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keyboards and keycap sets"
+            "value": "Keyboards, keycap sets and switches"
           }
         }
       }
@@ -4973,12 +4993,12 @@
         }
       }
     },
-    "Sobald Keyboards oder Keycap-Sets erfasst sind, erscheinen hier die Kennzahlen.": {
+    "Sobald Keyboards, Keycap-Sets oder Switches erfasst sind, erscheinen hier die Kennzahlen.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Key figures appear here once keyboards or keycap sets have been added."
+            "value": "Key figures appear here once keyboards, keycap sets or switches have been added."
           }
         }
       }
@@ -5189,6 +5209,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Switch installations are imported as the canonical relationship even though the board backlink is missing."
+          }
+        }
+      }
+    },
+    "Switch-Sets in der Sammlung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch sets in collection"
           }
         }
       }
@@ -5723,12 +5753,12 @@
         }
       }
     },
-    "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise.": {
+    "Wert und Auswertungen zählen Vorhandenes und Bestelltes. Verkauftes und die Wunschliste erscheinen nur beim Status. Bei Keycap-Sets zählt der Preis als Gesamtpreis; fehlt er, zählt die Summe der Kit-Preise. Switches zählen mit Preis je 10 Stück mal Gesamtbestand.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. For keycap sets the price counts as the total; without it, the sum of the kit prices counts."
+            "value": "Value and breakdowns count owned and ordered entries. Sold and wishlist entries appear only under status. For keycap sets the price counts as the total; without it, the sum of the kit prices counts. Switches count with their price per 10 times total stock."
           }
         }
       }
