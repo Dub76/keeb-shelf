@@ -79,7 +79,7 @@ final class InventoryReportServiceTests: XCTestCase {
         )
         XCTAssertEqual(workbook.components(separatedBy: "<sheet ").count - 1, 6)
         XCTAssertTrue(switchSheet.contains("ySplit=\"4\""))
-        XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:V5\"/>"))
+        XCTAssertTrue(switchSheet.contains("<autoFilter ref=\"A4:Y5\"/>"))
         XCTAssertTrue(switchSheet.contains("<c r=\"O5\" s=\"4\"><v>90</v></c>"))
         XCTAssertTrue(keycapSheet.contains("<hyperlink ref=\"M5\" r:id=\"rId1\"/>"))
         XCTAssertTrue(keycapRelationships.contains("https://example.com/keycaps"))
@@ -151,8 +151,15 @@ final class InventoryReportServiceTests: XCTestCase {
         XCTAssertEqual(artisan.values[6], .text("Testboard"))
 
         let switchRow = try XCTUnwrap(report.sections[3].rows.first)
-        XCTAssertEqual(switchRow.values[17], .text(BoardValueFormat.displayPrice(6, language: .german)))
-        XCTAssertEqual(switchRow.values[18], .text("Testboard"))
+        XCTAssertEqual(
+            report.sections[3].columns.map(\.title)[17...21],
+            ["Status", "Preis je 10 Stück", "Kaufdatum", "Shop", "Keyboards"]
+        )
+        XCTAssertEqual(switchRow.values[17], .text("Bestellt"))
+        XCTAssertEqual(switchRow.values[18], .text(BoardValueFormat.displayPrice(6, language: .german)))
+        XCTAssertEqual(switchRow.values[19], .date(Date(timeIntervalSince1970: 1_700_000_000)))
+        XCTAssertEqual(switchRow.values[20], .text("Beispielshop"))
+        XCTAssertEqual(switchRow.values[21], .text("Testboard"))
 
         for section in report.sections {
             XCTAssertTrue(
@@ -349,6 +356,9 @@ final class InventoryReportServiceTests: XCTestCase {
                     bottomOutForce: "55 g",
                     quantity: 90,
                     pricePerTen: 6,
+                    status: .ordered,
+                    purchaseDate: Date(timeIntervalSince1970: 1_700_000_000),
+                    sourceShop: "Beispielshop",
                     createdAt: date,
                     updatedAt: date
                 )

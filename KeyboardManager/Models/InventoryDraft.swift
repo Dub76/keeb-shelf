@@ -180,6 +180,9 @@ struct InventoryDraft: Hashable, Sendable {
         isFactoryLubed = switchSet.isFactoryLubed
         quantity = switchSet.quantity
         purchasePriceText = switchSet.pricePerTen.map { BoardValueFormat.priceText($0) } ?? ""
+        status = (switchSet.status ?? .owned).rawValue
+        purchaseDate = switchSet.purchaseDate
+        sourceShop = switchSet.sourceShop ?? ""
         importedBoardText = switchSet.importedBoardText
         importedBoardAllocations = switchSet.importedBoardAllocations
         importSource = switchSet.importSource

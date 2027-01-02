@@ -707,6 +707,9 @@ struct BackupArchiveReader: Sendable {
             isFactoryLubed: value.factoryLubed ?? false,
             quantity: max(value.quantity ?? 0, 0),
             pricePerTen: value.pricePer10,
+            status: BoardStatus(rawValue: trimmed(value.status)),
+            purchaseDate: value.purchaseDate.map { Date(timeIntervalSince1970: $0 / 1_000) },
+            sourceShop: trimmed(value.sourceShop).nilIfEmpty,
             importedBoardText: trimmed(value.importedBoardText),
             importedBoardAllocations: (value.importedBoardAllocations ?? []).map {
                 ImportedBoardAllocation(

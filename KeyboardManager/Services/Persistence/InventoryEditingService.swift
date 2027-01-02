@@ -523,6 +523,9 @@ struct InventoryEditingService: Sendable {
             isFactoryLubed: draft.isFactoryLubed,
             quantity: draft.quantity,
             pricePerTen: BoardValueFormat.parsePrice(draft.purchasePriceText),
+            status: BoardStatus(rawValue: draft.status) ?? .owned,
+            purchaseDate: draft.purchaseDate,
+            sourceShop: draft.sourceShop.trimmed.nilIfEmpty,
             importedBoardText: draft.importedBoardText,
             importedBoardAllocations: draft.importedBoardAllocations,
             importSource: draft.importSource,
@@ -589,7 +592,8 @@ struct InventoryEditingService: Sendable {
                 ("switchPreTravels", draft.preTravel),
                 ("switchTotalTravels", draft.totalTravel),
                 ("switchOperatingForces", draft.operatingForce),
-                ("switchBottomOutForces", draft.bottomOutForce)
+                ("switchBottomOutForces", draft.bottomOutForce),
+                ("switchShops", draft.sourceShop)
             ]
         case .pcb:
             values = [

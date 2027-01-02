@@ -339,7 +339,10 @@ enum InventoryCSV {
                     }
                     draft.quantity = quantity
                 }),
+                boardStatus,
                 price("Preis je 10 (€)"),
+                purchaseDate,
+                text("Shop", \.sourceShop),
                 flag("LED-Diffusor", \.hasLEDDiffuser),
                 flag("Werkseitig geschmiert", \.isFactoryLubed),
                 text("Top Housing", \.topHousingMaterial),

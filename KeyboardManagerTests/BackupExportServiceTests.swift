@@ -238,6 +238,9 @@ final class BackupExportServiceTests: XCTestCase {
         priced.boards[0].keycapSetID = nil
         priced.photos.removeAll { $0.owner.type == .keycapSet }
         priced.switchSets[0].pricePerTen = Decimal(string: "6.5")
+        priced.switchSets[0].status = .ordered
+        priced.switchSets[0].purchaseDate = Date(timeIntervalSince1970: 1_700_000_000)
+        priced.switchSets[0].sourceShop = "Beispielshop"
         let url = fixture.directory.appendingPathComponent("prices.zip")
 
         _ = try await fixture.service.export(snapshot: priced, to: url, exportedAt: fixture.exportedAt, appVersion: "test")
@@ -249,6 +252,9 @@ final class BackupExportServiceTests: XCTestCase {
         XCTAssertEqual(keycaps.kitPrices, ["Novelties": Decimal(string: "45.5")!])
         XCTAssertEqual(keycaps.purchaseDate, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(restored.switchSets.first?.pricePerTen, Decimal(string: "6.5"))
+        XCTAssertEqual(restored.switchSets.first?.status, .ordered)
+        XCTAssertEqual(restored.switchSets.first?.purchaseDate, Date(timeIntervalSince1970: 1_700_000_000))
+        XCTAssertEqual(restored.switchSets.first?.sourceShop, "Beispielshop")
 
         // Key names shared with the Windows/Linux app.
         let archive = try Archive(url: url, accessMode: .read)

@@ -155,9 +155,12 @@ enum InventoryReportBuilder {
                             .text(L10n.text(item.isFactoryLubed ? "Ja" : "Nein", language: language)),
                             .number(item.quantity), .number(installed),
                             .number(item.availableQuantity(in: snapshot.switchInstallations)),
+                            .text((item.status ?? .owned).title(language: language)),
                             .text(item.pricePerTen.map {
                                 BoardValueFormat.displayPrice($0, language: AppLanguage.normalized(language))
                             } ?? ""),
+                            item.purchaseDate.map(InventoryReportValue.date) ?? .text(""),
+                            .text(item.sourceShop ?? ""),
                             .text(boards), .text(item.notes),
                             .number(item.photoIDs.count), .date(item.updatedAt)
                         ],
@@ -404,7 +407,10 @@ enum InventoryReportBuilder {
             localizedColumn("Gesamt", 10, pdf: true, language: language),
             localizedColumn("Verbaut", 10, pdf: true, language: language),
             localizedColumn("Verfügbar", 10, pdf: true, language: language),
+            localizedColumn("Status", 12, language: language),
             localizedColumn("Preis je 10 Stück", 16, language: language),
+            localizedColumn("Kaufdatum", 14, language: language),
+            localizedColumn("Shop", 16, language: language),
             localizedColumn("Keyboards", 26, pdf: true, language: language),
             localizedColumn("Notizen", 34, language: language),
             localizedColumn("Fotos", 9, language: language),

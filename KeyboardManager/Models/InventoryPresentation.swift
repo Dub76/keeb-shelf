@@ -89,9 +89,9 @@ struct InventoryFilters: Equatable, Sendable {
     }
 }
 
-/// Key figures of the keyboard collection. The value and the breakdowns
-/// cover boards that are owned or ordered; sold boards and wishes appear
-/// only in the status breakdown.
+/// Key figures of the keyboards, keycap sets and switches. The values and the
+/// breakdowns cover entries that are owned or ordered; sold entries and wishes
+/// appear only in the status breakdown.
 struct InventoryStatistics: Equatable, Sendable {
     struct Bucket: Identifiable, Equatable, Sendable {
         var label: String
@@ -132,7 +132,16 @@ struct InventoryStatistics: Equatable, Sendable {
     var keycapSetsByMaterial: [Bucket]
     var keycapSetsByLegendMethod: [Bucket]
 
-    var collectionValue: Decimal { boards.value + keycapSets.value }
+    var switchSets: Totals
+    /// Pieces of all owned and ordered switch sets.
+    var switchQuantity: Int
+    /// Weighted by the pieces of each set; nil without priced pieces.
+    var averageSwitchPricePerTen: Decimal?
+    var switchSetsByStatus: [Bucket]
+    var switchSetsByType: [Bucket]
+    var switchSetsByFactoryLube: [Bucket]
+
+    var collectionValue: Decimal { boards.value + keycapSets.value + switchSets.value }
 
     init(snapshot: InventorySnapshot) {
         let collectionBoards = snapshot.boards.filter(\.status.countsTowardsCollection)
@@ -150,6 +159,15 @@ struct InventoryStatistics: Equatable, Sendable {
         keycapSetsByProfile = Self.buckets(collectionSets.map(\.profile))
         keycapSetsByMaterial = Self.buckets(collectionSets.map(\.material))
         keycapSetsByLegendMethod = Self.buckets(collectionSets.map { $0.legendMethod ?? "" })
+
+        let collectionSwitches = snapshot.switchSets.filter { ($0.status ?? .owned).countsTowardsCollection }
+        switchSets = Totals(prices: collectionSwitches.map(\.stockPrice))
+        switchQuantity = collectionSwitches.reduce(0) { $0 + $1.quantity }
+        let pricedQuantity = collectionSwitches.filter { $0.pricePerTen != nil }.reduce(0) { $0 + $1.quantity }
+        averageSwitchPricePerTen = pricedQuantity > 0 ? switchSets.value * 10 / Decimal(pricedQuantity) : nil
+        switchSetsByStatus = Self.statusBuckets(snapshot.switchSets.map { ($0.status ?? .owned).title })
+        switchSetsByType = Self.buckets(collectionSwitches.map(\.switchType))
+        switchSetsByFactoryLube = Self.buckets(collectionSwitches.map { L10n.text($0.isFactoryLubed ? "Ja" : "Nein") })
     }
 
     /// The fixed statuses in their usual order, then older free-text ones.
@@ -449,7 +467,7 @@ enum InventoryQuery {
                     priceText: switchSet.pricePerTen.map { BoardValueFormat.displayPrice($0) } ?? "",
                     priceValue: switchSet.pricePerTen ?? 0,
                     profile: "",
-                    status: "",
+                    status: (switchSet.status ?? .owned).title,
                     switchType: switchSet.switchType,
                     operatingForce: switchSet.operatingForce,
                     pins: switchSet.pins,
@@ -476,7 +494,13 @@ enum InventoryQuery {
                             label: L10n.text("Preis je 10 Stück"),
                             value: switchSet.pricePerTen.map { BoardValueFormat.displayPrice($0) } ?? ""
                         ),
-                        .init(label: L10n.text("Board"), value: mountedBoards)
+                        .init(label: L10n.text("Status"), value: (switchSet.status ?? .owned).title),
+                        .init(
+                            label: L10n.text("Kaufdatum"),
+                            value: switchSet.purchaseDate?.formatted(date: .abbreviated, time: .omitted) ?? ""
+                        ),
+                        .init(label: L10n.text("Board"), value: mountedBoards),
+                        .init(label: L10n.text("Shop"), value: switchSet.sourceShop ?? "")
                     ],
                     updatedAt: switchSet.updatedAt
                 )
